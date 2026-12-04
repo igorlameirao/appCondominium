@@ -5,6 +5,7 @@ using AppCondominium.API.Routing;
 using Microsoft.AspNetCore.Routing;
 using AppCondominium.Application.Interfaces;
 using AppCondominium.Infrastructure;
+using AppCondominium.Infrastructure.Firebase;
 using AppCondominium.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -51,6 +52,7 @@ builder.Services.AddAuthorization();
 builder.Services.Configure<RouteOptions>(options =>
 {
     options.ConstraintMap.Add("uint", typeof(UIntRouteConstraint));
+    options.ConstraintMap.Add("ulong", typeof(ULongRouteConstraint));
 });
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddScoped<AppCondominium.API.Storage.ArquivoAplicacao>();
@@ -133,6 +135,19 @@ builder.Services.AddRateLimiter(options =>
 });
 
 var app = builder.Build();
+
+if (app.Environment.IsDevelopment()
+    && app.Configuration.GetValue<bool>($"{FirebaseFcmOptions.SectionName}:Enabled"))
+{
+    var fcmFactory = app.Services.GetRequiredService<FirebaseFcmAppFactory>();
+    var fcmLogger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("FirebaseFcm");
+    if (fcmFactory.TryEnsureInitialized())
+        fcmLogger.LogInformation("Firebase FCM inicializado (desenvolvimento).");
+    else
+        fcmLogger.LogWarning(
+            "Firebase FCM habilitado, mas indisponível. Configure User Secret \"FirebaseFcm:ServiceAccountJson\" " +
+            "(JSON da conta de serviço do projeto Firebase AppCondominium).");
+}
 
 using (var scope = app.Services.CreateScope())
 {

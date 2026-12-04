@@ -21,7 +21,7 @@ export const entityPermissionGuard: CanActivateChildFn = (child) => {
           ? 'CONFIGURACAOEMAIL'
           : segment.toUpperCase();
 
-  if (key === 'HOME' || segment === 'minha-conta') return true;
+  if (key === 'HOME' || segment === 'minha-conta' || segment === 'minhas-encomendas') return true;
   const permissions = inject(PermissionService);
   if (segment === 'pessoas') {
     if (permissions.canAny(['PESSOAFISICA', 'PESSOAJURIDICA'], 'Visualizar')) return true;

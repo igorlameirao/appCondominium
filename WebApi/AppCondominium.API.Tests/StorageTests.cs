@@ -81,6 +81,8 @@ public class ContaFotoStorageTests
             db, tenant, new PermissaoVazia(), new SenhaNula(),
             new ArquivoAplicacao(arquivos), chaves, new FaceEmbeddingSync(db),
             new EmailSenderVazio(), new PreferenciaNotificacaoService(db),
+            new NotificacaoEncomendaDelegadoService(db),
+            new PessoaDispositivoPushService(db),
             NullLogger<ContaController>.Instance);
         controller.ControllerContext = new ControllerContext
         {

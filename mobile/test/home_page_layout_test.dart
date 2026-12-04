@@ -35,8 +35,8 @@ void main() {
         expect(tester.takeException(), isNull);
         expect(find.text('Minhas Pendências'), findsOneWidget);
         expect(find.text('Encomendas'), findsOneWidget);
-        expect(find.textContaining('Ver todas'), findsOneWidget);
-        expect(find.text('Autorização de visita'), findsNothing);
+        expect(find.textContaining('Ver todas'), findsNothing);
+        expect(find.text('Encomenda disponível'), findsNothing);
         expect(find.text('Fique por dentro das novidades'), findsNothing);
         expect(find.text('Assembleia Geral Ordinária'), findsOneWidget);
         expect(find.text('Assembleia'), findsOneWidget);

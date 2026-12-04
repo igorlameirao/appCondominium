@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { entityPermissionGuard } from './core/guards/permission.guard';
+import { moradorEncomendaGuard } from './core/guards/morador-encomenda.guard';
 import { contextosDeMenu } from './features/pessoas/pessoa-contexto.config';
 
 const colaboradorRotasLegado: Routes = [
@@ -138,8 +139,14 @@ const entityRoutes: Routes = [
   { path: 'cobranca/novo', loadComponent: () => import('./features/cobranca/cobranca-form.component').then(m => m.CobrancaFormComponent) },
   { path: 'cobranca/:idCobranca', loadComponent: () => import('./features/cobranca/cobranca-form.component').then(m => m.CobrancaFormComponent) },
   { path: 'guardaencomenda', loadComponent: () => import('./features/guardaencomenda/guardaencomenda-list.component').then(m => m.GuardaEncomendaListComponent) },
-  { path: 'guardaencomenda/novo', loadComponent: () => import('./features/guardaencomenda/guardaencomenda-form.component').then(m => m.GuardaEncomendaFormComponent) },
-  { path: 'guardaencomenda/:idGuardaEncomenda', loadComponent: () => import('./features/guardaencomenda/guardaencomenda-form.component').then(m => m.GuardaEncomendaFormComponent) },
+  { path: 'guardaencomenda/receber', loadComponent: () => import('./features/guardaencomenda/guardaencomenda-receber.component').then(m => m.GuardaEncomendaReceberComponent) },
+  { path: 'guardaencomenda/passaporte', loadComponent: () => import('./features/guardaencomenda/guardaencomenda-passaporte-validar.component').then(m => m.GuardaEncomendaPassaporteValidarComponent) },
+  { path: 'guardaencomenda/retirada', loadComponent: () => import('./features/guardaencomenda/guardaencomenda-retirar.component').then(m => m.GuardaEncomendaRetirarComponent) },
+  { path: 'guardaencomenda/autorizacoes', loadComponent: () => import('./features/guardaencomenda/guardaencomenda-autorizacoes-list.component').then(m => m.GuardaEncomendaAutorizacoesListComponent) },
+  { path: 'guardaencomenda/autorizacoes/novo', loadComponent: () => import('./features/guardaencomenda/guardaencomenda-autorizacao-form.component').then(m => m.GuardaEncomendaAutorizacaoFormComponent) },
+  { path: 'guardaencomenda/novo', pathMatch: 'full', redirectTo: 'guardaencomenda/receber' },
+  { path: 'guardaencomenda/:idGuardaEncomenda/retirar', loadComponent: () => import('./features/guardaencomenda/guardaencomenda-retirar.component').then(m => m.GuardaEncomendaRetirarComponent) },
+  { path: 'guardaencomenda/:idGuardaEncomenda', loadComponent: () => import('./features/guardaencomenda/guardaencomenda-detalhe.component').then(m => m.GuardaEncomendaDetalheComponent) },
   { path: 'local', loadComponent: () => import('./features/local/local-list.component').then(m => m.LocalListComponent) },
   { path: 'local/novo', loadComponent: () => import('./features/local/local-form.component').then(m => m.LocalFormComponent) },
   { path: 'local/:idLocal', loadComponent: () => import('./features/local/local-form.component').then(m => m.LocalFormComponent) },
@@ -179,6 +186,47 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', redirectTo: 'inicio' },
       { path: 'inicio', loadComponent: () => import('./features/home/home.component').then(m => m.HomeComponent) },
       { path: 'minha-conta', loadComponent: () => import('./features/conta/minha-conta.component').then(m => m.MinhaContaComponent) },
+      {
+        path: 'minhas-encomendas',
+        canActivate: [moradorEncomendaGuard],
+        loadComponent: () =>
+          import('./features/morador-encomenda/morador-encomenda-list.component').then(m => m.MoradorEncomendaListComponent),
+      },
+      {
+        path: 'minhas-encomendas/autorizacoes',
+        canActivate: [moradorEncomendaGuard],
+        loadComponent: () =>
+          import('./features/morador-encomenda/morador-encomenda-autorizacoes-list.component').then(m => m.MoradorEncomendaAutorizacoesListComponent),
+      },
+      {
+        path: 'minhas-encomendas/autorizacoes/nova',
+        canActivate: [moradorEncomendaGuard],
+        loadComponent: () =>
+          import('./features/morador-encomenda/morador-encomenda-autorizacao-form.component').then(m => m.MoradorEncomendaAutorizacaoFormComponent),
+      },
+      {
+        path: 'minhas-encomendas/autorizacoes/:idAutorizacao/editar',
+        canActivate: [moradorEncomendaGuard],
+        loadComponent: () =>
+          import('./features/morador-encomenda/morador-encomenda-autorizacao-form.component').then(m => m.MoradorEncomendaAutorizacaoFormComponent),
+      },
+      {
+        path: 'minhas-encomendas/autorizacoes/:idAutorizacao',
+        canActivate: [moradorEncomendaGuard],
+        loadComponent: () =>
+          import('./features/morador-encomenda/morador-encomenda-autorizacao-detalhe.component').then(m => m.MoradorEncomendaAutorizacaoDetalheComponent),
+      },
+      {
+        path: 'minhas-encomendas/:idGuardaEncomenda/autorizar',
+        pathMatch: 'full',
+        redirectTo: 'minhas-encomendas/:idGuardaEncomenda',
+      },
+      {
+        path: 'minhas-encomendas/:idGuardaEncomenda',
+        canActivate: [moradorEncomendaGuard],
+        loadComponent: () =>
+          import('./features/morador-encomenda/morador-encomenda-detalhe.component').then(m => m.MoradorEncomendaDetalheComponent),
+      },
       { path: 'gerenciamento-permissoes', pathMatch: 'full', redirectTo: 'gerenciamento-permissoes/perfil' },
       { path: 'gerenciamento-permissoes/perfil', loadComponent: () => import('./features/permissoes/permissoes-perfil-lista.component').then(m => m.PermissoesPerfilListaComponent) },
       { path: 'gerenciamento-permissoes/perfil/:id', loadComponent: () => import('./features/permissoes/permissoes-perfil-edit.component').then(m => m.PermissoesPerfilEditComponent) },

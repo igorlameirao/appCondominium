@@ -27,6 +27,8 @@ public class ContaController : ControllerBase
     private readonly IFaceEmbeddingSync _embedding;
     private readonly IEmailSender _emailSender;
     private readonly IPreferenciaNotificacaoService _preferenciasNotificacao;
+    private readonly INotificacaoEncomendaDelegadoService _delegadosNotificacao;
+    private readonly IPessoaDispositivoPushService _dispositivoPush;
     private readonly ILogger<ContaController> _logger;
 
     public ContaController(
@@ -39,6 +41,8 @@ public class ContaController : ControllerBase
         IFaceEmbeddingSync embedding,
         IEmailSender emailSender,
         IPreferenciaNotificacaoService preferenciasNotificacao,
+        INotificacaoEncomendaDelegadoService delegadosNotificacao,
+        IPessoaDispositivoPushService dispositivoPush,
         ILogger<ContaController> logger)
     {
         _db = db;
@@ -50,8 +54,12 @@ public class ContaController : ControllerBase
         _embedding = embedding;
         _emailSender = emailSender;
         _preferenciasNotificacao = preferenciasNotificacao;
+        _delegadosNotificacao = delegadosNotificacao;
+        _dispositivoPush = dispositivoPush;
         _logger = logger;
     }
+
+    public record NotificacaoEncomendaDelegadosSalvarRequest(uint IdVinculo, IReadOnlyList<uint>? IdPessoasDelegadas);
 
     public record PerfilContaDto(string Nome, string Perfil, bool TemFoto, string? Email);
     public record AlterarSenhaRequest(string SenhaAtual, string SenhaNova);
@@ -123,6 +131,148 @@ public class ContaController : ControllerBase
 
         var categorias = await _preferenciasNotificacao.ListarAsync(id, ct);
         return Ok(new PreferenciaNotificacaoListaDto(categorias));
+    }
+
+    [HttpPut("dispositivo-push")]
+    public async Task<IActionResult> RegistrarDispositivoPush(
+        [FromBody] DispositivoPushRegistrarRequest req,
+        CancellationToken ct)
+    {
+        var idPessoa = IdPessoaAtual();
+        if (idPessoa is not uint id)
+            return Unauthorized();
+
+        try
+        {
+            await _dispositivoPush.RegistrarOuAtualizarAsync(
+                id, req.InstalacaoId, req.FcmToken, req.Plataforma, ct);
+            return NoContent();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+
+    [HttpDelete("dispositivo-push")]
+    public async Task<IActionResult> RemoverDispositivoPush(
+        [FromQuery] string instalacaoId,
+        CancellationToken ct)
+    {
+        var idPessoa = IdPessoaAtual();
+        if (idPessoa is not uint id)
+            return Unauthorized();
+        if (string.IsNullOrWhiteSpace(instalacaoId))
+            return BadRequest("Informe o identificador da instalação.");
+
+        try
+        {
+            await _dispositivoPush.DesativarInstalacaoAsync(id, instalacaoId, ct);
+            return NoContent();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+
+    [HttpGet("notificacao-encomenda/delegados")]
+    public async Task<ActionResult<IReadOnlyList<NotificacaoEncomendaDelegadoItemDto>>> ListarDelegadosNotificacaoEncomenda(
+        [FromQuery] uint idVinculo,
+        CancellationToken ct)
+    {
+        var idPessoa = IdPessoaAtual();
+        if (idPessoa is not uint id)
+            return Unauthorized();
+        if (idVinculo == 0)
+            return BadRequest("Informe o vínculo.");
+
+        uint idCondominio;
+        try
+        {
+            idCondominio = _tenant.RequireTenantId();
+        }
+        catch (InvalidOperationException)
+        {
+            return Forbid();
+        }
+
+        try
+        {
+            var itens = await _delegadosNotificacao.ListarAsync(id, idCondominio, idVinculo, ct);
+            return Ok(itens);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+
+    [HttpGet("notificacao-encomenda/delegados/candidatos")]
+    public async Task<ActionResult<IReadOnlyList<NotificacaoEncomendaDelegadoCandidatoDto>>> CandidatosDelegadosNotificacaoEncomenda(
+        [FromQuery] uint idVinculo,
+        [FromQuery] string? filter,
+        CancellationToken ct)
+    {
+        var idPessoa = IdPessoaAtual();
+        if (idPessoa is not uint id)
+            return Unauthorized();
+        if (idVinculo == 0)
+            return BadRequest("Informe o vínculo.");
+
+        uint idCondominio;
+        try
+        {
+            idCondominio = _tenant.RequireTenantId();
+        }
+        catch (InvalidOperationException)
+        {
+            return Forbid();
+        }
+
+        try
+        {
+            var itens = await _delegadosNotificacao.BuscarCandidatosAsync(
+                id, idCondominio, idVinculo, filter ?? string.Empty, ct);
+            return Ok(itens);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+
+    [HttpPut("notificacao-encomenda/delegados")]
+    public async Task<IActionResult> SalvarDelegadosNotificacaoEncomenda(
+        [FromBody] NotificacaoEncomendaDelegadosSalvarRequest req,
+        CancellationToken ct)
+    {
+        var idPessoa = IdPessoaAtual();
+        if (idPessoa is not uint id)
+            return Unauthorized();
+        if (req.IdVinculo == 0)
+            return BadRequest("Informe o vínculo.");
+
+        uint idCondominio;
+        try
+        {
+            idCondominio = _tenant.RequireTenantId();
+        }
+        catch (InvalidOperationException)
+        {
+            return Forbid();
+        }
+
+        try
+        {
+            await _delegadosNotificacao.SalvarAsync(
+                id, idCondominio, req.IdVinculo, req.IdPessoasDelegadas ?? [], ct);
+            return NoContent();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ex.Message);
+        }
     }
 
     [HttpPut("preferencias-notificacao")]

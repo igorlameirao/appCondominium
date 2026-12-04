@@ -5,6 +5,8 @@ import { provideAnimationsAsync } from '@angular/platform-browser/animations/asy
 import { MAT_DATE_LOCALE, provideNativeDateAdapter } from '@angular/material/core';
 import { routes } from './app.routes';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
+import { sessionErrorInterceptor } from './core/interceptors/session-error.interceptor';
+import { AuthService } from './core/services/auth.service';
 import { TenantHostService } from './core/services/tenant-host.service';
 import { TenantUrlSerializer } from './core/tenancy/tenant-url.serializer';
 
@@ -13,12 +15,20 @@ export const appConfig: ApplicationConfig = {
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes),
     { provide: UrlSerializer, useClass: TenantUrlSerializer },
-    provideHttpClient(withInterceptors([authInterceptor])),
+    provideHttpClient(withInterceptors([sessionErrorInterceptor, authInterceptor])),
     {
       provide: APP_INITIALIZER,
       multi: true,
       useFactory: (tenantHost: TenantHostService) => () => tenantHost.init(),
       deps: [TenantHostService]
+    },
+    {
+      provide: APP_INITIALIZER,
+      multi: true,
+      useFactory: (auth: AuthService) => () => {
+        auth.inicializarSessaoPersistida();
+      },
+      deps: [AuthService]
     },
     provideAnimationsAsync(),
     provideNativeDateAdapter(),

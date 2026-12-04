@@ -154,6 +154,12 @@ export class LoginComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    if (this.auth.possuiResiduosDeSessao()) {
+      this.auth.limparSessaoLocal();
+    }
+    if (this.auth.consumirAvisoSessaoExpirada()) {
+      this.toast.showError('Sessão inválida ou expirada. Faça login novamente.');
+    }
     if (this.auth.isLoggedIn) {
       const id = this.condominioCtx.idCondominio;
       if (id) void this.abrirNoTenant(id);
@@ -173,6 +179,7 @@ export class LoginComponent implements OnInit, OnDestroy {
     if (this.enviando || this.trilha.animando) return;
     const usuario = this.usuario.trim();
     if (!usuario || !this.senha) return;
+    this.auth.iniciarFluxoLogin();
     this.enviando = true;
     this.auth.listarVinculos(usuario, this.senha).subscribe({
       next: vinculos => {
@@ -183,6 +190,7 @@ export class LoginComponent implements OnInit, OnDestroy {
       },
       error: (e: unknown) => {
         this.enviando = false;
+        this.auth.finalizarFluxoLogin();
         this.toast.showError(mensagemErroLogin(e));
       }
     });
@@ -205,13 +213,17 @@ export class LoginComponent implements OnInit, OnDestroy {
   voltar(): void {
     if (this.enviando || !this.trilha.podeVoltar()) return;
     const anterior = this.trilha.passos[this.trilha.indice - 1];
-    if (anterior === 'LOGIN') this.idCondominio = null;
+    if (anterior === 'LOGIN') {
+      this.idCondominio = null;
+      this.auth.finalizarFluxoLogin();
+    }
     this.trilha.irPara(anterior, this.trilha.passos);
   }
 
   private aplicarDestino(destino: DestinoLogin, veioDoCondominio: boolean): void {
     switch (destino.acao) {
       case 'sem-vinculo':
+        this.auth.finalizarFluxoLogin();
         this.toast.showError('Usuário sem vínculo em condomínio.');
         return;
       case 'autenticar':
@@ -249,6 +261,7 @@ export class LoginComponent implements OnInit, OnDestroy {
       next: () => void this.abrirNoTenant(idCondominio),
       error: (e: unknown) => {
         this.enviando = false;
+        this.auth.finalizarFluxoLogin();
         this.toast.showError(mensagemErroLogin(e));
       }
     });
@@ -270,6 +283,8 @@ export class LoginComponent implements OnInit, OnDestroy {
     } catch {
       this.enviando = false;
       this.toast.showError('Não foi possível identificar o condomínio.');
+    } finally {
+      this.auth.finalizarFluxoLogin();
     }
   }
 }

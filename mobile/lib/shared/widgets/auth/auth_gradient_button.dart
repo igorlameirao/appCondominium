@@ -9,12 +9,14 @@ class AuthGradientButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.icon,
+    this.trailing,
     this.compact = false,
   });
 
   final String label;
-  final VoidCallback onPressed;
+  final VoidCallback? onPressed;
   final IconData? icon;
+  final Widget? trailing;
   final bool compact;
 
   @override
@@ -37,7 +39,7 @@ class AuthGradientButton extends StatelessWidget {
         child: Material(
           type: MaterialType.transparency,
           child: InkWell(
-            onTap: onPressed,
+            onTap: onPressed == null ? null : () => onPressed!(),
             child: Ink(
               decoration: const BoxDecoration(gradient: AppGradients.primaryButton),
               child: Padding(
@@ -56,7 +58,9 @@ class AuthGradientButton extends StatelessWidget {
                             fontSize: 14,
                           ),
                     ),
-                    if (icon != null)
+                    if (trailing != null)
+                      Positioned(right: 0, child: trailing!)
+                    else if (icon != null)
                       Positioned(
                         right: 2,
                         child: Icon(icon, color: Colors.white, size: 20),

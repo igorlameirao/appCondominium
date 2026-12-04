@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
@@ -90,7 +91,14 @@ class HomePendingItemTile extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () => showComingSoonMessage(context),
+        onTap: () {
+          final destino = item.routePath;
+          if (destino != null && destino.isNotEmpty) {
+            context.push(destino);
+          } else {
+            showComingSoonMessage(context);
+          }
+        },
         borderRadius: compact
             ? BorderRadius.zero
             : BorderRadius.circular(HomeSurface.minimalRadius),

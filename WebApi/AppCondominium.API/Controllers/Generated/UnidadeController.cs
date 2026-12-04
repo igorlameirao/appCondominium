@@ -18,13 +18,13 @@ public class UnidadeController : ControllerBase
     public UnidadeController(UnidadeRepository repo) => _repo = repo;
 
     [HttpGet]
-    public async Task<ActionResult<PagedResult<Unidade>>> GetPaged([FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] string? filter = null, CancellationToken ct = default)
+    public async Task<ActionResult<PagedResult<UnidadeConsultaDto>>> GetPaged([FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] string? filter = null, CancellationToken ct = default)
         => Ok(await _repo.GetPagedAsync(page, pageSize, filter, ct));
 
     [HttpGet("{idUnidade}")]
-    public async Task<ActionResult<Unidade>> GetById([FromRoute] uint? idUnidade, CancellationToken ct = default)
+    public async Task<ActionResult<UnidadeConsultaDto>> GetById([FromRoute] uint? idUnidade, CancellationToken ct = default)
     {
-        var item = await _repo.GetByIdAsync(idUnidade, ct);
+        var item = await _repo.GetConsultaByIdAsync(idUnidade, ct);
         return item == null ? NotFound() : Ok(item);
     }
 

@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup Condition="'$(BuildingForTests)' == 'true'">
+    <OutputPath>$(MSBuildThisFileDirectory)out-test-build\</OutputPath>
+    <IntermediateOutputPath>$(MSBuildThisFileDirectory)obj-test-build\</IntermediateOutputPath>
+  </PropertyGroup>
+
+  <!-- Pasta alternativa de obj não é ignorada pelo SDK; .cs gerados aqui duplicam AssemblyInfo no build normal. -->
+  <PropertyGroup>
+    <DefaultItemExcludes>$(DefaultItemExcludes);$(MSBuildThisFileDirectory)obj-test-build/**;$(MSBuildThisFileDirectory)out-test-build/**</DefaultItemExcludes>
+  </PropertyGroup>
+</Project>

@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/push/push_messaging_service.dart';
 import '../../../core/security/jwt_payload.dart';
 import '../../../core/security/token_storage.dart';
 import '../../units/application/selected_unit_notifier.dart';
@@ -54,6 +57,7 @@ class AuthSessionNotifier extends Notifier<AuthSession> {
           permissoes: stored.permissoes,
         );
         await ref.read(selectedUnitProvider.notifier).refreshAfterLogin();
+        await ref.read(pushMessagingServiceProvider).sincronizarTokenComApi();
         return;
       case JwtAccessTokenLocalStatus.expired:
         await _storage.clearSession();
@@ -84,11 +88,14 @@ class AuthSessionNotifier extends Notifier<AuthSession> {
       session: session.toStoredSession(),
     );
     state = session;
+    await ref.read(pushMessagingServiceProvider).sincronizarTokenComApi();
   }
 
   Future<void> logout({bool sessionExpired = false}) async {
     await _storage.clearSession();
+    ref.read(selectedUnitProvider.notifier).clearForLogout();
     state = AuthSession.unauthenticated(sessionExpiredNotice: sessionExpired);
+    unawaited(ref.read(pushMessagingServiceProvider).desvincularNoLogout());
   }
 
   void clearSessionExpiredNotice() {

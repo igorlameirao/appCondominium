@@ -7,6 +7,7 @@ import '../features/auth/application/auth_session_notifier.dart';
 import '../features/auth/presentation/login_page.dart';
 import '../features/home/presentation/home_page.dart';
 import '../features/home/presentation/home_pending_list_page.dart';
+import '../features/notifications/presentation/home_notifications_page.dart';
 import '../features/splash/presentation/splash_page.dart';
 import '../features/convite/presentation/convite_aceite_page.dart';
 import '../features/auth/presentation/forgot_password_page.dart';
@@ -14,6 +15,13 @@ import '../features/auth/presentation/reset_password_page.dart';
 import '../features/conta/presentation/account_settings_page.dart';
 import '../features/conta/presentation/change_password_page.dart';
 import '../features/conta/presentation/notification_preferences_page.dart';
+import '../features/encomendas/presentation/encomenda_autorizacao_form_page.dart';
+import '../features/encomendas/presentation/encomendas_autorizacoes_list_page.dart';
+import '../features/encomendas/presentation/encomendas_list_page.dart';
+import '../features/encomendas/presentation/portaria/portaria_encomenda_detalhe_page.dart';
+import '../features/encomendas/presentation/portaria/portaria_encomenda_receber_page.dart';
+import '../features/encomendas/presentation/portaria/portaria_encomenda_retirar_page.dart';
+import '../features/encomendas/presentation/portaria/portaria_encomendas_list_page.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -22,15 +30,40 @@ enum AppRoute {
   login('/login'),
   home('/home'),
   homePendencias('/home/pendencias'),
+  homeCentralNotificacoes('/home/central-notificacoes'),
   conviteAceitar('/convite/aceitar'),
   recuperacaoSenhaEsqueci('/recuperacao-senha/esqueci'),
   recuperacaoSenhaRedefinir('/recuperacao-senha/redefinir'),
   contaConfiguracoes('/home/configuracoes-conta'),
   contaAlterarSenha('/home/alterar-senha'),
-  contaNotificacoes('/home/notificacoes');
+  contaNotificacoes('/home/notificacoes'),
+  encomendasLista('/home/encomendas'),
+  encomendasAutorizacoesLista('/home/encomendas/autorizacoes'),
+  encomendaAutorizacaoNova('/home/encomendas/autorizacoes/nova'),
+  encomendaDetalhe('/home/encomendas/:id'),
+  encomendaAutorizarPontual('/home/encomendas/:id/autorizar'),
+  portariaEncomendasLista('/home/portaria/encomendas'),
+  portariaEncomendaReceber('/home/portaria/encomendas/receber'),
+  portariaEncomendaDetalhe('/home/portaria/encomendas/:id'),
+  portariaEncomendasRetirar('/home/portaria/encomendas/retirar');
 
   const AppRoute(this.path);
   final String path;
+
+  String pathFor(int idGuardaEncomenda) => '/home/encomendas/$idGuardaEncomenda';
+
+  /// Abre a listagem com o card da encomenda expandido (sem empilhar detalhe).
+  String listaComExpansaoFor(int idGuardaEncomenda) =>
+      '${encomendasLista.path}?expand=$idGuardaEncomenda';
+
+  String autorizarPontualPathFor(int idGuardaEncomenda) =>
+      '/home/encomendas/$idGuardaEncomenda/autorizar';
+
+  String portariaDetalheFor(int idGuardaEncomenda) =>
+      '/home/portaria/encomendas/$idGuardaEncomenda';
+
+  String portariaRetirarFor(int idGuardaEncomenda) =>
+      '/home/portaria/encomendas/retirar/$idGuardaEncomenda';
 }
 
 final _routerRefreshListenableProvider = Provider<ValueNotifier<int>>((ref) {
@@ -118,6 +151,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const HomePendingListPage(),
           ),
           GoRoute(
+            path: 'central-notificacoes',
+            name: AppRoute.homeCentralNotificacoes.name,
+            builder: (context, state) => const HomeNotificationsPage(),
+          ),
+          GoRoute(
             path: 'configuracoes-conta',
             name: AppRoute.contaConfiguracoes.name,
             builder: (context, state) => const AccountSettingsPage(),
@@ -131,6 +169,113 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: 'notificacoes',
             name: AppRoute.contaNotificacoes.name,
             builder: (context, state) => const NotificationPreferencesPage(),
+          ),
+          GoRoute(
+            path: 'encomendas',
+            name: AppRoute.encomendasLista.name,
+            builder: (context, state) {
+              final expandRaw = state.uri.queryParameters['expand'];
+              final expandId = int.tryParse(expandRaw ?? '');
+              return EncomendasListPage(
+                expandIdGuardaEncomenda:
+                    expandId != null && expandId > 0 ? expandId : null,
+              );
+            },
+            routes: [
+              GoRoute(
+                path: 'autorizacoes',
+                name: AppRoute.encomendasAutorizacoesLista.name,
+                builder: (context, state) =>
+                    const EncomendasAutorizacoesListPage(),
+                routes: [
+                  GoRoute(
+                    path: 'nova',
+                    name: AppRoute.encomendaAutorizacaoNova.name,
+                    builder: (context, state) =>
+                        const EncomendaAutorizacaoFormPage(),
+                  ),
+                ],
+              ),
+              GoRoute(
+                path: ':id',
+                name: AppRoute.encomendaDetalhe.name,
+                redirect: (context, state) {
+                  final segments = state.uri.pathSegments;
+                  if (segments.isNotEmpty && segments.last == 'autorizar') {
+                    return null;
+                  }
+                  final raw = state.pathParameters['id'] ?? '';
+                  final id = int.tryParse(raw);
+                  if (id == null || id <= 0) return AppRoute.encomendasLista.path;
+                  return AppRoute.encomendasLista.listaComExpansaoFor(id);
+                },
+                routes: [
+                  GoRoute(
+                    path: 'autorizar',
+                    name: AppRoute.encomendaAutorizarPontual.name,
+                    builder: (context, state) {
+                      final raw = state.pathParameters['id'] ?? '';
+                      final id = int.tryParse(raw) ?? 0;
+                      final extra = state.extra;
+                      int? idVinculo;
+                      String? codigo;
+                      if (extra is Map<String, dynamic>) {
+                        idVinculo = (extra['idVinculoConcedente'] as num?)?.toInt();
+                        codigo = extra['codigoEncomenda'] as String?;
+                      }
+                      return EncomendaAutorizacaoFormPage(
+                        idGuardaEncomenda: id,
+                        idVinculoConcedente: idVinculo,
+                        codigoEncomenda: codigo,
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'portaria/encomendas',
+            name: AppRoute.portariaEncomendasLista.name,
+            builder: (context, state) => const PortariaEncomendasListPage(),
+            routes: [
+              GoRoute(
+                path: 'receber',
+                name: AppRoute.portariaEncomendaReceber.name,
+                builder: (context, state) => const PortariaEncomendaReceberPage(),
+              ),
+              GoRoute(
+                path: 'retirar',
+                name: AppRoute.portariaEncomendasRetirar.name,
+                builder: (context, state) {
+                  final modo = state.uri.queryParameters['modo'];
+                  return PortariaEncomendaRetirarPage(modoInicial: modo);
+                },
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (context, state) {
+                      final raw = state.pathParameters['id'] ?? '';
+                      final id = int.tryParse(raw);
+                      final modo = state.uri.queryParameters['modo'];
+                      return PortariaEncomendaRetirarPage(
+                        idGuardaEncomenda: id,
+                        modoInicial: modo,
+                      );
+                    },
+                  ),
+                ],
+              ),
+              GoRoute(
+                path: ':id',
+                name: AppRoute.portariaEncomendaDetalhe.name,
+                builder: (context, state) {
+                  final raw = state.pathParameters['id'] ?? '';
+                  final id = int.tryParse(raw) ?? 0;
+                  return PortariaEncomendaDetalhePage(idGuardaEncomenda: id);
+                },
+              ),
+            ],
           ),
         ],
       ),

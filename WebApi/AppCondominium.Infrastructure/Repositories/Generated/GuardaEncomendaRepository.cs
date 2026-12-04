@@ -62,12 +62,6 @@ public class GuardaEncomendaRepository
         await _ctx.SaveChangesAsync(ct);
     }
 
-    public async Task<bool> DeleteAsync(ulong? idGuardaEncomenda, CancellationToken ct = default)
-    {
-        var e = await GetByIdAsync(idGuardaEncomenda, ct);
-        if (e == null) return false;
-        _ctx.Set<GuardaEncomenda>().Remove(e);
-        await _ctx.SaveChangesAsync(ct);
-        return true;
-    }
+    public Task<bool> DeleteAsync(ulong? idGuardaEncomenda, CancellationToken ct = default)
+        => throw new InvalidOperationException("Exclusão física de encomendas não é permitida.");
 }

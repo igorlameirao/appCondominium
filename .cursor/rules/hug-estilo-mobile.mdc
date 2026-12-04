@@ -65,6 +65,10 @@ Componentes `home_*` permanecem em `features/home/` até outra feature precisar 
 - `maxLines` + `TextOverflow.ellipsis` em rótulos estreitos.
 - `SafeArea`: Home usa `bottom: false` no corpo quando a barra inferior já trata o inset.
 
+## Combobox / seletor dependente (quando existir)
+
+Alinhar aos mesmos rótulos do Angular (`COMBO_DEPENDENTE_ROTULOS` em `frontend/.../combobox-dependente.util.ts`): **Lista não carregada**, **Carregando…**, **Selecione…** — sempre dentro do campo; sem legenda externa de carregamento.
+
 ## Não fazer
 
 - Dependências novas só para UI; cores/spacing copiados de outras telas; sombras/bordas fortes estilo “card dashboard”.

@@ -34,7 +34,6 @@ Widget _headerHarness({
             id: '1',
             name: condominiumName,
           ),
-          notificationCount: 0,
           resident: _resident,
         ),
       ),

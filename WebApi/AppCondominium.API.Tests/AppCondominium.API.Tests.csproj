@@ -19,6 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\AppCondominium.Infrastructure\AppCondominium.Infrastructure.csproj" />
     <ProjectReference Include="..\AppCondominium.API\AppCondominium.API.csproj" />
   </ItemGroup>
 

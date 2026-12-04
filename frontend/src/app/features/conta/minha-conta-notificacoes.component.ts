@@ -7,15 +7,45 @@ import {
   PreferenciaNotificacaoSalvarItem,
 } from '../../core/services/conta.service';
 import { ToastService } from '../../core/services/toast.service';
+import { MinhaContaNotificacoesDestinatariosComponent } from './minha-conta-notificacoes-destinatarios.component';
 
 @Component({
   selector: 'app-minha-conta-notificacoes',
   standalone: true,
-  imports: [CommonModule, Icone],
+  imports: [CommonModule, Icone, MinhaContaNotificacoesDestinatariosComponent],
   host: { class: 'minha-conta-notificacoes-host' },
   template: `
     <div class="minha-conta-notificacoes__corpo">
-      <header class="minha-conta-notificacoes__intro">
+      <nav
+        class="cad-abas minha-conta-notificacoes__subabas"
+        role="tablist"
+        aria-label="Seções de notificações"
+      >
+        <button
+          type="button"
+          role="tab"
+          class="cad-aba"
+          [class.cad-aba--ativa]="subAba === 'preferencias'"
+          [attr.aria-selected]="subAba === 'preferencias'"
+          (click)="subAba = 'preferencias'"
+        >
+          <app-icone nome="sliders" [tamanho]="16" />
+          <span>Preferências</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="cad-aba"
+          [class.cad-aba--ativa]="subAba === 'destinatarios'"
+          [attr.aria-selected]="subAba === 'destinatarios'"
+          (click)="subAba = 'destinatarios'"
+        >
+          <app-icone nome="users" [tamanho]="16" />
+          <span>Destinatários</span>
+        </button>
+      </nav>
+
+      <header class="minha-conta-notificacoes__intro" *ngIf="subAba === 'preferencias'">
         <span class="minha-conta-notificacoes__intro-icone" aria-hidden="true">
           <app-icone nome="bell" [tamanho]="22" />
         </span>
@@ -27,10 +57,16 @@ import { ToastService } from '../../core/services/toast.service';
         </div>
       </header>
 
-      <p *ngIf="carregando" class="minha-conta-notificacoes__estado">Carregando preferências…</p>
-      <p *ngIf="!carregando && erroCarregar" class="minha-conta-notificacoes__erro">{{ erroCarregar }}</p>
+      <app-minha-conta-notificacoes-destinatarios *ngIf="subAba === 'destinatarios'" />
 
-      <ng-container *ngIf="!carregando && !erroCarregar">
+      <p *ngIf="subAba === 'preferencias' && carregando" class="minha-conta-notificacoes__estado">
+        Carregando preferências…
+      </p>
+      <p *ngIf="subAba === 'preferencias' && !carregando && erroCarregar" class="minha-conta-notificacoes__erro">
+        {{ erroCarregar }}
+      </p>
+
+      <ng-container *ngIf="subAba === 'preferencias' && !carregando && !erroCarregar">
         <section
           *ngFor="let grupo of grupos; let ultimoModulo = last"
           class="minha-conta-notificacoes__modulo"
@@ -125,6 +161,7 @@ export class MinhaContaNotificacoesComponent implements OnInit {
   private conta = inject(ContaService);
   private toast = inject(ToastService);
 
+  subAba: 'preferencias' | 'destinatarios' = 'preferencias';
   carregando = true;
   salvando = false;
   erroCarregar: string | null = null;

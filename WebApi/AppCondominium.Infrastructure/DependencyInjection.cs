@@ -7,6 +7,7 @@ using AppCondominium.Application.Storage;
 using AppCondominium.Infrastructure.Background;
 using AppCondominium.Infrastructure.Persistence;
 using AppCondominium.Infrastructure.Services;
+using AppCondominium.Infrastructure.Firebase;
 using AppCondominium.Infrastructure.Services.Email;
 using AppCondominium.Infrastructure.Storage;
 using Microsoft.AspNetCore.DataProtection;
@@ -40,13 +41,26 @@ public static partial class DependencyInjection
         services.AddScoped<BancoCodigoService>();
         services.AddScoped<IPessoaEnderecoService, PessoaEnderecoService>();
         services.AddScoped<IPreferenciaNotificacaoService, PreferenciaNotificacaoService>();
+        services.AddScoped<INotificacaoEncomendaDelegadoService, NotificacaoEncomendaDelegadoService>();
+        services.AddScoped<IEncomendaService, EncomendaService>();
+        services.AddScoped<IEncomendaPassaporteService, EncomendaPassaporteService>();
+        services.AddScoped<IEncomendaNotificacaoService, EncomendaNotificacaoService>();
+        services.AddScoped<IEncomendaNotificacaoPushService, EncomendaNotificacaoPushService>();
+        services.AddScoped<IPessoaDispositivoPushService, PessoaDispositivoPushService>();
+        services.Configure<FirebaseFcmOptions>(config.GetSection(FirebaseFcmOptions.SectionName));
+        services.AddSingleton<FirebaseFcmAppFactory>();
+        if (config.GetSection(FirebaseFcmOptions.SectionName).GetValue<bool>("Enabled"))
+            services.AddSingleton<IFcmMessagingClient, FcmMessagingClient>();
+        else
+            services.AddSingleton<IFcmMessagingClient, NoOpFcmMessagingClient>();
         services.AddScoped<IConviteAcessoService, ConviteAcessoService>();
         services.AddScoped<IPasswordRecoveryService, PasswordRecoveryService>();
         services.Configure<ConviteOptions>(config.GetSection(ConviteOptions.SectionName));
         services.Configure<PasswordRecoveryOptions>(config.GetSection(PasswordRecoveryOptions.SectionName));
         services.Configure<SmtpOptions>(config.GetSection(SmtpOptions.SectionName));
-        services.AddDataProtection();
+        ConfigureSmtpDataProtection(services, config);
         services.AddSingleton<ISmtpSecretProtector, SmtpSecretProtector>();
+        services.AddSingleton<IPassaporteCredencialProtector, PassaporteCredencialProtector>();
         services.AddSingleton<IEmailQueuePump, EmailQueuePump>();
         services.AddSingleton<SmtpEmailProvider>();
         services.AddSingleton<IEmailProviderFactory, EmailProviderFactory>();
@@ -101,6 +115,19 @@ public static partial class DependencyInjection
 
         RegisterGeneratedRepositories(services);
         return services;
+    }
+
+    private static void ConfigureSmtpDataProtection(IServiceCollection services, IConfiguration config)
+    {
+        var builder = services.AddDataProtection()
+            .SetApplicationName("AppCondominium");
+
+        var keysDirectory = config["DataProtection:KeysDirectory"]?.Trim();
+        if (!string.IsNullOrEmpty(keysDirectory))
+        {
+            Directory.CreateDirectory(keysDirectory);
+            builder.PersistKeysToFileSystem(new DirectoryInfo(keysDirectory));
+        }
     }
 
     private static void RegistrarArmazenamento(IServiceCollection services, IConfiguration config)

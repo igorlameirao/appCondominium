@@ -1,0 +1,6 @@
+<Project>
+  <!-- Pastas intermediárias alternativas (ex.: obj2 ao compilar testes com BaseOutputPath) não entram no DefaultItemExcludes do SDK; .cs gerados aqui duplicam AssemblyInfo no build normal. -->
+  <PropertyGroup>
+    <DefaultItemExcludes>$(DefaultItemExcludes);**/obj2/**;**/obj-test-build/**;**/out-test-build/**</DefaultItemExcludes>
+  </PropertyGroup>
+</Project>
