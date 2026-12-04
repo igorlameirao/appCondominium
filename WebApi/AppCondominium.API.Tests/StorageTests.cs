@@ -192,3 +192,9 @@ public class ContaFotoStorageTests
         public uint RequireTenantId() => IdCondominio ?? throw new InvalidOperationException();
     }
 }
+
+internal sealed class GeradorEmbeddingVazio : IFaceEmbeddingGenerator
+{
+    public bool Disponivel => false;
+    public Task<float[]?> GerarAsync(Stream imagem, CancellationToken ct = default) => Task.FromResult<float[]?>(null);
+}
