@@ -80,6 +80,13 @@ class SelectedUnitNotifier extends Notifier<SelectedUnitState> {
     ref.invalidate(vinculosAtivosProvider);
   }
 
+  /// Limpa seleção em memória no logout (preferência persistida permanece).
+  void clearForLogout() {
+    state = const SelectedUnitState();
+    ref.invalidate(minhasUnidadesProvider);
+    ref.invalidate(vinculosAtivosProvider);
+  }
+
   Future<void> selectUnit(MinhaUnidadeDto unit) async {
     final session = ref.read(authSessionProvider);
     final token = session.token;

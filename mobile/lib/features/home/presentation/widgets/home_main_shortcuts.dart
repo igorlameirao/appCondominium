@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../app/router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../shared/widgets/auth/coming_soon_message.dart';
 import '../../domain/models/home_models.dart';
 import '../theme/home_layout.dart';
 import '../theme/home_surface.dart';
 
-class HomeMainShortcuts extends StatelessWidget {
+class HomeMainShortcuts extends ConsumerWidget {
   const HomeMainShortcuts({
     super.key,
     required this.items,
@@ -17,7 +20,7 @@ class HomeMainShortcuts extends StatelessWidget {
   final BoxConstraints viewport;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -25,20 +28,37 @@ class HomeMainShortcuts extends StatelessWidget {
           for (var i = 0; i < items.length; i++) ...[
             if (i > 0) const SizedBox(width: HomeLayout.mainShortcutRowGap),
             Expanded(
-              child: _ShortcutTile(item: items[i], viewport: viewport),
+              child: _ShortcutTile(
+                item: items[i],
+                viewport: viewport,
+                onTap: () => _onShortcutTap(context, items[i]),
+              ),
             ),
           ],
         ],
       ),
     );
   }
+
+  void _onShortcutTap(BuildContext context, HomeShortcutItem item) {
+    if (item.id == 'correspondencias') {
+      context.push(AppRoute.encomendasLista.path);
+      return;
+    }
+    showComingSoonMessage(context);
+  }
 }
 
 class _ShortcutTile extends StatelessWidget {
-  const _ShortcutTile({required this.item, required this.viewport});
+  const _ShortcutTile({
+    required this.item,
+    required this.viewport,
+    required this.onTap,
+  });
 
   final HomeShortcutItem item;
   final BoxConstraints viewport;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +67,7 @@ class _ShortcutTile extends StatelessWidget {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () => showComingSoonMessage(context),
+        onTap: onTap,
         borderRadius: BorderRadius.circular(12),
         child: ConstrainedBox(
           constraints: BoxConstraints(

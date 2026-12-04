@@ -47,6 +47,7 @@ export class AppComponent implements OnInit {
   private static readonly SIDEBAR_KEY = 'appcondominium-sidebar-collapsed';
   private static readonly TENANT_SWITCH_TOAST_KEY = 'appcondominium-tenant-switch-ok';
   private static readonly TENANT_LIST_CACHE_KEY = 'appcondominium-tenant-list-cache';
+  private static readonly AREA_MORADOR_KEY = 'appcondominium-area-morador-visivel';
   /** Animações fixas de UX na troca (~50ms + ~120ms; meta total percebida ~2s com API/reload). */
   private static readonly TENANT_FADE_OUT_MS = 50;
   private static readonly TENANT_FADE_IN_MS = 120;
@@ -55,6 +56,9 @@ export class AppComponent implements OnInit {
 
   mobileMenuOpen = false;
   sidebarCollapsed = false;
+
+  /** Links «Minha unidade» exigem vínculo de morador (idVinculo em minhas-unidades). */
+  areaMoradorVisivel = false;
 
   menuGroups: MenuGroup[] = [
     { label: 'Cadastros Gerais', icon: 'map-pin', links: [
@@ -92,8 +96,16 @@ export class AppComponent implements OnInit {
     { label: 'Licitação', icon: 'handshake', links: [
       { label: 'Concorrência', route: '/concorrencia' }, { label: 'Oferta', route: '/ofertaconcorrencia' }
     ]},
+    { label: 'Minha unidade', icon: 'package', links: [
+      { label: 'Minhas encomendas', route: '/minhas-encomendas' },
+      { label: 'Autorizações de retirada', route: '/minhas-encomendas/autorizacoes' },
+    ]},
+    { label: 'Encomendas', icon: 'package', links: [
+      { label: 'Controle de encomendas', route: '/guardaencomenda' },
+      { label: 'Receber encomenda', route: '/guardaencomenda/receber' },
+    ]},
     { label: 'Outros', icon: 'layers', links: [
-      { label: 'Guarda Encomenda', route: '/guardaencomenda' }, { label: 'Local', route: '/local' },
+      { label: 'Local', route: '/local' },
       { label: 'Aluguel Equipamento', route: '/aluguelequipamento' }
     ]},
     { label: 'Administração', icon: 'settings', links: [
@@ -138,6 +150,7 @@ export class AppComponent implements OnInit {
     } catch { /* sessionStorage indisponível */ }
 
     this.restaurarListaCondominiosCache();
+    this.restaurarAreaMoradorCache();
     this.carregarSeNecessario();
     this.abrirGrupoDaRota();
     this.finalizarTransicaoPosTroca();
@@ -157,6 +170,33 @@ export class AppComponent implements OnInit {
     const id = this.condominioCtx.idCondominio;
     const faltaAtivo = id != null && !this.condominiosAutorizados.some(c => Number(c.idCondominio) === Number(id));
     if (!this.condominiosAutorizados.length || faltaAtivo) this.carregarCondominios();
+    this.auth.listarMinhasUnidades().subscribe({
+      next: u => {
+        this.areaMoradorVisivel = u.some(x => x.idVinculo != null && Number(x.idVinculo) > 0);
+        this.persistirAreaMoradorCache();
+      },
+      error: err => {
+        const status = (err as { status?: number })?.status;
+        if (status === 401) return;
+        if (status === 0 || status === 502 || status === 503 || status === 504) return;
+      },
+    });
+  }
+
+  private restaurarAreaMoradorCache(): void {
+    try {
+      this.areaMoradorVisivel = sessionStorage.getItem(AppComponent.AREA_MORADOR_KEY) === '1';
+    } catch {
+      /* sessionStorage indisponível */
+    }
+  }
+
+  private persistirAreaMoradorCache(): void {
+    try {
+      sessionStorage.setItem(AppComponent.AREA_MORADOR_KEY, this.areaMoradorVisivel ? '1' : '0');
+    } catch {
+      /* sessionStorage indisponível */
+    }
   }
 
   get exibirTrocaCondominio(): boolean {
@@ -401,12 +441,16 @@ export class AppComponent implements OnInit {
 
   isGroupOpen(label: string): boolean { return this.openGroups.has(label); }
 
-  visibleLinks(group: { links: MenuLink[] }): MenuLink[] {
+  visibleLinks(group: { label: string; links: MenuLink[] }): MenuLink[] {
+    if (group.label === 'Minha unidade' && !this.areaMoradorVisivel) return [];
     return group.links.filter(link => this.canVisualizarRota(link.route));
   }
 
   private canVisualizarRota(route: string): boolean {
     const path = route.replace(/^\//, '').toLowerCase();
+    if (path === 'minhas-encomendas' || path.startsWith('minhas-encomendas/')) {
+      return this.areaMoradorVisivel;
+    }
     if (path === 'fila-email' || path === 'configuracao-email') {
       return this.permissions.acessoTotal;
     }
@@ -436,6 +480,11 @@ export class AppComponent implements OnInit {
 
   logout(): void {
     this.conta.limpar();
+    try {
+      sessionStorage.removeItem(AppComponent.AREA_MORADOR_KEY);
+    } catch {
+      /* ignora */
+    }
     this.auth.logout();
   }
 

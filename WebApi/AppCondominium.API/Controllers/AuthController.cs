@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Text;
 using AppCondominium.API.Authorization;
 using AppCondominium.Application.Authorization;
+using AppCondominium.Application.Common;
 using AppCondominium.Application.Interfaces;
 using AppCondominium.Domain.Entities;
 using AppCondominium.Domain.Vinculos;
@@ -52,7 +53,7 @@ public class AuthController : ControllerBase
     public record LoginResponse(string Token, uint IdCondominio, string Perfil, string Nome, bool AcessoTotal, IReadOnlyList<string> Permissoes);
     public record TrocarCondominioRequest(uint IdCondominio, uint? IdPerfil = null);
     public record TrocarPerfilRequest(uint IdPerfil);
-    public record MinhaUnidadeItem(uint IdUnidade, string Descricao);
+    public record MinhaUnidadeItem(uint IdUnidade, string Descricao, uint? IdVinculo = null);
 
     [AllowAnonymous]
     [HttpPost("vinculos")]
@@ -193,7 +194,7 @@ public class AuthController : ControllerBase
         }
 
         var hoje = PessoaVinculoAtivo.HojeUtc();
-        var items = await (
+        var raw = await (
             from v in _db.PessoaVinculo.IgnoreQueryFilters()
             join u in _db.Unidade.IgnoreQueryFilters() on v.IdUnidade equals u.IdUnidade
             join b in _db.Bloco.IgnoreQueryFilters() on u.IdBloco equals b.IdBloco into blocoJoin
@@ -206,27 +207,34 @@ public class AuthController : ControllerBase
                   && v.DataInicio <= hoje
                   && (v.DataFim == null || v.DataFim >= hoje)
             orderby b != null ? b.Descricao : null, u.Numero, u.IdUnidade
-            select new MinhaUnidadeItem(
-                u.IdUnidade!.Value,
-                FormatarDescricaoUnidade(b != null ? b.Descricao : null, u.Numero)))
+            select new
+            {
+                IdUnidade = u.IdUnidade!.Value,
+                IdVinculo = v.IdVinculo!.Value,
+                CodigoPapelVinculo = v.CodigoPapelVinculo!.Value,
+                BlocoDescricao = b != null ? b.Descricao : null,
+                u.Numero,
+            })
             .ToListAsync(ct);
 
-        items = items
+        var map = UnidadeExibicao.MapaDescricoesExibicao(
+            raw.Select(x => (x.IdUnidade, x.BlocoDescricao, x.Numero)),
+            rotuloNumero: "Apto");
+
+        var items = raw
             .GroupBy(i => i.IdUnidade)
-            .Select(g => g.First())
+            .Select(g =>
+            {
+                var morador = g.FirstOrDefault(x => x.CodigoPapelVinculo == PapelVinculoCodigos.Morador);
+                var row = morador ?? g.First();
+                return new MinhaUnidadeItem(
+                    g.Key,
+                    map[g.Key],
+                    morador?.IdVinculo);
+            })
             .ToList();
 
         return Ok(items);
-    }
-
-    private static string FormatarDescricaoUnidade(string? bloco, uint? numero)
-    {
-        var partes = new List<string>(2);
-        if (!string.IsNullOrWhiteSpace(bloco))
-            partes.Add(bloco.Trim());
-        if (numero.HasValue)
-            partes.Add($"Apto {numero}");
-        return partes.Count > 0 ? string.Join(" — ", partes) : "Unidade";
     }
 
     /// <summary>Gera hash BCrypt para scripts SQL (somente Development).</summary>

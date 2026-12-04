@@ -142,7 +142,10 @@ public sealed class ConfiguracaoEmailService : IConfiguracaoEmailService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Não foi possível descriptografar a senha SMTP (Id={Id}).", entity.Id);
+            var formato = entity.SenhaCriptografada.StartsWith(SmtpSecretProtector.PayloadPrefix, StringComparison.Ordinal)
+                ? "enc-v2"
+                : "data-protection-legado";
+            _logger.LogError(ex, "Não foi possível descriptografar a senha SMTP (Id={Id}, Formato={Formato}).", entity.Id, formato);
             return (entity, null);
         }
     }
@@ -174,7 +177,10 @@ public sealed class ConfiguracaoEmailService : IConfiguracaoEmailService
             try { senhaLegivel = !string.IsNullOrEmpty(_protector.Unprotect(e.SenhaCriptografada)); }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "Senha SMTP não legível (Id={Id}).", e.Id);
+                var formato = e.SenhaCriptografada.StartsWith(SmtpSecretProtector.PayloadPrefix, StringComparison.Ordinal)
+                    ? "enc-v2"
+                    : "data-protection-legado";
+                _logger.LogWarning(ex, "Senha SMTP não legível (Id={Id}, Formato={Formato}).", e.Id, formato);
             }
         }
 

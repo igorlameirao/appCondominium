@@ -1,0 +1,81 @@
+/* Filtros densos — Controle de encomendas (portaria) */
+
+:host .lst-page--guarda-encomenda {
+  width: min(100%, 72rem);
+  min-width: min(100%, 48rem);
+}
+
+:host .lst-page--guarda-encomenda .lst-filtros__corpo {
+  container-type: inline-size;
+  container-name: ge-portaria-filtros;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+:host .lst-page--guarda-encomenda .lst-filtros__corpo > .lst-filtros__grade--guarda-encomenda {
+  flex: 1 1 100%;
+}
+
+:host .lst-filtros__grade--guarda-encomenda {
+  display: grid;
+  grid-template-columns: 11fr 14fr 18fr 12fr 7fr 7fr;
+  gap: 12px;
+  align-items: end;
+  width: 100%;
+  min-width: 0;
+}
+
+:host .lst-filtros__grade--guarda-encomenda > .form-group {
+  flex: none;
+  width: auto;
+  max-width: none;
+  min-width: 0;
+}
+
+:host .lst-filtros__grade--guarda-encomenda > .btn-filtrar,
+:host .lst-filtros__grade--guarda-encomenda > .btn-limpar {
+  width: 100%;
+  height: var(--cad-campo-altura, 38px);
+  min-height: var(--cad-campo-altura, 38px);
+  align-self: end;
+}
+
+@container ge-portaria-filtros (max-width: 960px) {
+  :host .lst-filtros__grade--guarda-encomenda {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  :host .lst-filtros__grade--guarda-encomenda > .form-group:nth-child(3),
+  :host .lst-filtros__grade--guarda-encomenda > .form-group:nth-child(4) {
+    grid-column: 1 / -1;
+  }
+}
+
+@container ge-portaria-filtros (max-width: 520px) {
+  :host .lst-filtros__grade--guarda-encomenda {
+    grid-template-columns: 1fr;
+  }
+
+  :host .lst-filtros__grade--guarda-encomenda > .form-group:nth-child(3),
+  :host .lst-filtros__grade--guarda-encomenda > .form-group:nth-child(4) {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 720px) {
+  :host .lst-page--guarda-encomenda {
+    width: 100%;
+    min-width: 0;
+  }
+
+  :host .lst-filtros__grade--guarda-encomenda {
+    grid-template-columns: 1fr;
+  }
+
+  :host .lst-filtros__grade--guarda-encomenda > .form-group,
+  :host .lst-filtros__grade--guarda-encomenda > .btn-filtrar,
+  :host .lst-filtros__grade--guarda-encomenda > .btn-limpar {
+    width: 100%;
+    max-width: none;
+  }
+}

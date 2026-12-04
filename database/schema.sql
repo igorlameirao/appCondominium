@@ -605,21 +605,88 @@ CREATE TABLE IF NOT EXISTS `GuardaEncomenda` (
   `IdGuardaEncomenda` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   `IdCondominio` INT UNSIGNED NOT NULL,
   `IdUnidade` INT UNSIGNED NOT NULL,
-  `CodigoEncomenda` VARCHAR(255) NOT NULL,
+  `IdVinculoDestinatario` INT UNSIGNED NOT NULL,
+  `CodigoEncomenda` VARCHAR(32) NOT NULL,
+  `Situacao` TINYINT UNSIGNED NOT NULL DEFAULT 0,
   `IdLocal` INT UNSIGNED NULL,
+  `Transportadora` VARCHAR(120) NULL,
+  `CodigoRastreio` VARCHAR(120) NULL,
+  `ChaveFotoEncomenda` VARCHAR(512) NULL,
   `DataHoraEntrada` DATETIME NOT NULL,
-  `DataHoraSaida` DATETIME NULL,
   `IdPessoaEntrada` INT UNSIGNED NOT NULL,
-  `IdVinculoRetirada` INT UNSIGNED NULL,
+  `TipoRetirante` TINYINT UNSIGNED NULL,
+  `NomeRetirante` VARCHAR(200) NULL,
+  `DocumentoRetirante` VARCHAR(40) NULL,
+  `MetodoValidacao` TINYINT UNSIGNED NULL,
+  `IdAutorizacaoRetirada` BIGINT UNSIGNED NULL,
+  `IdPassaporteRetirada` BIGINT UNSIGNED NULL,
+  `IdPessoaFuncionarioRetirada` INT UNSIGNED NULL,
+  `DataHoraRetirada` DATETIME NULL,
   PRIMARY KEY (`IdGuardaEncomenda`),
+  UNIQUE KEY `uq_GuardaEncomenda_Condominio_Codigo` (`IdCondominio`, `CodigoEncomenda`),
   KEY `idx_GuardaEncomenda_CodigoEncomenda` (`CodigoEncomenda`),
   KEY `idx_GuardaEncomenda_DataHoraEntrada` (`DataHoraEntrada`),
   CONSTRAINT `fk_GuardaEncomenda_IdCondominio` FOREIGN KEY (`IdCondominio`) REFERENCES `Condominio` (`IdCondominio`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `fk_GuardaEncomenda_IdUnidade` FOREIGN KEY (`IdUnidade`) REFERENCES `Unidade` (`IdUnidade`) ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT `fk_GuardaEncomenda_IdVinculoDestinatario` FOREIGN KEY (`IdVinculoDestinatario`) REFERENCES `PessoaVinculo` (`IdVinculo`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `fk_GuardaEncomenda_IdLocal` FOREIGN KEY (`IdLocal`) REFERENCES `Local` (`IdLocal`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `fk_GuardaEncomenda_IdPessoaEntrada` FOREIGN KEY (`IdPessoaEntrada`) REFERENCES `Pessoa` (`IdPessoa`) ON UPDATE CASCADE ON DELETE RESTRICT,
-  CONSTRAINT `fk_GuardaEncomenda_IdVinculoRetirada` FOREIGN KEY (`IdVinculoRetirada`) REFERENCES `PessoaVinculo` (`IdVinculo`) ON UPDATE CASCADE ON DELETE RESTRICT
+  CONSTRAINT `fk_GuardaEncomenda_IdPessoaFuncionarioRetirada` FOREIGN KEY (`IdPessoaFuncionarioRetirada`) REFERENCES `Pessoa` (`IdPessoa`) ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `EncomendaSequenciaCodigo` (
+  `IdCondominio` INT UNSIGNED NOT NULL,
+  `Ano` SMALLINT UNSIGNED NOT NULL,
+  `UltimoSequencial` INT UNSIGNED NOT NULL DEFAULT 0,
+  PRIMARY KEY (`IdCondominio`, `Ano`),
+  CONSTRAINT `fk_EncomendaSequenciaCodigo_IdCondominio` FOREIGN KEY (`IdCondominio`) REFERENCES `Condominio` (`IdCondominio`) ON UPDATE CASCADE ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `EncomendaAutorizacaoRetirada` (
+  `IdAutorizacaoRetirada` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `IdCondominio` INT UNSIGNED NOT NULL,
+  `TipoAutorizacao` TINYINT UNSIGNED NOT NULL,
+  `IdGuardaEncomenda` BIGINT UNSIGNED NULL,
+  `IdVinculoConcedente` INT UNSIGNED NOT NULL,
+  `IdPessoaTerceiro` INT UNSIGNED NULL,
+  `NomeTerceiro` VARCHAR(200) NOT NULL,
+  `Situacao` TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  `DataCriacao` DATETIME NOT NULL,
+  `IdPessoaCriador` INT UNSIGNED NOT NULL,
+  `DataValidade` DATETIME NULL,
+  `DataRevogacao` DATETIME NULL,
+  PRIMARY KEY (`IdAutorizacaoRetirada`),
+  KEY `idx_EncomendaAutorizacao_Concedente` (`IdCondominio`, `IdVinculoConcedente`, `Situacao`),
+  KEY `idx_EncomendaAutorizacao_Encomenda` (`IdGuardaEncomenda`),
+  CONSTRAINT `fk_EncomendaAutorizacao_IdCondominio` FOREIGN KEY (`IdCondominio`) REFERENCES `Condominio` (`IdCondominio`) ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT `fk_EncomendaAutorizacao_IdGuardaEncomenda` FOREIGN KEY (`IdGuardaEncomenda`) REFERENCES `GuardaEncomenda` (`IdGuardaEncomenda`) ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT `fk_EncomendaAutorizacao_IdVinculoConcedente` FOREIGN KEY (`IdVinculoConcedente`) REFERENCES `PessoaVinculo` (`IdVinculo`) ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT `fk_EncomendaAutorizacao_IdPessoaTerceiro` FOREIGN KEY (`IdPessoaTerceiro`) REFERENCES `Pessoa` (`IdPessoa`) ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT `fk_EncomendaAutorizacao_IdPessoaCriador` FOREIGN KEY (`IdPessoaCriador`) REFERENCES `Pessoa` (`IdPessoa`) ON UPDATE CASCADE ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `EncomendaEvento` (
+  `IdEncomendaEvento` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `IdCondominio` INT UNSIGNED NOT NULL,
+  `IdGuardaEncomenda` BIGINT UNSIGNED NULL,
+  `IdAutorizacaoRetirada` BIGINT UNSIGNED NULL,
+  `TipoEvento` VARCHAR(40) NOT NULL,
+  `DataHoraEvento` DATETIME NOT NULL,
+  `IdPessoaAtor` INT UNSIGNED NULL,
+  `IdVinculoAtor` INT UNSIGNED NULL,
+  `Detalhe` VARCHAR(2000) NULL,
+  PRIMARY KEY (`IdEncomendaEvento`),
+  KEY `idx_EncomendaEvento_Encomenda` (`IdGuardaEncomenda`, `DataHoraEvento`),
+  KEY `idx_EncomendaEvento_Condominio_Data` (`IdCondominio`, `DataHoraEvento`),
+  CONSTRAINT `fk_EncomendaEvento_IdCondominio` FOREIGN KEY (`IdCondominio`) REFERENCES `Condominio` (`IdCondominio`) ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT `fk_EncomendaEvento_IdGuardaEncomenda` FOREIGN KEY (`IdGuardaEncomenda`) REFERENCES `GuardaEncomenda` (`IdGuardaEncomenda`) ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT `fk_EncomendaEvento_IdAutorizacaoRetirada` FOREIGN KEY (`IdAutorizacaoRetirada`) REFERENCES `EncomendaAutorizacaoRetirada` (`IdAutorizacaoRetirada`) ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT `fk_EncomendaEvento_IdPessoaAtor` FOREIGN KEY (`IdPessoaAtor`) REFERENCES `Pessoa` (`IdPessoa`) ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT `fk_EncomendaEvento_IdVinculoAtor` FOREIGN KEY (`IdVinculoAtor`) REFERENCES `PessoaVinculo` (`IdVinculo`) ON UPDATE CASCADE ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+ALTER TABLE `GuardaEncomenda`
+  ADD CONSTRAINT `fk_GuardaEncomenda_IdAutorizacaoRetirada` FOREIGN KEY (`IdAutorizacaoRetirada`) REFERENCES `EncomendaAutorizacaoRetirada` (`IdAutorizacaoRetirada`) ON UPDATE CASCADE ON DELETE RESTRICT;
 
 CREATE TABLE IF NOT EXISTS `AlocacaoMaterial` (
   `IdAlocacaoMaterial` INT UNSIGNED NOT NULL AUTO_INCREMENT,

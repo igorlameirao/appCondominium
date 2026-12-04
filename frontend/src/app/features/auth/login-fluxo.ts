@@ -48,9 +48,10 @@ export function destinoNoTenant(vinculos: CondominioVinculo[], idCondominio: num
 }
 
 export function mensagemErroLogin(e: unknown): string {
-  const err = e as { status?: number; error?: { title?: string; message?: string } | string };
+  const err = e as { status?: number; message?: string; error?: { title?: string; message?: string } | string };
   if (err?.status === 0) {
-    return 'Não foi possível conectar ao servidor. Verifique a rede e se a API está no ar.';
+    const msg = typeof err.message === 'string' ? err.message.trim() : '';
+    return msg || 'Não foi possível conectar ao servidor. Verifique a rede e se a API está no ar.';
   }
   const body = err?.error;
   const msg = typeof body === 'string' ? body : body?.title ?? body?.message;

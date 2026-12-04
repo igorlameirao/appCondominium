@@ -2892,12 +2892,33 @@
             "EntidadeForeignKey": "Unidade"
           },
           {
-            "Campo": "CodigoEncomenda",
-            "RotuloCampo": "Codigo da Encomenda",
+            "Campo": "IdVinculoDestinatario",
+            "RotuloCampo": "Destinatário (Morador)",
+            "TipoDado": "INT - Unsigned",
             "Filtro": "Sim",
-            "TipoDado": "VARCHAR(255)",
             "Obrigatorio": "Sim",
-            "Indice": "Index"
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "PessoaVinculo"
+          },
+          {
+            "Campo": "CodigoEncomenda",
+            "RotuloCampo": "Código da Encomenda",
+            "Filtro": "Sim",
+            "TipoDado": "VARCHAR(32)",
+            "Obrigatorio": "Sim",
+            "Indice": "Unique Key"
+          },
+          {
+            "Campo": "Situacao",
+            "RotuloCampo": "Situação",
+            "TipoDado": "TinyInt(1) - Unsigned",
+            "Filtro": "Sim",
+            "Obrigatorio": "Sim",
+            "Enum": [
+              "Pendente",
+              "Retirado"
+            ],
+            "Indice": ""
           },
           {
             "Campo": "IdLocal",
@@ -2908,6 +2929,27 @@
             "EntidadeForeignKey": "Local"
           },
           {
+            "Campo": "Transportadora",
+            "RotuloCampo": "Transportadora",
+            "TipoDado": "varchar(120)",
+            "Obrigatorio": "Não",
+            "Indice": ""
+          },
+          {
+            "Campo": "CodigoRastreio",
+            "RotuloCampo": "Código de Rastreio",
+            "TipoDado": "varchar(120)",
+            "Obrigatorio": "Não",
+            "Indice": ""
+          },
+          {
+            "Campo": "ChaveFotoEncomenda",
+            "RotuloCampo": "Chave Foto (S3)",
+            "TipoDado": "varchar(512)",
+            "Obrigatorio": "Não",
+            "Indice": ""
+          },
+          {
             "Campo": "DataHoraEntrada",
             "RotuloCampo": "Data/Hora Entrada",
             "TipoDado": "DATETIME",
@@ -2916,41 +2958,117 @@
             "Indice": "Index"
           },
           {
-            "Campo": "DataHoraSaida",
-            "RotuloCampo": "Data/Hora Saída",
-            "TipoDado": "DATETIME",
-            "Filtro": "Sim",
-            "Obrigatorio": "Não",
-            "Indice": ""
-          },
-          {
             "Campo": "IdPessoaEntrada",
-            "RotuloCampo": "Id Colaborador Entrada",
+            "RotuloCampo": "Colaborador Recebimento",
             "TipoDado": "INT - Unsigned",
             "Obrigatorio": "Sim",
             "Indice": "Foreign Key",
             "EntidadeForeignKey": "Pessoa"
           },
           {
-            "Campo": "IdVinculoRetirada",
-            "RotuloCampo": "Vínculo de quem retirou",
-            "TipoDado": "INT - Unsigned",
-            "Filtro": "Sim",
+            "Campo": "TipoRetirante",
+            "RotuloCampo": "Tipo de Retirante",
+            "TipoDado": "TinyInt(1) - Unsigned",
+            "Obrigatorio": "Não",
+            "Enum": [
+              "Destinatário",
+              "Terceiro"
+            ],
+            "Indice": ""
+          },
+          {
+            "Campo": "NomeRetirante",
+            "RotuloCampo": "Nome do Retirante",
+            "TipoDado": "varchar(200)",
+            "Obrigatorio": "Não",
+            "Indice": ""
+          },
+          {
+            "Campo": "DocumentoRetirante",
+            "RotuloCampo": "Documento do Retirante",
+            "TipoDado": "varchar(40)",
+            "Obrigatorio": "Não",
+            "Indice": ""
+          },
+          {
+            "Campo": "MetodoValidacao",
+            "RotuloCampo": "Método de Validação",
+            "TipoDado": "TinyInt(1) - Unsigned",
+            "Obrigatorio": "Não",
+            "Enum": [
+              "Presencial sem QR",
+              "QR Code"
+            ],
+            "Indice": ""
+          },
+          {
+            "Campo": "IdAutorizacaoRetirada",
+            "RotuloCampo": "Autorização de Retirada",
+            "TipoDado": "BIGINT - Unsigned",
             "Obrigatorio": "Não",
             "Indice": "Foreign Key",
-            "EntidadeForeignKey": "PessoaVinculo"
+            "EntidadeForeignKey": "EncomendaAutorizacaoRetirada"
+          },
+          {
+            "Campo": "IdPassaporteRetirada",
+            "RotuloCampo": "Passaporte de Retirada",
+            "TipoDado": "BIGINT - Unsigned",
+            "Obrigatorio": "Não",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "EncomendaPassaporteRetirada"
+          },
+          {
+            "Campo": "IdPessoaFuncionarioRetirada",
+            "RotuloCampo": "Colaborador Retirada",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Não",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Pessoa"
+          },
+          {
+            "Campo": "DataHoraRetirada",
+            "RotuloCampo": "Data/Hora Retirada",
+            "TipoDado": "DATETIME",
+            "Filtro": "Sim",
+            "Obrigatorio": "Não",
+            "Indice": ""
           }
         ],
         "Regras": [
           {
             "Regra": "RN - GuardaEncomenda 01",
             "Tipo": "Regra de Negócio",
-            "Descricao": "O Campo IdPessoaEntrada deve ser preenchido por pessoa com PessoaVinculo ativo no condomínio (funcionário, porteiro, síndico ou equivalente). IdVinculoRetirada, quando informado, deve referir morador ou responsável ativo na IdUnidade da encomenda."
+            "Descricao": "Recebimento e retirada pela portaria exigem colaborador com PessoaVinculo ativo no condomínio (funcionário, terceirizado, síndico, subsíndico, entregador, administradora ou conselheiro). Destinatário obrigatório: morador ativo na IdUnidade informada."
           },
           {
             "Regra": "RN - GuardaEncomenda 02",
             "Tipo": "Regra de Negócio",
-            "Descricao": "Só poderão ser listados Locais do tipo Armazenamento."
+            "Descricao": "Só poderão ser utilizados Locais do tipo Armazenamento."
+          },
+          {
+            "Regra": "RN - GuardaEncomenda 03",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "CodigoEncomenda é gerado no servidor no formato ENC-AAAA-NNNNNN, sequencial por condomínio e ano civil, sem reutilização, com controle transacional em EncomendaSequenciaCodigo."
+          },
+          {
+            "Regra": "RN - GuardaEncomenda 04",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Retirada presencial sem QR exige DocumentoRetirante para destinatário e terceiro. Terceiro exige autorização válida. Após retirada, Situacao passa a Retirado e exclusão física é proibida."
+          },
+          {
+            "Regra": "RN - GuardaEncomenda 05",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "DocumentoRetirante é dado sensível: não expor em listagens do morador, em EncomendaEvento nem em logs; exibir na portaria conforme RBAC GUARDAENCOMENDA."
+          },
+          {
+            "Regra": "RN - GuardaEncomenda 06",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Operações de negócio (receber, retirar manual, autorizações) usam EncomendaNegocioController e EncomendaMoradorController; o CRUD gerado não implementa regras da Fase 1."
+          },
+          {
+            "Regra": "RN - GuardaEncomenda 07",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Angular operacional (Fase 2) usa api/encomenda (não api/guardaencomenda). Rotas: lista pendentes, receber, detalhe/eventos, retirar-manual, autorizações e foto S3 em api/encomenda/{id}/foto. Regenerar entity-routes não deve reexpôr formulário CRUD legado como tela de portaria."
           }
         ],
         "EscopoTenant": "Condominio"
@@ -3856,6 +3974,1185 @@
             "Regra": "RN - Colaborador 03",
             "Tipo": "Regra de Negócio",
             "Descricao": "O sistema deverá prover o campo para upload do arquivo da CTPS para o S3. O envio deste é obrigatório."
+          }
+        ]
+      },
+      {
+        "Entidade": "EncomendaSequenciaCodigo",
+        "RotuloEntidade": "Sequência de Código de Encomenda",
+        "Gerar CRUD": "Não",
+        "PerfisAcesso": [],
+        "EscopoTenant": "Condominio",
+        "Campos": [
+          {
+            "Campo": "IdCondominio",
+            "RotuloCampo": "Condomínio",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Primary Key e Foreign Key",
+            "EntidadeForeignKey": "Condominio"
+          },
+          {
+            "Campo": "Ano",
+            "RotuloCampo": "Ano",
+            "TipoDado": "SMALLINT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Primary Key"
+          },
+          {
+            "Campo": "UltimoSequencial",
+            "RotuloCampo": "Último Sequencial",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          }
+        ],
+        "Regras": [
+          {
+            "Regra": "RN - EncomendaSequenciaCodigo 01",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Controle interno por IdCondominio e ano para CodigoEncomenda ENC-AAAA-NNNNNN. Incremento somente via serviço de recebimento, com lock transacional."
+          }
+        ]
+      },
+      {
+        "Entidade": "EncomendaAutorizacaoRetirada",
+        "RotuloEntidade": "Autorização de Retirada de Encomenda",
+        "Gerar CRUD": "Não",
+        "PerfisAcesso": [],
+        "EscopoTenant": "Condominio",
+        "Campos": [
+          {
+            "Campo": "IdAutorizacaoRetirada",
+            "RotuloCampo": "Id Autorização",
+            "TipoDado": "BIGINT - Unsigned - Auto incremental",
+            "Obrigatorio": "Sim",
+            "Indice": "Primary Key"
+          },
+          {
+            "Campo": "IdCondominio",
+            "RotuloCampo": "Condomínio",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Condominio"
+          },
+          {
+            "Campo": "TipoAutorizacao",
+            "RotuloCampo": "Tipo",
+            "TipoDado": "TinyInt(1) - Unsigned",
+            "Obrigatorio": "Sim",
+            "Enum": [
+              "Pontual",
+              "Permanente"
+            ],
+            "Indice": ""
+          },
+          {
+            "Campo": "IdGuardaEncomenda",
+            "RotuloCampo": "Encomenda",
+            "TipoDado": "BIGINT - Unsigned",
+            "Obrigatorio": "Não",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "GuardaEncomenda"
+          },
+          {
+            "Campo": "IdVinculoConcedente",
+            "RotuloCampo": "Morador Concedente",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "PessoaVinculo"
+          },
+          {
+            "Campo": "IdPessoaTerceiro",
+            "RotuloCampo": "Pessoa Terceiro",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Não",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Pessoa"
+          },
+          {
+            "Campo": "NomeTerceiro",
+            "RotuloCampo": "Nome do Terceiro",
+            "TipoDado": "varchar(200)",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "Situacao",
+            "RotuloCampo": "Situação",
+            "TipoDado": "TinyInt(1) - Unsigned",
+            "Obrigatorio": "Sim",
+            "Enum": [
+              "Ativa",
+              "Revogada",
+              "Usada"
+            ],
+            "Indice": ""
+          },
+          {
+            "Campo": "DataCriacao",
+            "RotuloCampo": "Data de Criação",
+            "TipoDado": "DATETIME",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "IdPessoaCriador",
+            "RotuloCampo": "Criador",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Pessoa"
+          },
+          {
+            "Campo": "DataValidade",
+            "RotuloCampo": "Validade",
+            "TipoDado": "DATETIME",
+            "Obrigatorio": "Não",
+            "Indice": ""
+          },
+          {
+            "Campo": "DataRevogacao",
+            "RotuloCampo": "Data de Revogação",
+            "TipoDado": "DATETIME",
+            "Obrigatorio": "Não",
+            "Indice": ""
+          }
+        ],
+        "Regras": [
+          {
+            "Regra": "RN - EncomendaAutorizacaoRetirada 01",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Pontual vincula uma encomenda pendente do concedente e passa a Usada na retirada. Permanente autoriza terceiros nas encomendas do concedente até revogação ou validade."
+          },
+          {
+            "Regra": "RN - EncomendaAutorizacaoRetirada 02",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Revogação permitida somente a IdPessoaCriador, persistindo DataRevogacao. Não usar campo separado de responsável pela revogação."
+          },
+          {
+            "Regra": "RN - EncomendaAutorizacaoRetirada 03",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Morador cria no escopo do próprio vínculo; portaria com GUARDAENCOMENDA em nome do morador destinatário."
+          }
+        ]
+      },
+      {
+        "Entidade": "EncomendaEvento",
+        "RotuloEntidade": "Evento de Encomenda",
+        "Gerar CRUD": "Não",
+        "PerfisAcesso": [],
+        "EscopoTenant": "Condominio",
+        "Campos": [
+          {
+            "Campo": "IdEncomendaEvento",
+            "RotuloCampo": "Id Evento",
+            "TipoDado": "BIGINT - Unsigned - Auto incremental",
+            "Obrigatorio": "Sim",
+            "Indice": "Primary Key"
+          },
+          {
+            "Campo": "IdCondominio",
+            "RotuloCampo": "Condomínio",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Condominio"
+          },
+          {
+            "Campo": "IdGuardaEncomenda",
+            "RotuloCampo": "Encomenda",
+            "TipoDado": "BIGINT - Unsigned",
+            "Obrigatorio": "Não",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "GuardaEncomenda"
+          },
+          {
+            "Campo": "IdAutorizacaoRetirada",
+            "RotuloCampo": "Autorização",
+            "TipoDado": "BIGINT - Unsigned",
+            "Obrigatorio": "Não",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "EncomendaAutorizacaoRetirada"
+          },
+          {
+            "Campo": "TipoEvento",
+            "RotuloCampo": "Tipo",
+            "TipoDado": "varchar(40)",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "DataHoraEvento",
+            "RotuloCampo": "Data/Hora",
+            "TipoDado": "DATETIME",
+            "Obrigatorio": "Sim",
+            "Indice": "Index"
+          },
+          {
+            "Campo": "IdPessoaAtor",
+            "RotuloCampo": "Pessoa Ator",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Não",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Pessoa"
+          },
+          {
+            "Campo": "IdVinculoAtor",
+            "RotuloCampo": "Vínculo Ator",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Não",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "PessoaVinculo"
+          },
+          {
+            "Campo": "Detalhe",
+            "RotuloCampo": "Detalhe",
+            "TipoDado": "varchar(2000)",
+            "Obrigatorio": "Não",
+            "Indice": ""
+          }
+        ],
+        "Regras": [
+          {
+            "Regra": "RN - EncomendaEvento 01",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Registro append-only de auditoria. Não incluir DocumentoRetirante nem credenciais em Detalhe."
+          }
+        ]
+      },
+      {
+        "Entidade": "EncomendaPassaporteRetirada",
+        "RotuloEntidade": "Passaporte Digital de Retirada",
+        "Gerar CRUD": "Não",
+        "PerfisAcesso": [],
+        "EscopoTenant": "Condominio",
+        "Campos": [
+          {
+            "Campo": "IdPassaporteRetirada",
+            "RotuloCampo": "Id Passaporte",
+            "TipoDado": "BIGINT - Unsigned - Auto incremental",
+            "Obrigatorio": "Sim",
+            "Indice": "Primary Key"
+          },
+          {
+            "Campo": "IdCondominio",
+            "RotuloCampo": "Condomínio",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Condominio"
+          },
+          {
+            "Campo": "TipoVinculo",
+            "RotuloCampo": "Tipo de Vínculo",
+            "TipoDado": "TinyInt(1) - Unsigned",
+            "Obrigatorio": "Sim",
+            "Enum": [
+              "Pontual lote",
+              "Permanente"
+            ],
+            "Indice": ""
+          },
+          {
+            "Campo": "IdAutorizacaoRetirada",
+            "RotuloCampo": "Autorização (permanente)",
+            "TipoDado": "BIGINT - Unsigned",
+            "Obrigatorio": "Não",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "EncomendaAutorizacaoRetirada"
+          },
+          {
+            "Campo": "IdVinculoConcedente",
+            "RotuloCampo": "Morador Concedente",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "PessoaVinculo"
+          },
+          {
+            "Campo": "NomeTerceiroExibicao",
+            "RotuloCampo": "Nome para Portaria",
+            "TipoDado": "varchar(200)",
+            "Obrigatorio": "Não",
+            "Indice": ""
+          },
+          {
+            "Campo": "CredencialHash",
+            "RotuloCampo": "Hash da Credencial",
+            "TipoDado": "char(64)",
+            "Obrigatorio": "Sim",
+            "Indice": "Unique",
+            "Descricao": "SHA-256 hex da credencial canônica AC-XXXXXXXX. Nunca armazenar credencial em claro."
+          },
+          {
+            "Campo": "DataEmissao",
+            "RotuloCampo": "Emissão",
+            "TipoDado": "DATETIME",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "DataValidade",
+            "RotuloCampo": "Validade",
+            "TipoDado": "DATETIME",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "Situacao",
+            "RotuloCampo": "Situação",
+            "TipoDado": "TinyInt(1) - Unsigned",
+            "Obrigatorio": "Sim",
+            "Enum": [
+              "Ativo",
+              "Esgotado",
+              "Expirado",
+              "Cancelado",
+              "Substituído"
+            ],
+            "Indice": ""
+          },
+          {
+            "Campo": "IdPessoaEmissor",
+            "RotuloCampo": "Emissor",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Pessoa"
+          },
+          {
+            "Campo": "IdPassaporteSubstituido",
+            "RotuloCampo": "Passaporte Anterior",
+            "TipoDado": "BIGINT - Unsigned",
+            "Obrigatorio": "Não",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "EncomendaPassaporteRetirada"
+          }
+        ],
+        "Regras": [
+          {
+            "Regra": "RN - EncomendaPassaporteRetirada 01",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Credencial opaca AC-XXXXXXXX gerada por CSPRNG; persistir somente CredencialHash. Morador emite, reemite, cancela e compartilha. Reemissão invalida o anterior."
+          },
+          {
+            "Regra": "RN - EncomendaPassaporteRetirada 02",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Validade configurável 2, 6, 24 ou 48 horas. Expiração do passaporte não altera a autorização permanente vinculada."
+          }
+        ]
+      },
+      {
+        "Entidade": "EncomendaPassaporteItem",
+        "RotuloEntidade": "Item do Passaporte de Retirada",
+        "Gerar CRUD": "Não",
+        "PerfisAcesso": [],
+        "EscopoTenant": "Condominio",
+        "Campos": [
+          {
+            "Campo": "IdPassaporteItem",
+            "RotuloCampo": "Id Item",
+            "TipoDado": "BIGINT - Unsigned - Auto incremental",
+            "Obrigatorio": "Sim",
+            "Indice": "Primary Key"
+          },
+          {
+            "Campo": "IdCondominio",
+            "RotuloCampo": "Condomínio",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Condominio"
+          },
+          {
+            "Campo": "IdPassaporteRetirada",
+            "RotuloCampo": "Passaporte",
+            "TipoDado": "BIGINT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "EncomendaPassaporteRetirada"
+          },
+          {
+            "Campo": "IdGuardaEncomenda",
+            "RotuloCampo": "Encomenda",
+            "TipoDado": "BIGINT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "GuardaEncomenda"
+          },
+          {
+            "Campo": "IdAutorizacaoRetirada",
+            "RotuloCampo": "Autorização pontual",
+            "TipoDado": "BIGINT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "EncomendaAutorizacaoRetirada"
+          },
+          {
+            "Campo": "SituacaoItem",
+            "RotuloCampo": "Situação do item",
+            "TipoDado": "TinyInt(1) - Unsigned",
+            "Obrigatorio": "Sim",
+            "Enum": [
+              "Elegível",
+              "Retirado",
+              "Inelegível"
+            ],
+            "Indice": ""
+          }
+        ],
+        "Regras": [
+          {
+            "Regra": "RN - EncomendaPassaporteItem 01",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Obrigatório para passaporte pontual. Retirada parcial mantém demais itens elegíveis até esgotamento ou expiração."
+          }
+        ]
+      },
+      {
+        "Entidade": "EncomendaPassaporteValidacaoSessao",
+        "RotuloEntidade": "Sessão de Validação do Passaporte (Portaria)",
+        "Gerar CRUD": "Não",
+        "PerfisAcesso": [],
+        "EscopoTenant": "Condominio",
+        "Campos": [
+          {
+            "Campo": "IdPassaporteValidacaoSessao",
+            "RotuloCampo": "Id Sessão",
+            "TipoDado": "BIGINT - Unsigned - Auto incremental",
+            "Obrigatorio": "Sim",
+            "Indice": "Primary Key"
+          },
+          {
+            "Campo": "TokenHash",
+            "RotuloCampo": "Hash do Token",
+            "TipoDado": "char(64)",
+            "Obrigatorio": "Sim",
+            "Indice": "Unique"
+          },
+          {
+            "Campo": "IdPassaporteRetirada",
+            "RotuloCampo": "Passaporte",
+            "TipoDado": "BIGINT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "EncomendaPassaporteRetirada"
+          },
+          {
+            "Campo": "IdPessoaPorteiro",
+            "RotuloCampo": "Porteiro",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Pessoa"
+          },
+          {
+            "Campo": "IdCondominio",
+            "RotuloCampo": "Condomínio",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Condominio"
+          },
+          {
+            "Campo": "DataCriacao",
+            "RotuloCampo": "Criação",
+            "TipoDado": "DATETIME",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "DataExpiracao",
+            "RotuloCampo": "Expiração",
+            "TipoDado": "DATETIME",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "Situacao",
+            "RotuloCampo": "Situação",
+            "TipoDado": "TinyInt(1) - Unsigned",
+            "Obrigatorio": "Sim",
+            "Enum": [
+              "Ativa",
+              "Consumida",
+              "Expirada"
+            ],
+            "Indice": ""
+          }
+        ],
+        "Regras": [
+          {
+            "Regra": "RN - EncomendaPassaporteValidacaoSessao 01",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "TTL 10 minutos, uso único na confirmação, vinculada ao porteiro e condomínio autenticados."
+          }
+        ]
+      },
+      {
+        "Entidade": "EncomendaNotificacaoEmail",
+        "RotuloEntidade": "Notificação por E-mail de Encomenda (outbox)",
+        "Gerar CRUD": "Não",
+        "PerfisAcesso": [],
+        "EscopoTenant": "Condominio",
+        "Campos": [
+          {
+            "Campo": "IdEncomendaNotificacaoEmail",
+            "RotuloCampo": "Id Notificação E-mail",
+            "TipoDado": "BIGINT - Unsigned - Auto incremental",
+            "Obrigatorio": "Sim",
+            "Indice": "Primary Key"
+          },
+          {
+            "Campo": "IdCondominio",
+            "RotuloCampo": "Condomínio",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Condominio"
+          },
+          {
+            "Campo": "IdGuardaEncomenda",
+            "RotuloCampo": "Encomenda",
+            "TipoDado": "BIGINT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "GuardaEncomenda"
+          },
+          {
+            "Campo": "CodigoTipo",
+            "RotuloCampo": "Tipo",
+            "TipoDado": "varchar(60)",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "Situacao",
+            "RotuloCampo": "Situação",
+            "TipoDado": "varchar(30)",
+            "Obrigatorio": "Sim",
+            "Enum": [
+              "PendenteEnfileiramento",
+              "Parcial",
+              "Enfileirado",
+              "Ignorado"
+            ],
+            "Indice": "Index"
+          },
+          {
+            "Campo": "IdEmailQueue",
+            "RotuloCampo": "Fila de E-mail",
+            "TipoDado": "BIGINT",
+            "Obrigatorio": "Não",
+            "Indice": ""
+          },
+          {
+            "Campo": "DataCriacao",
+            "RotuloCampo": "Data de Criação",
+            "TipoDado": "DATETIME",
+            "Obrigatorio": "Sim",
+            "Indice": "Index"
+          }
+        ],
+        "IndicesEspeciais": [
+          {
+            "Indice": "uq_EncomendaNotificacao_Encomenda_Tipo",
+            "Tipo": "Unique Key",
+            "Campos": [
+              "IdGuardaEncomenda",
+              "CodigoTipo"
+            ]
+          }
+        ],
+        "Regras": [
+          {
+            "Regra": "RN - EncomendaNotificacaoEmail 01",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Outbox de e-mail ao destinatário da encomenda, idempotente por IdGuardaEncomenda e CodigoTipo (ENCOMENDA_RECEBIDA, ENCOMENDA_RETIRADA). Respeita PessoaPreferenciaNotificacao (AtivoEmail). Falha no envio não reverte recebimento ou retirada."
+          }
+        ]
+      },
+      {
+        "Entidade": "PessoaNotificacaoEncomendaDelegado",
+        "RotuloEntidade": "Delegados de notificação de encomenda",
+        "Gerar CRUD": "Não",
+        "PerfisAcesso": [],
+        "EscopoTenant": "Condominio",
+        "Campos": [
+          {
+            "Campo": "IdPessoaNotificacaoEncomendaDelegado",
+            "RotuloCampo": "Id",
+            "TipoDado": "BIGINT - Unsigned - Auto incremental",
+            "Obrigatorio": "Sim",
+            "Indice": "Primary Key"
+          },
+          {
+            "Campo": "IdCondominio",
+            "RotuloCampo": "Condomínio",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Condominio"
+          },
+          {
+            "Campo": "IdVinculoTitular",
+            "RotuloCampo": "Vínculo titular",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "PessoaVinculo"
+          },
+          {
+            "Campo": "IdPessoaDelegada",
+            "RotuloCampo": "Pessoa delegada",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Pessoa"
+          },
+          {
+            "Campo": "DataCriacao",
+            "RotuloCampo": "Data de criação",
+            "TipoDado": "DATETIME",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "DataAtualizacao",
+            "RotuloCampo": "Data de atualização",
+            "TipoDado": "DATETIME",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          }
+        ],
+        "IndicesEspeciais": [
+          {
+            "Indice": "uq_PessoaNotifEncDelegado_Vinculo_Pessoa",
+            "Tipo": "Unique Key",
+            "Campos": [
+              "IdVinculoTitular",
+              "IdPessoaDelegada"
+            ]
+          }
+        ],
+        "Regras": []
+      },
+      {
+        "Entidade": "EncomendaNotificacaoEmailDestinatario",
+        "RotuloEntidade": "Outbox e-mail por destinatário",
+        "Gerar CRUD": "Não",
+        "PerfisAcesso": [],
+        "EscopoTenant": "Não",
+        "Campos": [
+          {
+            "Campo": "IdEncomendaNotificacaoEmailDestinatario",
+            "RotuloCampo": "Id",
+            "TipoDado": "BIGINT - Unsigned - Auto incremental",
+            "Obrigatorio": "Sim",
+            "Indice": "Primary Key"
+          },
+          {
+            "Campo": "IdEncomendaNotificacaoEmail",
+            "RotuloCampo": "Outbox pai",
+            "TipoDado": "BIGINT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "EncomendaNotificacaoEmail"
+          },
+          {
+            "Campo": "IdPessoa",
+            "RotuloCampo": "Destinatário",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Pessoa"
+          },
+          {
+            "Campo": "ChaveIdempotencia",
+            "RotuloCampo": "Chave idempotência",
+            "TipoDado": "varchar(80)",
+            "Obrigatorio": "Sim",
+            "Indice": "Unique Key"
+          },
+          {
+            "Campo": "Situacao",
+            "RotuloCampo": "Situação",
+            "TipoDado": "varchar(30)",
+            "Obrigatorio": "Sim",
+            "Enum": [
+              "PendenteEnfileiramento",
+              "FalhaEnfileiramento",
+              "Enfileirado",
+              "Ignorado"
+            ],
+            "Indice": "Index"
+          },
+          {
+            "Campo": "IdEmailQueue",
+            "RotuloCampo": "Fila de e-mail",
+            "TipoDado": "BIGINT",
+            "Obrigatorio": "Não",
+            "Indice": ""
+          },
+          {
+            "Campo": "DataUltimaTentativa",
+            "RotuloCampo": "Última tentativa",
+            "TipoDado": "DATETIME",
+            "Obrigatorio": "Não",
+            "Indice": ""
+          },
+          {
+            "Campo": "DataCriacao",
+            "RotuloCampo": "Data de criação",
+            "TipoDado": "DATETIME",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          }
+        ],
+        "IndicesEspeciais": [
+          {
+            "Indice": "uq_EncomendaNotifEmailDest_Outbox_Pessoa",
+            "Tipo": "Unique Key",
+            "Campos": [
+              "IdEncomendaNotificacaoEmail",
+              "IdPessoa"
+            ]
+          }
+        ],
+        "Regras": []
+      },
+      {
+        "Entidade": "emailqueue",
+        "RotuloEntidade": "Fila de e-mail",
+        "Gerar CRUD": "Não",
+        "PerfisAcesso": [],
+        "EscopoTenant": "Não",
+        "Campos": [
+          {
+            "Campo": "Id",
+            "RotuloCampo": "Id",
+            "TipoDado": "BIGINT - Auto incremental",
+            "Obrigatorio": "Sim",
+            "Indice": "Primary Key"
+          },
+          {
+            "Campo": "Destinatario",
+            "RotuloCampo": "Destinatário",
+            "TipoDado": "varchar(255)",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "Assunto",
+            "RotuloCampo": "Assunto",
+            "TipoDado": "varchar(500)",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "Corpo",
+            "RotuloCampo": "Corpo",
+            "TipoDado": "LONGTEXT",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "CorpoHtml",
+            "RotuloCampo": "Corpo HTML",
+            "TipoDado": "TINYINT(1)",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "Status",
+            "RotuloCampo": "Status",
+            "TipoDado": "varchar(20)",
+            "Obrigatorio": "Sim",
+            "Indice": "Index"
+          },
+          {
+            "Campo": "Tentativas",
+            "RotuloCampo": "Tentativas",
+            "TipoDado": "INT",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "UltimaTentativa",
+            "RotuloCampo": "Última tentativa",
+            "TipoDado": "DATETIME",
+            "Obrigatorio": "Não",
+            "Indice": ""
+          },
+          {
+            "Campo": "MensagemErro",
+            "RotuloCampo": "Mensagem de erro",
+            "TipoDado": "varchar(2000)",
+            "Obrigatorio": "Não",
+            "Indice": ""
+          },
+          {
+            "Campo": "DataCriacao",
+            "RotuloCampo": "Data de criação",
+            "TipoDado": "DATETIME",
+            "Obrigatorio": "Sim",
+            "Indice": "Index"
+          },
+          {
+            "Campo": "DataEnvio",
+            "RotuloCampo": "Data de envio",
+            "TipoDado": "DATETIME",
+            "Obrigatorio": "Não",
+            "Indice": ""
+          },
+          {
+            "Campo": "ChaveIdempotencia",
+            "RotuloCampo": "Chave de idempotência",
+            "TipoDado": "varchar(80)",
+            "Obrigatorio": "Não",
+            "Indice": "Unique Key"
+          }
+        ],
+        "IndicesEspeciais": [
+          {
+            "Indice": "IX_emailqueue_Status_DataCriacao",
+            "Tipo": "Index",
+            "Campos": [
+              "Status",
+              "DataCriacao"
+            ]
+          },
+          {
+            "Indice": "uq_emailqueue_ChaveIdempotencia",
+            "Tipo": "Unique Key",
+            "Campos": [
+              "ChaveIdempotencia"
+            ]
+          }
+        ],
+        "Regras": []
+      },
+      {
+        "Entidade": "EncomendaNotificacaoPushDestinatario",
+        "RotuloEntidade": "Agregação push por destinatário",
+        "Gerar CRUD": "Não",
+        "PerfisAcesso": [],
+        "EscopoTenant": "Não",
+        "Campos": [
+          {
+            "Campo": "IdEncomendaNotificacaoPushDestinatario",
+            "RotuloCampo": "Id",
+            "TipoDado": "BIGINT - Unsigned - Auto incremental",
+            "Obrigatorio": "Sim",
+            "Indice": "Primary Key"
+          },
+          {
+            "Campo": "IdEncomendaNotificacaoPush",
+            "RotuloCampo": "Outbox push",
+            "TipoDado": "BIGINT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "EncomendaNotificacaoPush"
+          },
+          {
+            "Campo": "IdPessoa",
+            "RotuloCampo": "Destinatário",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Pessoa"
+          },
+          {
+            "Campo": "Situacao",
+            "RotuloCampo": "Situação",
+            "TipoDado": "varchar(30)",
+            "Obrigatorio": "Sim",
+            "Enum": [
+              "Pendente",
+              "Parcial",
+              "Concluido",
+              "Ignorado"
+            ],
+            "Indice": ""
+          },
+          {
+            "Campo": "DataUltimaTentativa",
+            "RotuloCampo": "Última tentativa",
+            "TipoDado": "DATETIME",
+            "Obrigatorio": "Não",
+            "Indice": ""
+          },
+          {
+            "Campo": "DataCriacao",
+            "RotuloCampo": "Data de criação",
+            "TipoDado": "DATETIME",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          }
+        ],
+        "IndicesEspeciais": [
+          {
+            "Indice": "uq_EncomendaNotifPushDest_Outbox_Pessoa",
+            "Tipo": "Unique Key",
+            "Campos": [
+              "IdEncomendaNotificacaoPush",
+              "IdPessoa"
+            ]
+          }
+        ],
+        "Regras": []
+      },
+      {
+        "Entidade": "PessoaDispositivoPush",
+        "RotuloEntidade": "Dispositivo Push da Pessoa",
+        "Gerar CRUD": "Não",
+        "PerfisAcesso": [],
+        "EscopoTenant": "Global",
+        "Campos": [
+          {
+            "Campo": "IdPessoaDispositivoPush",
+            "RotuloCampo": "Id Dispositivo",
+            "TipoDado": "BIGINT - Unsigned - Auto incremental",
+            "Obrigatorio": "Sim",
+            "Indice": "Primary Key"
+          },
+          {
+            "Campo": "IdPessoa",
+            "RotuloCampo": "Pessoa",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Pessoa"
+          },
+          {
+            "Campo": "InstalacaoId",
+            "RotuloCampo": "Instalação",
+            "TipoDado": "char(36)",
+            "Obrigatorio": "Sim",
+            "Indice": "Unique Key"
+          },
+          {
+            "Campo": "FcmToken",
+            "RotuloCampo": "Token FCM",
+            "TipoDado": "varchar(512)",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "Plataforma",
+            "RotuloCampo": "Plataforma",
+            "TipoDado": "varchar(20)",
+            "Obrigatorio": "Sim",
+            "Enum": [
+              "Android",
+              "iOS"
+            ],
+            "Indice": ""
+          },
+          {
+            "Campo": "Situacao",
+            "RotuloCampo": "Situação",
+            "TipoDado": "varchar(20)",
+            "Obrigatorio": "Sim",
+            "Enum": [
+              "Ativo",
+              "Inativo"
+            ],
+            "Indice": "Index"
+          },
+          {
+            "Campo": "DataRegistro",
+            "RotuloCampo": "Data de Registro",
+            "TipoDado": "DATETIME",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "DataAtualizacao",
+            "RotuloCampo": "Data de Atualização",
+            "TipoDado": "DATETIME",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          }
+        ],
+        "IndicesEspeciais": [
+          {
+            "Indice": "IX_PessoaDispositivoPush_Pessoa_Situacao",
+            "Tipo": "Index",
+            "Campos": [
+              "IdPessoa",
+              "Situacao"
+            ]
+          }
+        ],
+        "Regras": [
+          {
+            "Regra": "RN - PessoaDispositivoPush 01",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Vínculo entre instalação do app (InstalacaoId estável) e usuário autenticado (IdPessoa). Troca de conta na mesma instalação reassocia o registro. Token inválido no FCM desativa o dispositivo (Situação Inativo). Não registrar FcmToken em logs."
+          }
+        ]
+      },
+      {
+        "Entidade": "EncomendaNotificacaoPush",
+        "RotuloEntidade": "Notificação Push de Encomenda (outbox)",
+        "Gerar CRUD": "Não",
+        "PerfisAcesso": [],
+        "EscopoTenant": "Condominio",
+        "Campos": [
+          {
+            "Campo": "IdEncomendaNotificacaoPush",
+            "RotuloCampo": "Id Notificação Push",
+            "TipoDado": "BIGINT - Unsigned - Auto incremental",
+            "Obrigatorio": "Sim",
+            "Indice": "Primary Key"
+          },
+          {
+            "Campo": "IdCondominio",
+            "RotuloCampo": "Condomínio",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Condominio"
+          },
+          {
+            "Campo": "IdGuardaEncomenda",
+            "RotuloCampo": "Encomenda",
+            "TipoDado": "BIGINT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "GuardaEncomenda"
+          },
+          {
+            "Campo": "CodigoTipo",
+            "RotuloCampo": "Tipo",
+            "TipoDado": "varchar(60)",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "Situacao",
+            "RotuloCampo": "Situação Agregada",
+            "TipoDado": "varchar(30)",
+            "Obrigatorio": "Sim",
+            "Enum": [
+              "PendenteEnvio",
+              "Parcial",
+              "Concluido",
+              "Ignorado"
+            ],
+            "Indice": "Index"
+          },
+          {
+            "Campo": "DataCriacao",
+            "RotuloCampo": "Data de Criação",
+            "TipoDado": "DATETIME",
+            "Obrigatorio": "Sim",
+            "Indice": "Index"
+          }
+        ],
+        "IndicesEspeciais": [
+          {
+            "Indice": "uq_EncomendaNotificacaoPush_Encomenda_Tipo",
+            "Tipo": "Unique Key",
+            "Campos": [
+              "IdGuardaEncomenda",
+              "CodigoTipo"
+            ]
+          }
+        ],
+        "Regras": [
+          {
+            "Regra": "RN - EncomendaNotificacaoPush 01",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Outbox push independente do e-mail (EncomendaNotificacaoEmail), idempotente por IdGuardaEncomenda e CodigoTipo (ex.: ENCOMENDA_RECEBIDA, ENCOMENDA_RETIRADA). Falha no FCM não reverte recebimento ou retirada."
+          }
+        ]
+      },
+      {
+        "Entidade": "EncomendaNotificacaoPushDispositivo",
+        "RotuloEntidade": "Envio Push de Encomenda por Dispositivo",
+        "Gerar CRUD": "Não",
+        "PerfisAcesso": [],
+        "EscopoTenant": "Indireto",
+        "VinculoTenant": "EncomendaNotificacaoPush",
+        "Campos": [
+          {
+            "Campo": "IdEncomendaNotificacaoPushDispositivo",
+            "RotuloCampo": "Id Envio",
+            "TipoDado": "BIGINT - Unsigned - Auto incremental",
+            "Obrigatorio": "Sim",
+            "Indice": "Primary Key"
+          },
+          {
+            "Campo": "IdEncomendaNotificacaoPush",
+            "RotuloCampo": "Outbox Push",
+            "TipoDado": "BIGINT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "EncomendaNotificacaoPush"
+          },
+          {
+            "Campo": "IdPessoaDispositivoPush",
+            "RotuloCampo": "Dispositivo",
+            "TipoDado": "BIGINT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "PessoaDispositivoPush"
+          },
+          {
+            "Campo": "Situacao",
+            "RotuloCampo": "Situação",
+            "TipoDado": "varchar(30)",
+            "Obrigatorio": "Sim",
+            "Enum": [
+              "Pendente",
+              "AceitoFcm",
+              "Falha",
+              "Ignorado"
+            ],
+            "Indice": ""
+          },
+          {
+            "Campo": "FcmMessageId",
+            "RotuloCampo": "Id Mensagem FCM",
+            "TipoDado": "varchar(200)",
+            "Obrigatorio": "Não",
+            "Indice": ""
+          },
+          {
+            "Campo": "CodigoErro",
+            "RotuloCampo": "Código de Erro",
+            "TipoDado": "varchar(120)",
+            "Obrigatorio": "Não",
+            "Indice": ""
+          },
+          {
+            "Campo": "DataUltimaTentativa",
+            "RotuloCampo": "Última Tentativa",
+            "TipoDado": "DATETIME",
+            "Obrigatorio": "Não",
+            "Indice": ""
+          }
+        ],
+        "IndicesEspeciais": [
+          {
+            "Indice": "uq_EncomendaNotificacaoPushDisp_Outbox_Device",
+            "Tipo": "Unique Key",
+            "Campos": [
+              "IdEncomendaNotificacaoPush",
+              "IdPessoaDispositivoPush"
+            ]
+          }
+        ],
+        "Regras": [
+          {
+            "Regra": "RN - EncomendaNotificacaoPushDispositivo 01",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Um registro por par outbox e dispositivo. AceitoFcm indica aceitação pela API do Firebase (não confirma exibição no aparelho). Reprocessamento não reenvia a dispositivos já em AceitoFcm."
           }
         ]
       },

@@ -52,7 +52,6 @@ class HomePage extends ConsumerWidget {
                         delegate: SliverChildListDelegate.fixed([
                           HomeHeader(
                             condominium: data.condominium,
-                            notificationCount: data.notificationCount,
                             resident: data.resident,
                           ),
                           SizedBox(
@@ -83,10 +82,7 @@ class HomePage extends ConsumerWidget {
                               viewport,
                             ),
                           ),
-                          HomePendingSection(
-                            items: data.pendingItems,
-                            viewport: viewport,
-                          ),
+                          HomePendingSection(viewport: viewport),
                           SizedBox(
                             height: HomeLayout.gapBetweenMajorSections(
                               viewport,

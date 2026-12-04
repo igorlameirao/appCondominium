@@ -52,19 +52,100 @@ Regras gerais: `box-sizing: border-box`; altura **38px**; raio **6px**; sem somb
 
 `lst-wrapper` + viewport (`lstSgeViewport`); card `lst-card lst-painel`; duplo clique ou lápis para editar; `app-paginacao` com `rotulo="..."` (atributo). **1ª carga:** `ngOnInit` deve usar `agendarPrimeiraCargaLista(() => this.loadPage(1))` (não chamar `loadPage` direto), para o viewport medir antes da API e evitar flicker de `pageSize`/`max-height`.
 
-**Coluna Situação (campo ativo numérico/booleano):** não exibir `0`/`1` nem `true`/`false` crus. Usar cabeçalho **Situação**, classe `lst-col--situacao` e `<app-lst-situacao-cadastral [valor]="item.ativo" />` (badges `lst-badge--sucesso` / `lst-badge--perigo`). Referência: `banco-list`, `dadosbancarios-list`.
+**Coluna Situação — cadastro ativo (booleano / 0·1):** colunas que representam registro **ativo/inativo** (`ativo`, `situacao` cadastral numérica, etc.) seguem este contrato (independente de qual entidade):
+
+| Item | Padrão |
+|------|--------|
+| Cabeçalho | Texto **Situação**; `th` com `scope="col"` e classe `lst-col--situacao` |
+| Célula | `td.lst-col--situacao`; **proibido** texto cru, `true`/`false`, `0`/`1`, «Sim/Não» solto |
+| Componente | `<app-lst-situacao-cadastral [valor]="item.ativo" />` (ou campo equivalente) |
+| Rótulos | **Ativo** / **Inativo** (não adaptar texto por tela) |
+| Visual | `span.lst-badge` com `lst-badge--sucesso` (ativo) ou `lst-badge--perigo` (inativo); estilos só em `lista-sge.css` |
+| Semântica | `ehRegistroCadastralAtivo` em `lst-situacao-cadastral.util.ts`: ativo = `1`, `true` ou string normalizada equivalente; qualquer outro valor → inativo |
+
+Exemplo atual para validar homologação: `banco-list`, `dadosbancarios-list` — não acoplar novas telas a copiar esse markup além do contrato acima.
+
+**Outros domínios na mesma coluna** (enum de workflow, ex. «Revogada», «Expirada»): manter cabeçalho/célula `lst-col--situacao` e o mesmo par de badges quando a leitura for binária (equivalente a ativo → `lst-badge--sucesso`; equivalente a inativo/encerrado → `lst-badge--perigo`), preservando o **rótulo de negócio** no badge — sem inventar cores ou componentes novos.
 
 **Coluna Ações (regra permanente):** o eixo central do cabeçalho «Ações» (`th.lst-grade__acoes`) deve coincidir com o eixo central do conjunto de botões. `th` e `td` permanecem células de tabela — **proibido** `display: flex`/`grid` diretamente em `td`/`th` da coluna. Botões dentro de `<div class="lst-acoes" role="group">`; estilos em `lista-sge.css` (`text-align: center`, `gap: 8px`, `min-width` estável para 1 ou 2 ícones). Sem override por tela, exceto largura % já aprovada (ex.: Condomínios).
 
-**Filtros:** campos em `.lst-filtros` seguem o **mesmo contrato de controles** que `cad-*` (borda `#cbd5e1`, 38px, raio 6px, sem sombra de repouso, foco com `--cad-primary` / `--cad-focus-ring`). Ao aplicar a rule numa listagem, inspecionar estilos **computados** dos inputs/selects/combos do painel de filtros e corrigir divergências em `lista-sge.css`, não por entidade.
+### Filtros de listagem (padrão obrigatório)
+
+**Telas novas** com critérios de busca devem implementar este contrato — **não** criar painel, rótulos, botões ou fluxo diferentes para filtros equivalentes (busca textual, situação, período, FK/combo, etc.). Exemplos atuais do padrão em produção: `material-list` (disposição padrão) e `fila-email-list` (disposição densa com vários campos); servem só para validar a spec abaixo, não como instrução de “copiar a tela X”.
+
+#### Estrutura do painel
+
+Dentro de `.lst-card.lst-painel`, bloco `.lst-filtros` com:
+
+| Parte | Marcação | Regras |
+|-------|-----------|--------|
+| Cabeçalho retrátil | `button.lst-filtros__topo` | `type="button"`; ícone `filter` + texto **Filtros** em `.lst-filtros__titulo`; chevron up/down em `.lst-filtros__seta`; `[attr.aria-expanded]="!filtrosRecolhidos"`; `aria-controls` apontando para o id único do corpo |
+| Corpo | `.lst-filtros__corpo` | Visível quando `!filtrosRecolhidos`; id estável para acessibilidade |
+| Campos | `.lst-filtros__grade` > `.form-group` | `label[for]` + controle; opcionais sem `required`; combos via `app-combobox-customizada`; datas via `app-campo-data` com `[feedbackVisual]="true"` |
+| Ações | ver abaixo | Sempre **Filtrar** e **Limpar** |
+
+No host da lista: `filtrosRecolhidos` ligado a `lstSgeViewport` (`[filtrosRecolhidos]="filtrosRecolhidos"`) para o viewport recalcular altura ao expandir/recolher.
+
+#### Organização visual (campos e ações)
+
+**Disposição padrão** (um a poucos campos na mesma faixa): `.lst-filtros__corpo` em flex `nowrap`, `align-items: flex-end`, `gap: 16px`; campos em `.lst-filtros__grade` (flex, mesma faixa); botões em **`.lst-filtros__acoes`** à direita (`margin-left: auto`, `flex-shrink: 0`, `gap: 8px`). Um único campo não estica a linha inteira (regras `:has(> :only-child)` em `lista-sge.css`).
+
+**Disposição densa** (vários filtros que precisam compartilhar uma linha estável): manter cabeçalho retrátil e classes de botão; agrupar campos **e** `btn-filtrar` / `btn-limpar` na mesma `.lst-filtros__grade` com modificador `lst-filtros__grade--{contexto}` (grid ou proporções definidas em `lista-sge.css` ou CSS do componente com **container queries**). Botões alinhados à base dos campos (`align-items: end`), altura `var(--cad-campo-altura, 38px)`. **Não** usar disposição densa se a padrão (grade + `lst-filtros__acoes`) couber sem quebra visual.
+
+Estilos base: `lista-sge.css` (`.lst-filtros`, topo, grade, acoes, botões `.lst-page .btn-filtrar` / `.btn-limpar`). Correções de controles no painel → compartilhado, não override por entidade salvo modificador de grade documentado.
+
+#### Botões Filtrar e Limpar
+
+- **Presença:** os dois, em toda listagem com filtros editáveis.
+- **Classes:** `btn-filtrar` e `btn-limpar` (aparência só em `lista-sge.css` / `styles-buttons.css` — não redefinir no componente).
+- **Posição:** disposição padrão → bloco `.lst-filtros__acoes`; disposição densa → últimas colunas da grade, mesma linha dos campos.
+- **Atalho:** `keyup.enter` em busca textual pode disparar a mesma ação de **Filtrar** (recomendado).
+
+#### Comportamento
+
+- **Filtrar:** aplicar critérios atuais, **sempre** voltar à página **1** e recarregar a lista (ex.: `loadPage(1)` / `carregar(1)`).
+- **Limpar:** zerar **todos** os bindings de filtro (texto `''`, selects `null`, datas vazias), página **1**, recarregar **sem** critérios.
+- **Primeira carga:** `agendarPrimeiraCargaLista` no `ngOnInit` — não depender de clique em Filtrar para a carga inicial.
+- **Aplicação:** filtro por ação explícita (Filtrar / Enter), não recarregar a cada tecla em campos de texto (salvo requisito de negócio documentado na tela).
+- Regras de negócio nos valores (ex.: busca só com ≥3 caracteres) ficam no método de carga; Limpar deve deixar o painel em estado “sem filtro” visual e na API.
+
+#### Controles (mesmo contrato que `cad-*`)
+
+Campos em `.lst-filtros` seguem o contrato de **Controles** desta rule (borda `#cbd5e1`, 38px, raio 6px, foco `--cad-primary` / `--cad-focus-ring`, neutralizar `#000`/sombra de `styles-sco.css`). Inspecionar CSS **computado** ao homologar; corrigir em `lista-sge.css`.
+
+#### Responsividade
+
+- Breakpoints globais em `lista-sge.css` (`@media`): corpo e grade podem `wrap`; campos passam a `width: 100%`; ações podem ir para linha seguinte mantendo ordem Filtrar → Limpar.
+- Layouts densos: preferir `@container` no `.lst-filtros__corpo` para degradar colunas do grid sem inventar outro painel.
+- Alinhar largura mínima da `.lst-page` ao conjunto de filtros+grade quando necessário (`min-width` em `lista-sge.css`), sem `width: 100%` que quebre o card hug.
+
+#### Quando um filtro “diferente” é permitido
+
+Só se o critério **não** for equivalente a texto, enum/situação, data, FK/combo ou período já cobertos pelo padrão (ex.: mapa, builder visual, upload). Mesmo assim: manter cabeçalho `.lst-filtros__topo`, contrato de controles para inputs que existirem, e par Filtrar/Limpar com o mesmo comportamento. Registrar o modificador `lst-filtros__grade--*` e o motivo (comentário no CSS ou nota no PR). Proibido: toolbar solta no cabeçalho da página, botão único “Buscar”, filtros só por querystring sem painel, ou estilos locais que dupliquem `btn-filtrar`/`btn-limpar`.
 
 ## Cadastro (`cad-*`)
 
 `cad-wrapper` > `cad-page` > `cad-cabecalho` > `cad-card form-page`; `form-grid` + `cad-acoes` (Salvar/Voltar). `required` em input/select/textarea (não checkbox). Combo: `app-combobox-customizada` + `[required]="true"` se obrigatório.
 
+### Combobox personalizada dependente (lista assíncrona)
+
+Para `app-combobox-customizada` cujos itens dependem de outra escolha ou de consulta à API, o **estado fica no próprio campo** (placeholder do input) — **proibido** texto auxiliar fora da combo para carregar/bloquear (evita salto de layout). Constantes: `combobox-dependente.util.ts` (`COMBO_DEPENDENTE_ROTULOS`). Sincronizar os mesmos rótulos no Flutter quando houver controle equivalente.
+
+| Estado | Placeholder | Interação |
+|--------|-------------|-----------|
+| Lista não carregada | `Lista não carregada` | Desabilitada (`[optionsBlocked]="true"`) |
+| Carregando… | `Carregando…` | Desabilitada (`[optionsLoading]="true"`) |
+| Pronto para seleção | `Selecione…` (ou rótulo específico no `[placeholder]`) | Habilitada conforme regra da tela |
+
+**Bindings no componente compartilhado:** `[optionsBlocked]`, `[optionsLoading]`; não duplicar esses textos em `<p>` abaixo do campo. Manter erro/retry existente (toast, `.field-error`, bloco com “Tentar novamente”) fora da combo quando já houver.
+
+**No TypeScript da tela:** ao iniciar nova consulta, limpar valor e `options` da combo; usar `SequenciaCarregamentoOpcoes` para ignorar respostas obsoletas. Consulta concluída **sem itens** ≠ lista não carregada: combo habilitada com `emptyMessage` no painel. Não aplicar a selects nativos nem combos estáticas (FK pré-carregada no `ngOnInit` sem dependência dinâmica). Busca remota digitável (`remoteSearch` / `fetchItems`) mantém contrato próprio; `remoteLoading` continua no painel da lista.
+
 ## Data e hora
 
 **Canônico:** `app-campo-data-hora` / `app-campo-data` com `[feedbackVisual]="true"`; nascimento: `[nascimento]="true"`.
+
+**Markup em `cad-*`:** sempre dentro de `.form-group` com `label` (como em `pessoacondominio-form`). Fora disso, as regras de `styles-sco.css` que neutralizam o `input.mat-mdc-input-element` e o `mdc-notched-outline` podem não aplicar, e a validação global de `input[required]` no SCO soma borda ao input interno — **borda dupla**.
 
 **Lógica compartilhada:** `campo-data-mascara.util.ts` + `campo-data-validacao.util.ts` (`resolverData`, `avaliarTextoData`). Comportamento visual (mensagens, ícones `--cad-primary`, 1px/2px) conforme Novo Condomínio; dimensões via tokens.
 
@@ -83,7 +164,7 @@ Regras gerais: `box-sizing: border-box`; altura **38px**; raio **6px**; sem somb
 
 ### Checklist do Agent (ao aplicar em uma tela)
 
-1. Mapear todos os controles (incl. data, combo, legados `date`/`time`); em **listagens**, incluir todo o painel `.lst-filtros`.
+1. Mapear todos os controles (incl. data, combo, legados `date`/`time`); em **listagens**, conferir painel `.lst-filtros` inteiro contra **Filtros de listagem** (estrutura, Filtrar/Limpar, comportamento, responsivo).
 2. Comparar com Novo Condomínio e componentes compartilhados.
 3. Ajustar template/bindings (`feedbackVisual`, `nascimento`, `required`) — não só um atributo solto.
 4. **Inspecionar CSS computado** (altura, borda, raio, sombra); rastrear conflitos com `styles-sco.css` (causa típica em lst-*: regra global `input:not([required])` com `#000` e `box-shadow`).
@@ -99,3 +180,4 @@ Só `styles-buttons.css`. Primary/secondary/danger conforme tabela existente. Vo
 - Borda preta/sombra SCO em `.cad-card`; pill em botões; override local sem necessidade.
 - Alterar visual aprovado de Novo Condomínio; mudar API/DB/navegação.
 - Padronizar só no HTML sem checar estilos computados.
+- Inventar layout ou fluxo de filtros fora do padrão `.lst-filtros` (equivalentes devem usar a spec de **Filtros de listagem**).

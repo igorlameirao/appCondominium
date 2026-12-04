@@ -1330,3 +1330,137 @@
     min-width: 0;
   }
 }
+
+/* Indicadores compactos — Minhas encomendas / Autorizações de retirada */
+.ge-enc-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.ge-enc-card {
+  flex: 1 1 140px;
+  max-width: 220px;
+  text-align: left;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+button.ge-enc-card {
+  cursor: pointer;
+}
+.ge-enc-card__topo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+button.ge-enc-card:focus-visible {
+  outline: 2px solid var(--cad-primary, #0d6efd);
+  outline-offset: 2px;
+}
+.ge-enc-card--pendente { border-color: #fde68a; background: #fffbeb; }
+.ge-enc-card--retirada { border-color: #bbf7d0; background: #f0fdf4; }
+.ge-enc-card--ativa { border-color: #bfdbfe; background: #eff6ff; }
+.ge-enc-card--pontual { border-color: #fed7aa; background: #fff7ed; }
+.ge-enc-card--permanente { border-color: #bbf7d0; background: #f0fdf4; }
+button.ge-enc-card--ativo.ge-enc-card--pendente {
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 1px #f59e0b33;
+}
+button.ge-enc-card--ativo.ge-enc-card--retirada {
+  border-color: #22c55e;
+  box-shadow: 0 0 0 1px #22c55e33;
+}
+.ge-enc-card__icone { color: #64748b; flex-shrink: 0; }
+.ge-enc-card--pendente .ge-enc-card__icone { color: #b45309; }
+.ge-enc-card--retirada .ge-enc-card__icone { color: #15803d; }
+.ge-enc-card--ativa .ge-enc-card__icone { color: #1d4ed8; }
+.ge-enc-card--pontual .ge-enc-card__icone { color: #c2410c; }
+.ge-enc-card--permanente .ge-enc-card__icone { color: #15803d; }
+.ge-enc-card__valor {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.15;
+}
+.ge-enc-card__titulo { font-size: 13px; font-weight: 600; color: #334155; }
+.ge-enc-card__sub { font-size: 11px; color: #64748b; line-height: 1.3; }
+.ge-enc-cards--portaria-unico {
+  margin-top: 12px;
+}
+.ge-enc-cards--portaria-unico .ge-enc-card {
+  flex: 0 0 auto;
+  max-width: 200px;
+  cursor: default;
+}
+@media (max-width: 720px) {
+  .ge-enc-card { max-width: none; flex: 1 1 calc(50% - 5px); }
+  .ge-enc-cards--tres .ge-enc-card { flex: 1 1 100%; }
+  .ge-enc-cards--portaria-unico .ge-enc-card { flex: 0 0 auto; max-width: 220px; }
+}
+
+/* Minhas encomendas — coluna Autorizações */
+.ge-enc-col-autoriz {
+  min-width: 9.5rem;
+  max-width: 14rem;
+  vertical-align: middle;
+}
+.ge-enc-auth {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ge-enc-auth__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+}
+.ge-enc-auth__ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  position: relative;
+  color: #64748b;
+}
+.ge-enc-auth__ico--pontual { color: #4b6a8a; }
+.ge-enc-auth__ico--qr { color: #5b4b8a; }
+.ge-enc-auth__ico--perm { color: #3d6b5c; }
+.ge-enc-auth__inf {
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  color: #3d6b5c;
+  background: #fff;
+  border-radius: 99px;
+}
+.ge-enc-auth__nome {
+  font-size: 12px;
+  color: #334155;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 5.25rem;
+}
+.ge-enc-auth__mais {
+  border: none;
+  background: #f1f5f9;
+  color: #475569;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 2px 7px;
+  cursor: default;
+}

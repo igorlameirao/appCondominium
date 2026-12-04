@@ -14,6 +14,7 @@ import '../../home/presentation/theme/home_surface.dart';
 import '../../home/presentation/widgets/home_background.dart';
 import '../data/conta_repository.dart';
 import '../data/preferencia_notificacao_models.dart';
+import 'notification_encomenda_delegados_tab.dart';
 
 class NotificationPreferencesPage extends ConsumerStatefulWidget {
   const NotificationPreferencesPage({super.key});
@@ -32,6 +33,7 @@ class _NotificationPreferencesPageState
   String? _erro;
 
   List<PreferenciaNotificacaoCategoria> _categorias = [];
+  var _subAba = 0;
 
   @override
   void initState() {
@@ -210,7 +212,7 @@ class _NotificationPreferencesPageState
           onPressed: _salvando ? null : () => context.pop(),
         ),
         title: Text(
-          'Preferências de notificações',
+          'Notificações',
           style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 color: HomeSurface.primaryText(context),
                 fontWeight: FontWeight.w800,
@@ -272,7 +274,7 @@ class _NotificationPreferencesPageState
                                               CrossAxisAlignment.start,
                                           children: [
                                             Text(
-                                              'Preferências de notificações',
+                                              'Notificações',
                                               style: Theme.of(context)
                                                   .textTheme
                                                   .titleSmall
@@ -304,6 +306,29 @@ class _NotificationPreferencesPageState
                                       ),
                                     ],
                                   ),
+                                  const SizedBox(height: AppSpacing.sm),
+                                  SegmentedButton<int>(
+                                    segments: const [
+                                      ButtonSegment(
+                                        value: 0,
+                                        label: Text('Preferências'),
+                                        icon: Icon(Icons.tune, size: 16),
+                                      ),
+                                      ButtonSegment(
+                                        value: 1,
+                                        label: Text('Destinatários'),
+                                        icon: Icon(Icons.people_outline, size: 16),
+                                      ),
+                                    ],
+                                    selected: {_subAba},
+                                    onSelectionChanged: _salvando
+                                        ? null
+                                        : (s) => setState(() => _subAba = s.first),
+                                  ),
+                                  const SizedBox(height: AppSpacing.sm),
+                                  if (_subAba == 1)
+                                    const NotificationEncomendaDelegadosTab()
+                                  else ...[
                                   if (_erro != null) ...[
                                     const SizedBox(height: AppSpacing.sm),
                                     _FeedbackBanner(
@@ -408,6 +433,7 @@ class _NotificationPreferencesPageState
                                       ),
                                     ),
                                   ),
+                                  ],
                                 ],
                               ),
                             ),

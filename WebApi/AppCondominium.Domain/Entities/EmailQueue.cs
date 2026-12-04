@@ -13,6 +13,7 @@ public class EmailQueue
     public string? MensagemErro { get; set; }
     public DateTime DataCriacao { get; set; } = DateTime.UtcNow;
     public DateTime? DataEnvio { get; set; }
+    public string? ChaveIdempotencia { get; set; }
 }
 
 public static class EmailQueueStatus

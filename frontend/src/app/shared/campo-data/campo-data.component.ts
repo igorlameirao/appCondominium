@@ -109,9 +109,9 @@ export class CampoDataComponent implements ControlValueAccessor, Validator, OnCh
   @Input() required = false;
   @Input() feedbackVisual = false;
   @Input() nascimento = false;
+  @Input() disabled = false;
 
   dateValue: Date | null = null;
-  disabled = false;
   exibirInvalida = false;
   private textoData = '';
   private ignorarWriteVazio = false;
@@ -142,7 +142,12 @@ export class CampoDataComponent implements ControlValueAccessor, Validator, OnCh
   registerOnValidatorChange(fn: () => void): void { this.onValidatorChange = fn; }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['required']) this.onValidatorChange();
+    if (changes['required'] || changes['disabled']) {
+      if (changes['disabled']?.currentValue) {
+        this.exibirInvalida = false;
+      }
+      this.onValidatorChange();
+    }
   }
 
   onTeclaData(event: KeyboardEvent): void {
@@ -226,6 +231,7 @@ export class CampoDataComponent implements ControlValueAccessor, Validator, OnCh
   }
 
   validate(): ValidationErrors | null {
+    if (this.disabled) return null;
     return this.required && !this.dateValue ? { required: true } : null;
   }
 

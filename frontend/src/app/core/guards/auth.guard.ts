@@ -10,7 +10,17 @@ export const authGuard: CanActivateFn = () => {
   const tenantHost = inject(TenantHostService);
   const condominioCtx = inject(CondominioContextService);
 
+  auth.restaurarContextoDoToken();
+  const status = auth.statusTokenLocal();
+  if (auth.token && (status === 'expired' || status === 'malformed')) {
+    auth.encerrarSessaoPorExpiracao();
+    return router.createUrlTree([tenantHost.loginPath]);
+  }
+
   if (!auth.isLoggedIn) {
+    if (auth.possuiResiduosDeSessao()) {
+      auth.limparSessaoLocal();
+    }
     return router.createUrlTree([tenantHost.loginPath]);
   }
 

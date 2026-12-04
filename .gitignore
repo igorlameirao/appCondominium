@@ -41,3 +41,5 @@ DocumentosOutros/Client ID - Bradesco - Homologacao.txt
 *.key
 
 /secret/
+*-firebase-adminsdk-*.json
+firebase-service-account*.json
