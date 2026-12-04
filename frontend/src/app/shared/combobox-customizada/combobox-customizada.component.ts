@@ -203,6 +203,8 @@ export class ComboboxCustomizadaComponent implements ControlValueAccessor, OnCha
   @Input() allowClear = true;
   /** Quando muda (ex.: UF filtro), invalida o cache do carregamento inicial remoto. */
   @Input() remoteContextKey: string | number | null = null;
+  /** Aceita o texto digitado quando não houver opção correspondente (ex.: novo bairro). */
+  @Input() aceitarTextoLivre = false;
   @Output() valueChange = new EventEmitter<number | string | null>();
   @Output() blurCommit = new EventEmitter<number | string | null>();
   @Output() searchChange = new EventEmitter<string>();
@@ -225,6 +227,15 @@ export class ComboboxCustomizadaComponent implements ControlValueAccessor, OnCha
   /** Após abrir, o primeiro input do usuário passa a filtrar localmente. */
   private filtrarPorTexto = false;
   private pulouCommitNoBlur = false;
+  /**
+   * Clique na barra de rolagem tira o foco do input. Sem isso a lista recolhe
+   * antes do arraste; preventDefault na barra impede o próprio arraste.
+   */
+  private preservarAbertura = false;
+  /** Blur ocorrido durante a rolagem: confirma o valor só quando a lista fechar de fato. */
+  private blurAdiado = false;
+  private recolocandoFoco = false;
+  private reposicaoLigada = false;
   /** True após ↑/↓ — Enter em campo opcional vazio deve honrar o destaque. */
   private destaqueAlteradoPeloTeclado = false;
   /** Aguardando debounce antes de emitir `searchChange` (remoteSearch). */
@@ -554,6 +565,10 @@ export class ComboboxCustomizadaComponent implements ControlValueAccessor, OnCha
   }
 
   abrir(): void {
+    if (this.recolocandoFoco) {
+      this.recolocandoFoco = false;
+      return;
+    }
     if (this.interacaoDesabilitada) return;
     this.cvaOnTouched();
     this.open = true;
@@ -1199,6 +1214,13 @@ export class ComboboxCustomizadaComponent implements ControlValueAccessor, OnCha
       if (partial.length === 1) found = partial[0];
     }
     if (!found) {
+      if (this.aceitarTextoLivre) {
+        if (this.value !== q) {
+          this.value = q;
+          this.emitValor(q);
+        }
+        return;
+      }
       if (!this.buscaRemotaAtiva) this.syncSearchFromValue();
       return;
     }
