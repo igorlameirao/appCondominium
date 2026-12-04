@@ -286,6 +286,26 @@ app-condominio-form .cad-form-scroll app-endereco-widget .form-grid {
   margin-top: 0;
 }
 
+app-condominio-form .form-grid > .condominio-linha-nome-dominio {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 4fr);
+  gap: 16px 12px;
+  align-items: start;
+}
+
+app-condominio-form .form-grid > .condominio-linha-nome-dominio > .form-group {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+@media (max-width: 720px) {
+  app-condominio-form .form-grid > .condominio-linha-nome-dominio {
+    grid-template-columns: 1fr;
+  }
+}
+
 app-endereco-form .cad-form-scroll .form-grid {
   margin-top: 0;
 }

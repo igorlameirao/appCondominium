@@ -72,9 +72,15 @@ import { EnderecoWidgetComponent } from '../../shared/endereco-widget/endereco-w
               <label>Quantidade Total Unidades</label>
               <input type="number" [(ngModel)]="model.quantidadeTotalUnidades" name="quantidadeTotalUnidades" [readonly]="fieldDisabled('quantidadeTotalUnidades')" />
             </div>
-            <div class="form-group fg-col-12">
-              <label>Nome *</label>
-              <input type="text" [(ngModel)]="model.nome" name="nome" maxlength="255" [readonly]="fieldDisabled('nome')" required />
+            <div class="condominio-linha-nome-dominio">
+              <div class="form-group">
+                <label>Nome *</label>
+                <input type="text" [(ngModel)]="model.nome" name="nome" maxlength="255" [readonly]="fieldDisabled('nome')" required />
+              </div>
+              <div class="form-group">
+                <label>Domínio *</label>
+                <input type="text" [(ngModel)]="model.dominio" name="dominio" maxlength="255" [readonly]="fieldDisabled('dominio')" required placeholder="ex.: residencial-verde (URL app.../residencial-verde)" />
+              </div>
             </div>
             <div class="form-group fg-col-3">
               <label>CNPJ</label>
@@ -113,10 +119,6 @@ import { EnderecoWidgetComponent } from '../../shared/endereco-widget/endereco-w
                   (click)="definirAtivo(0)">Inativo</button>
               </div>
               <input type="hidden" [(ngModel)]="model.ativo" name="ativo" required />
-            </div>
-            <div class="form-group fg-col-12">
-              <label>Domínio *</label>
-              <input type="text" [(ngModel)]="model.dominio" name="dominio" maxlength="255" [readonly]="fieldDisabled('dominio')" required placeholder="ex.: residencial-verde (URL app.../residencial-verde)" />
             </div>
           </div>
           </div>
