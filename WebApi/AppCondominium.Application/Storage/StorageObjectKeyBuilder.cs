@@ -36,6 +36,9 @@ public sealed class StorageObjectKeyBuilder
     public string CtpsColaborador(uint idCondominio, uint idPessoa) =>
         $"{Condominio(idCondominio)}/funcionalidades/colaboradores/{idPessoa}/ctps";
 
+    public string CtpsColaboradorDocumentosPrefix(uint idCondominio, uint idPessoa) =>
+        $"{Condominio(idCondominio)}/funcionalidades/colaboradores/{idPessoa}/ctps-documentos/";
+
     private string Root() => $"{Segmento(_options.Sistema)}/{Segmento(_options.EnvironmentPrefix)}";
 
     private string Plataforma() => $"{Root()}/plataforma";

@@ -57,6 +57,12 @@ export interface ColaboradorConsulta {
   historico: ColaboradorItem[];
 }
 
+export interface ColaboradorCtpsArquivo {
+  id: string;
+  nomeArquivo: string;
+  contentType?: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PessoaContextoApiService {
   private readonly base = `${environment.apiUrl}/pessoas/contexto`;
@@ -74,5 +80,22 @@ export class PessoaContextoApiService {
   colaborador(idPessoa: number, contextoId: string): Observable<ColaboradorConsulta> {
     const params = new HttpParams().set('contexto', contextoId);
     return this.http.get<ColaboradorConsulta>(`${this.base}/${idPessoa}/colaborador`, { params });
+  }
+
+  listarCtpsArquivos(idPessoa: number, contextoId: string): Observable<ColaboradorCtpsArquivo[]> {
+    const params = new HttpParams().set('contexto', contextoId);
+    return this.http.get<ColaboradorCtpsArquivo[]>(`${this.base}/${idPessoa}/colaborador/ctps-arquivos`, { params });
+  }
+
+  incluirCtpsArquivo(idPessoa: number, contextoId: string, arquivo: File): Observable<{ id: string }> {
+    const params = new HttpParams().set('contexto', contextoId);
+    const body = new FormData();
+    body.append('arquivo', arquivo, arquivo.name);
+    return this.http.post<{ id: string }>(`${this.base}/${idPessoa}/colaborador/ctps-arquivos`, body, { params });
+  }
+
+  excluirCtpsArquivo(idPessoa: number, contextoId: string, docId: string): Observable<void> {
+    const params = new HttpParams().set('contexto', contextoId);
+    return this.http.delete<void>(`${this.base}/${idPessoa}/colaborador/ctps-arquivos/${encodeURIComponent(docId)}`, { params });
   }
 }

@@ -2265,6 +2265,46 @@
         "EscopoTenant": "Condominio"
       },
       {
+        "Entidade": "ProdutoServico",
+        "RotuloEntidade": "Produto ou Serviço",
+        "Gerar CRUD": "Sim",
+        "PerfisAcesso": [
+          "Administrador"
+        ],
+        "Campos": [
+          {
+            "Campo": "IdProdutoServico",
+            "RotuloCampo": "Id Produto ou Servico",
+            "TipoDado": "BIGINT - Unsigned - Auto incremental",
+            "Filtro": "Sim",
+            "Obrigatorio": "Sim",
+            "Indice": "Primary Key"
+          },
+          {
+            "Campo": "CodigoProdutoServico",
+            "RotuloCampo": "Código",
+            "TipoDado": "varchar(50)",
+            "Filtro": "Sim",
+            "Indice": "Index",
+            "Obrigatorio": "Sim"
+          },
+          {
+            "Campo": "Descricao",
+            "RotuloCampo": "Descrição",
+            "TipoDado": "Varchar(225)",
+            "Obrigatorio": "Sim",
+            "Indice": "Index"
+          }
+        ],
+        "Regras": [
+          {
+            "Regra": "RN - ProdutoServico 01",
+            "Tipo": "Regra de Negocio",
+            "Descricao": "O produto ou serviço não terá Tenant, será um cadastro comum a todos os Tenants."
+          }
+        ]
+      },
+      {
         "Entidade": "Despesa",
         "RotuloEntidade": "Despesa",
         "Gerar CRUD": "Sim",
@@ -2352,6 +2392,67 @@
             "TipoDado": "TEXT",
             "Filtro": "Sim",
             "Obrigatorio": "Não",
+            "Indice": ""
+          }
+        ],
+        "EscopoTenant": "Condominio"
+      },
+      {
+        "Entidade": "DespesaItem",
+        "RotuloEntidade": "Despesa Item",
+        "Gerar CRUD": "Não",
+        "PerfisAcesso": [
+          "Administrador"
+        ],
+        "Campos": [
+          {
+            "Campo": "IdDespesaItem",
+            "RotuloCampo": "Id Despesa Item",
+            "TipoDado": "BIGINT - Unsigned - Auto incremental",
+            "Filtro": "Sim",
+            "Obrigatorio": "Sim",
+            "Indice": "Primary Key"
+          },
+          {
+            "Campo": "IdDespesa",
+            "RotuloCampo": "Id Despesa",
+            "TipoDado": "BIGINT - Unsigned",
+            "Filtro": "Sim",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Despesa"
+          },
+          {
+            "Campo": "IdProdutoServico",
+            "RotuloCampo": "Id Produto Servico",
+            "TipoDado": "BIGINT - Unsigned",
+            "Filtro": "Sim",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "ProdutoServico"
+          },
+          {
+            "Campo": "IdCondominio",
+            "RotuloCampo": "IdCondominio",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Condominio"
+          },
+          {
+            "Campo": "Quantidade",
+            "RotuloCampo": "Quantidade",
+            "TipoDado": "Decimal (10,3) - Unsigned",
+            "Filtro": "Não",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "ValorUnitario",
+            "RotuloCampo": "ValorUnitario",
+            "TipoDado": "Decimal (10,3)",
+            "Filtro": "Não",
+            "Obrigatorio": "Sim",
             "Indice": ""
           }
         ],

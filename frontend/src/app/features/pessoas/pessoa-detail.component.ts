@@ -21,16 +21,18 @@ import { Unidade } from '../unidade/unidade.model';
 import { BlocoService } from '../bloco/bloco.service';
 import {
   MSG_ENDERECO_NAO_INCLUIDO,
+  MSG_ENDERECO_OBRIGATORIO,
+  PlanoSincronizacaoEnderecos,
   PessoaEnderecosPanelComponent
 } from './pessoa-enderecos-panel.component';
 import {
   PessoaEnderecoService,
   PessoaEnderecoUpsert
 } from '../../core/services/pessoa-endereco.service';
-import { concatMap, from, last, map, of } from 'rxjs';
+import { catchError, concatMap, from, last, map, Observable, of } from 'rxjs';
 import { PessoaPfCamposComponent } from './pessoa-pf-campos.component';
 import { PessoaPjCamposComponent } from './pessoa-pj-campos.component';
-import { PessoafisicaService } from '../pessoafisica/pessoafisica.service';
+import { rotuloPessoaCombobox } from '../../core/utils/pessoa-combobox-label.util';
 import { ComboboxCustomizadaComponent, ComboboxOption } from '../../shared/combobox-customizada/combobox-customizada.component';
 import { CadAbaIndicadorComponent } from '../../shared/cad-aba-indicador/cad-aba-indicador.component';
 import { ConviteEmitirPanelComponent } from '../convite/convite-emitir-panel.component';
@@ -39,6 +41,7 @@ import {
   CHAVES_PERMISSAO_COLABORADOR,
   CHAVES_PERMISSAO_GESTOR,
   CHAVES_PERMISSAO_OCUPANTE,
+  ENDERECO_MINIMO_UM,
   PessoaContextoConfig,
   ehContextoColaborador,
   ehContextoGestor,
@@ -48,7 +51,12 @@ import {
 } from './pessoa-contexto.config';
 import { PapelVinculoCodigo } from './pessoa-contexto-codigos';
 import { PessoaContextoApiService } from './pessoa-contexto.service';
-import { DadosProfissionaisModel, PessoaColaboradorPanelComponent } from './pessoa-colaborador-panel.component';
+import {
+  CtpsArquivoPendente,
+  DadosProfissionaisModel,
+  PessoaColaboradorPanelComponent,
+} from './pessoa-colaborador-panel.component';
+import { ColaboradorCtpsArquivo } from './pessoa-contexto.service';
 import { PessoaFotoPanelComponent } from './pessoa-foto-panel.component';
 import { PessoaFotoService } from './pessoa-foto.service';
 import { PessoaConsultaService } from '../../core/services/pessoa-consulta.service';
@@ -124,9 +132,13 @@ import { validarArquivoFotoPerfil } from '../../shared/foto-perfil/foto-perfil.u
                 <app-cad-aba-indicador [pendente]="abaIndicadorPendente('enderecos')" />
                 <app-icone nome="map-pin" [tamanho]="16" /><span>Endereços</span>
               </button>
-              <button type="button" role="tab" class="cad-aba" *ngIf="exibeAba('vinculoContexto')" [class.cad-aba--ativa]="aba === 'vinculoContexto'" (click)="aba='vinculoContexto'">
+              <button type="button" role="tab" class="cad-aba" *ngIf="exibeAba('vinculoContexto')" [class.cad-aba--ativa]="aba === 'vinculoContexto'" (click)="aoAbrirAbaVinculoContexto()">
                 <app-cad-aba-indicador [pendente]="abaIndicadorPendente('vinculoContexto')" />
                 <app-icone nome="users" [tamanho]="16" /><span>Vínculo</span>
+              </button>
+              <button type="button" role="tab" class="cad-aba" *ngIf="exibeAba('dadosProfissionais')" [class.cad-aba--ativa]="aba === 'dadosProfissionais'" (click)="aba='dadosProfissionais'">
+                <app-cad-aba-indicador [pendente]="abaIndicadorPendente('dadosProfissionais')" />
+                <app-icone nome="briefcase" [tamanho]="16" /><span>Dados profissionais</span>
               </button>
               <button type="button" role="tab" class="cad-aba" *ngIf="exibeAba('vinculos')" [class.cad-aba--ativa]="aba === 'vinculos'" (click)="aba='vinculos'">
                 <app-cad-aba-indicador [pendente]="abaIndicadorPendente('vinculos')" />
@@ -366,27 +378,62 @@ import { validarArquivoFotoPerfil } from '../../shared/foto-perfil/foto-perfil.u
                 </div>
               </ng-container>
 
-              <fieldset class="tipo-colaborador-opcoes tipo-colaborador-opcoes--compacto form-group" *ngIf="mostraEscolhaTipoColaborador">
-                <legend>Tipo de colaborador *</legend>
-                <label class="tipo-colaborador-opcoes__item">
-                  <input
-                    type="radio"
-                    name="tipoColaborador"
-                    [value]="1"
-                    [(ngModel)]="tipoColaborador"
-                    [disabled]="tipoColaboradorTravado || !podeGravarContexto" />
-                  Funcionário
-                </label>
-                <label class="tipo-colaborador-opcoes__item">
-                  <input
-                    type="radio"
-                    name="tipoColaborador"
-                    [value]="2"
-                    [(ngModel)]="tipoColaborador"
-                    [disabled]="tipoColaboradorTravado || !podeGravarContexto" />
-                  Terceirizado
-                </label>
-              </fieldset>
+              <ng-container *ngIf="mostraEscolhaTipoColaborador">
+                <div class="cad-secao">
+                  <app-icone class="cad-secao__icone" nome="users" [tamanho]="26" />
+                  <div>
+                    <h2 class="cad-secao__titulo">Vínculo no condomínio</h2>
+                    <p class="cad-secao__texto">Tipo de colaborador e vigência do vínculo administrativo.</p>
+                  </div>
+                </div>
+                <fieldset class="tipo-colaborador-opcoes tipo-colaborador-opcoes--compacto form-group">
+                  <legend>Tipo de colaborador *</legend>
+                  <label class="tipo-colaborador-opcoes__item">
+                    <input
+                      type="radio"
+                      name="tipoColaborador"
+                      [value]="1"
+                      [(ngModel)]="tipoColaborador"
+                      [disabled]="tipoColaboradorTravado || !podeGravarContexto" />
+                    Funcionário
+                  </label>
+                  <label class="tipo-colaborador-opcoes__item">
+                    <input
+                      type="radio"
+                      name="tipoColaborador"
+                      [value]="2"
+                      [(ngModel)]="tipoColaborador"
+                      [disabled]="tipoColaboradorTravado || !podeGravarContexto" />
+                    Terceirizado
+                  </label>
+                </fieldset>
+                <div class="pessoa-vinculo-ctx__linha pessoa-vinculo-ocupante__campos pessoa-vinculo-ocupante__campos--datas-duplas">
+                  <div class="form-group pessoa-vinculo-ocupante__campo pessoa-vinculo-ctx__data">
+                    <label for="dataInicioColaborador">Início do vínculo *</label>
+                    <div class="pessoa-vinculo-ocupante__campo-controle">
+                      <app-campo-data
+                        id="dataInicioColaborador"
+                        [(ngModel)]="dataInicio"
+                        name="dataInicioCtxColab"
+                        [feedbackVisual]="true"
+                        [required]="true"
+                        [disabled]="!podeGravarContexto" />
+                    </div>
+                  </div>
+                  <div class="form-group pessoa-vinculo-ocupante__campo pessoa-vinculo-ctx__data">
+                    <label for="dataFimColaborador">Fim do vínculo</label>
+                    <div class="pessoa-vinculo-ocupante__campo-controle">
+                      <app-campo-data
+                        id="dataFimColaborador"
+                        [(ngModel)]="dataFim"
+                        name="dataFimCtxColab"
+                        [feedbackVisual]="true"
+                        [disabled]="!podeGravarContexto" />
+                    </div>
+                    <span class="pessoa-vinculo-ocupante__campo-rodape">Opcional</span>
+                  </div>
+                </div>
+              </ng-container>
 
               <ng-container *ngIf="mostraEscolhaTipoOcupante">
                 <div class="cad-secao">
@@ -413,7 +460,7 @@ import { validarArquivoFotoPerfil } from '../../shared/foto-perfil/foto-perfil.u
                           [value]="papelProprietario"
                           [(ngModel)]="tipoOcupacao"
                           (ngModelChange)="aoMudarTipoOcupacao()"
-                          [disabled]="tipoOcupacaoTravado || !podeGravarContexto" />
+                          [disabled]="!podeEditarTipoVinculoOcupante" />
                         <span class="pessoa-vinculo-ocupante__card-linha">
                           <app-icone class="pessoa-vinculo-ocupante__card-icone" nome="home" [tamanho]="18" />
                           <span class="pessoa-vinculo-ocupante__divisor" aria-hidden="true"></span>
@@ -433,7 +480,7 @@ import { validarArquivoFotoPerfil } from '../../shared/foto-perfil/foto-perfil.u
                           [value]="papelLocatario"
                           [(ngModel)]="tipoOcupacao"
                           (ngModelChange)="aoMudarTipoOcupacao()"
-                          [disabled]="tipoOcupacaoTravado || !podeGravarContexto" />
+                          [disabled]="!podeEditarTipoVinculoOcupante" />
                         <span class="pessoa-vinculo-ocupante__card-linha">
                           <app-icone class="pessoa-vinculo-ocupante__card-icone" nome="key" [tamanho]="18" />
                           <span class="pessoa-vinculo-ocupante__divisor" aria-hidden="true"></span>
@@ -444,6 +491,7 @@ import { validarArquivoFotoPerfil } from '../../shared/foto-perfil/foto-perfil.u
                         </span>
                       </label>
                       <label
+                        *ngIf="!vinculoDependenteDesabilitado"
                         class="pessoa-vinculo-ocupante__card"
                         [class.pessoa-vinculo-ocupante__card--ativa]="tipoOcupacao === papelDependente">
                         <input
@@ -453,7 +501,7 @@ import { validarArquivoFotoPerfil } from '../../shared/foto-perfil/foto-perfil.u
                           [value]="papelDependente"
                           [(ngModel)]="tipoOcupacao"
                           (ngModelChange)="aoMudarTipoOcupacao()"
-                          [disabled]="tipoOcupacaoTravado || !podeGravarContexto" />
+                          [disabled]="!podeEditarTipoVinculoOcupante" />
                         <span class="pessoa-vinculo-ocupante__card-linha">
                           <app-icone class="pessoa-vinculo-ocupante__card-icone" nome="users" [tamanho]="18" />
                           <span class="pessoa-vinculo-ocupante__divisor" aria-hidden="true"></span>
@@ -529,7 +577,7 @@ import { validarArquivoFotoPerfil } from '../../shared/foto-perfil/foto-perfil.u
                 </div>
               </ng-container>
 
-              <ng-container *ngIf="!mostraEscolhaTipoGestor && !mostraEscolhaTipoOcupante">
+              <ng-container *ngIf="!mostraEscolhaTipoGestor && !mostraEscolhaTipoOcupante && !mostraEscolhaTipoColaborador">
                 <div class="pessoa-vinculo-ctx">
                   <div class="pessoa-vinculo-ctx__linha">
                     <div class="form-group pessoa-vinculo-ctx__unidade" *ngIf="contexto.escopoPapel === 'unidade'">
@@ -545,7 +593,7 @@ import { validarArquivoFotoPerfil } from '../../shared/foto-perfil/foto-perfil.u
                       <label>Pessoa relacionada *</label>
                       <app-combobox-customizada
                         name="idPessoaRelacionadaCtx"
-                        [options]="fkResponsavel"
+                        [options]="pessoasRelacionadasOpcoes"
                         [(value)]="idPessoaRelacionada"
                         [required]="true"
                         [disabled]="!podeGravarContexto" />
@@ -562,15 +610,23 @@ import { validarArquivoFotoPerfil } from '../../shared/foto-perfil/foto-perfil.u
                 </div>
               </ng-container>
 
-              <app-pessoa-colaborador-panel *ngIf="temColaborador"
+            </div>
+
+            <div class="cad-conteudo" role="tabpanel" [hidden]="aba !== 'dadosProfissionais'" *ngIf="exibeAba('dadosProfissionais')">
+              <app-pessoa-colaborador-panel
                 [model]="dadosProfissionais"
                 [funcoes]="funcoes"
                 [historico]="historicoColaborador"
                 [tipoRotulo]="rotuloTipoColaboradorAtual"
-                [exibirTipoTravado]="!mostraEscolhaTipoColaborador"
+                [exibirTipoTravado]="false"
                 [arquivoObrigatorio]="modoNovo"
-                [possuiArquivo]="possuiArquivoCtps"
-                [desabilitado]="!podeGravarContexto" />
+                [desabilitado]="!podeGravarContexto"
+                [idPessoa]="idPessoa"
+                [contextoId]="contexto.id"
+                [arquivosCtps]="ctpsArquivos"
+                [pendentes]="ctpsPendentes"
+                (arquivosCtpsChange)="ctpsArquivos = $event"
+                (pendentesChange)="aoCtpsPendentesChange($event)" />
             </div>
 
             <div class="cad-conteudo" role="tabpanel" *ngIf="aba === 'vinculos'">
@@ -645,7 +701,8 @@ import { validarArquivoFotoPerfil } from '../../shared/foto-perfil/foto-perfil.u
               </div>
             </div>
 
-            <div class="actions form-actions cad-acoes" *ngIf="aba === 'dados' || aba === 'contatos' || aba === 'vinculoContexto' || aba === 'foto'">
+            <div class="actions form-actions cad-acoes"
+              *ngIf="aba === 'dados' || aba === 'contatos' || aba === 'vinculoContexto' || aba === 'dadosProfissionais' || aba === 'foto' || aba === 'enderecos'">
               <ng-container *ngIf="aba === 'vinculoContexto' && mostraEscolhaTipoOcupante; else cadAcoesFormPadrao">
                 <button type="button" class="btn-cancelar" (click)="voltar()">Voltar</button>
                 <span class="cad-acoes__espaco"></span>
@@ -659,7 +716,8 @@ import { validarArquivoFotoPerfil } from '../../shared/foto-perfil/foto-perfil.u
                 <button type="button" class="btn-cancelar" (click)="voltar()">Voltar</button>
               </ng-template>
             </div>
-            <div class="actions form-actions cad-acoes" *ngIf="aba !== 'dados' && aba !== 'contatos' && aba !== 'vinculoContexto' && aba !== 'foto'">
+            <div class="actions form-actions cad-acoes"
+              *ngIf="aba !== 'dados' && aba !== 'contatos' && aba !== 'vinculoContexto' && aba !== 'dadosProfissionais' && aba !== 'foto' && aba !== 'enderecos'">
               <span class="cad-acoes__espaco"></span>
               <button type="button" class="btn-cancelar" (click)="voltar()">Voltar</button>
             </div>
@@ -700,6 +758,8 @@ export class PessoaDetailComponent implements OnInit {
   dadosProfissionais: DadosProfissionaisModel = {};
   funcoes: ComboboxOption[] = [];
   historicoColaborador: { dataAdmissao?: string; dataDesligamento?: string; ctps?: string; funcaoDescricao?: string; ativo: boolean; possuiArquivoCtps: boolean }[] = [];
+  ctpsArquivos: ColaboradorCtpsArquivo[] = [];
+  ctpsPendentes: CtpsArquivoPendente[] = [];
   possuiArquivoCtps = false;
   private fotoPendenteBase64 = '';
   private fotoPendenteContentType = '';
@@ -713,6 +773,7 @@ export class PessoaDetailComponent implements OnInit {
   saving = false;
   formError = '';
   fkResponsavel: ComboboxOption[] = [];
+  pessoasRelacionadasOpcoes: ComboboxOption[] = [];
   vinculos: PessoaVinculo[] = [];
   autorizacoes: AutorizacaoAcessoTemporario[] = [];
   papeis = new Map<number, string>();
@@ -735,7 +796,6 @@ export class PessoaDetailComponent implements OnInit {
     private unidadeService: UnidadeService,
     private blocoService: BlocoService,
     private permissions: PermissionService,
-    private pfService: PessoafisicaService,
     private toast: ToastService,
     private contextoApi: PessoaContextoApiService,
     private consulta: PessoaConsultaService,
@@ -748,7 +808,10 @@ export class PessoaDetailComponent implements OnInit {
 
   get titulo(): string {
     const nome = this.valorNomeDadosGerais?.trim();
-    return nome || '#Nome ou Razão Social';
+    if (nome) return nome;
+    if (this.somentePessoaFisica) return '#Nome';
+    if (this.iniciaComoPessoaJuridica) return '#Razão Social';
+    return this.dadosGeraisRotulosComoPf ? '#Nome' : '#Razão Social';
   }
 
   get subtitulo(): string {
@@ -798,7 +861,7 @@ export class PessoaDetailComponent implements OnInit {
       || this.permissions.can('FORNECEDOR', 'Alterar');
   }
   get enderecosEmModoPendente(): boolean {
-    return this.modoNovo && this.idPessoa <= 0;
+    return this.exibeAba('enderecos');
   }
   get idPessoaParaEndereco(): number | null {
     return this.idPessoa > 0 ? this.idPessoa : null;
@@ -809,6 +872,25 @@ export class PessoaDetailComponent implements OnInit {
   get mostraEscolhaTipoOcupante(): boolean { return ehContextoOcupante(this.contexto.id); }
   get tipoOcupacaoTravado(): boolean {
     return !this.modoNovo && this.codigoPapelVinculoContexto != null;
+  }
+  get podeEditarTipoVinculoOcupante(): boolean {
+    if (this.tipoOcupacaoTravado) return false;
+    if (this.modoNovo) return true;
+    return this.podeGravarContexto;
+  }
+  /** Documento em preenchimento já indica CNPJ (letras ou mais de 11 caracteres) ou cadastro PJ confirmado. */
+  get documentoAtualIndicaCnpj(): boolean {
+    if (this.tipo === 'PJ') return true;
+    if (!this.modoNovo) return false;
+    const raw = this.usaDocumentoUnificado
+      ? normalizarDocumento(this.documentoUnificado)
+      : normalizarDocumento(this.valorDocumentoDadosGerais);
+    if (!raw) return false;
+    return inferirTipoPessoaPorDocumento(raw) === 'PJ';
+  }
+  /** Pessoa jurídica (CNPJ) só pode ser proprietária ou locatária na unidade. */
+  get vinculoDependenteDesabilitado(): boolean {
+    return this.documentoAtualIndicaCnpj;
   }
   get moradorCheckboxDesabilitado(): boolean {
     return this.tipoOcupacao === PapelVinculoCodigo.dependenteUnidade || this.tipoOcupacaoTravado;
@@ -831,6 +913,10 @@ export class PessoaDetailComponent implements OnInit {
     }
     return true;
   }
+  /** Prestadores, visitantes, gestores, etc. — somente CPF (pessoa física). */
+  get somentePessoaFisica(): boolean {
+    return this.contexto.tipoPessoa === 'PF';
+  }
   /** Contextos que aceitam somente PJ desde o primeiro paint (ex.: futuro `documento: 'cnpj'`). */
   get iniciaComoPessoaJuridica(): boolean {
     return this.contexto.inclusao?.documento === 'cnpj';
@@ -838,7 +924,9 @@ export class PessoaDetailComponent implements OnInit {
   get usaDocumentoUnificado(): boolean {
     if (!this.modoNovo) return false;
     if (this.iniciaComoPessoaJuridica) return false;
-    return this.contexto.tipoPessoa === 'PF_OU_PJ' && this.aceitaAmbosTipos;
+    if (this.contexto.tipoPessoa !== 'PF_OU_PJ') return false;
+    if (ehContextoOcupante(this.contexto.id)) return true;
+    return this.aceitaAmbosTipos;
   }
   get documentoBloqueado(): boolean { return !this.modoNovo; }
   get textoDados(): string {
@@ -852,6 +940,8 @@ export class PessoaDetailComponent implements OnInit {
   }
   /** No modo misto, rótulos PF até 11 caracteres (sem máscara); acima disso, PJ. */
   get dadosGeraisRotulosComoPf(): boolean {
+    if (this.somentePessoaFisica) return true;
+    if (this.iniciaComoPessoaJuridica) return false;
     if (!this.modoNovo || !this.usaDocumentoUnificado) return this.tipo === 'PF';
     const raw = normalizarDocumento(this.documentoUnificado);
     if (!raw) return true;
@@ -906,7 +996,9 @@ export class PessoaDetailComponent implements OnInit {
   }
   get podeSalvarAba(): boolean {
     if (this.modoNovo) return this.podeGravarContexto;
-    if (this.aba === 'vinculoContexto' || this.aba === 'foto') return this.podeGravarContexto || this.podeEditarCadastro;
+    if (this.aba === 'vinculoContexto' || this.aba === 'dadosProfissionais' || this.aba === 'foto' || this.aba === 'enderecos') {
+      return this.podeGravarContexto || this.podeEditarCadastro;
+    }
     return this.podeEditarCadastro;
   }
 
@@ -922,6 +1014,8 @@ export class PessoaDetailComponent implements OnInit {
         return this.abaDadosComPendencias();
       case 'vinculoContexto':
         return this.abaVinculoContextoComPendencias();
+      case 'dadosProfissionais':
+        return this.abaDadosProfissionaisComPendencias();
       case 'enderecos':
         return this.abaEnderecosComPendencias();
       case 'foto':
@@ -955,30 +1049,55 @@ export class PessoaDetailComponent implements OnInit {
 
   private abaVinculoContextoComPendencias(): boolean {
     if (!this.modoNovo && !this.podeGravarContexto) return false;
-    const { vinculo, colaborador } = this.contexto.camposObrigatorios.vinculoContexto;
-    if (!vinculo.length && !colaborador.length) return false;
+    const { vinculo } = this.contexto.camposObrigatorios.vinculoContexto;
+    if (!vinculo.length) return false;
 
     for (const c of vinculo) {
       if (!this.campoVinculoContextoPreenchido(c)) return true;
     }
+    return false;
+  }
 
-    if (this.temColaborador && colaborador.length) {
-      for (const c of colaborador) {
-        if (!this.campoColaboradorPreenchido(c)) return true;
-      }
-      if (
-        this.modoNovo
-        && !this.possuiArquivoCtps
-        && !this.dadosProfissionais.ctpsArquivoBase64
-      ) {
-        return true;
-      }
+  private abaDadosProfissionaisComPendencias(): boolean {
+    if (!this.temColaborador) return false;
+    if (!this.modoNovo && !this.podeGravarContexto) return false;
+    const { colaborador } = this.contexto.camposObrigatorios.vinculoContexto;
+    if (!colaborador.length) return false;
+
+    for (const c of colaborador) {
+      if (!this.campoColaboradorPreenchido(c)) return true;
+    }
+    if (this.modoNovo && !this.temArquivoCtpsInformado()) {
+      return true;
     }
     return false;
   }
 
+  private temArquivoCtpsInformado(): boolean {
+    return this.ctpsArquivos.length > 0
+      || this.ctpsPendentes.length > 0
+      || !!this.dadosProfissionais.ctpsArquivoBase64
+      || this.possuiArquivoCtps;
+  }
+
+  aoCtpsPendentesChange(lista: CtpsArquivoPendente[]): void {
+    this.ctpsPendentes = lista;
+  }
+
   private abaEnderecosComPendencias(): boolean {
-    return this.contexto.camposObrigatorios.endereco.length > 0;
+    if (!this.exibeAba('enderecos') || !this.podeEditarEndereco) return false;
+    if (this.exigeEnderecoMinimoUm() && !this.possuiEnderecoSuficiente()) return true;
+    return false;
+  }
+
+  private exigeEnderecoMinimoUm(): boolean {
+    return this.contexto.camposObrigatorios.endereco.includes(ENDERECO_MINIMO_UM);
+  }
+
+  private possuiEnderecoSuficiente(): boolean {
+    const qtdPainel = this.painelEnderecos?.quantidadeEnderecosIncluidos();
+    if (qtdPainel != null && qtdPainel > 0) return true;
+    return this.enderecosPendentes.length > 0;
   }
 
   private abaFotoComPendencias(): boolean {
@@ -1065,13 +1184,15 @@ export class PessoaDetailComponent implements OnInit {
     if (!this.exibeAba(this.aba)) this.aba = this.contexto.abasDetalhe[0] ?? 'dados';
     this.idPessoa = Number(this.route.snapshot.paramMap.get('idPessoa') || 0);
     const tipoQ = this.route.snapshot.queryParamMap.get('tipo');
-    if (tipoQ === 'PJ') this.tipo = 'PJ';
+    if (tipoQ === 'PJ' && !this.somentePessoaFisica) this.tipo = 'PJ';
 
     const state = history.state as {
       pessoaIntegrada?: { idPessoa?: number; dados?: PessoaFisicaIntegradaRequest | PessoaJuridicaIntegradaRequest };
     };
     if (state?.pessoaIntegrada?.idPessoa === this.idPessoa && state.pessoaIntegrada.dados) {
-      if (tipoQ === 'PJ' || this.eDadosPj(state.pessoaIntegrada.dados)) {
+      const ehPj = !this.somentePessoaFisica
+        && (tipoQ === 'PJ' || this.eDadosPj(state.pessoaIntegrada.dados));
+      if (ehPj) {
         this.tipo = 'PJ';
         this.modelPj = { ...state.pessoaIntegrada.dados } as PessoaJuridicaIntegradaRequest;
       } else {
@@ -1080,16 +1201,7 @@ export class PessoaDetailComponent implements OnInit {
       }
     }
 
-    this.pfService.getPaged(1, 200).subscribe(r => {
-      this.fkResponsavel = (r.items ?? [])
-        .filter(x => x.idPessoa != null)
-        .map(x => ({
-          value: x.idPessoa as number,
-          label: (x as { email?: string; nome?: string }).nome
-            ?? (x as { email?: string }).email
-            ?? String(x.idPessoa)
-        }));
-    });
+    this.carregarOpcoesPessoasCombobox();
 
     this.papelService.getPaged(1, 100).subscribe(r => {
       for (const p of r.items ?? []) {
@@ -1135,6 +1247,11 @@ export class PessoaDetailComponent implements OnInit {
     this.carregar();
   }
 
+  aoAbrirAbaVinculoContexto(): void {
+    this.aba = 'vinculoContexto';
+    this.sincronizarTipoOcupacaoComDocumento();
+  }
+
   aoMudarTipoOcupacao(): void {
     if (this.tipoOcupacao === PapelVinculoCodigo.dependenteUnidade) {
       this.ehMorador = true;
@@ -1150,6 +1267,20 @@ export class PessoaDetailComponent implements OnInit {
     }
   }
 
+  private sincronizarTipoOcupacaoComDocumento(): void {
+    if (!ehContextoOcupante(this.contexto.id) || !this.documentoAtualIndicaCnpj) return;
+    if (!this.podeEditarTipoVinculoOcupante) return;
+    if (this.tipoOcupacao === PapelVinculoCodigo.dependenteUnidade) {
+      this.tipoOcupacao = PapelVinculoCodigo.proprietario;
+      this.ehMorador = false;
+      this.idPessoaRelacionada = null;
+    }
+  }
+
+  private ajustarTipoOcupacaoParaPessoaJuridica(): void {
+    this.sincronizarTipoOcupacaoComDocumento();
+  }
+
   aoMudarNomeDadosGerais(valor: string): void {
     if (this.tipo === 'PJ') this.modelPj = { ...this.modelPj, nome: valor };
     else this.modelPf = { ...this.modelPf, nome: valor };
@@ -1163,18 +1294,21 @@ export class PessoaDetailComponent implements OnInit {
     }
     if (this.tipo === 'PJ') this.modelPj = { ...this.modelPj, cpfcnpj: valor };
     else this.modelPf = { ...this.modelPf, cpfcnpj: valor };
+    this.ajustarTipoOcupacaoParaPessoaJuridica();
   }
 
   aoBlurDocumentoDadosGerais(valor: string): void {
     if (!this.modoNovo) return;
     if (this.usaDocumentoUnificado) this.aoDocumentoUnificado(valor);
     else this.aoDocumento(valor);
+    this.sincronizarTipoOcupacaoComDocumento();
   }
 
   aoMudarDocumentoUnificado(valor: string): void {
     if (!this.modoNovo || !this.usaDocumentoUnificado) return;
     const raw = normalizarDocumento(valor);
     this.sincronizarTipoPorDocumento(raw, false);
+    this.ajustarTipoOcupacaoParaPessoaJuridica();
   }
 
   aoDocumentoUnificado(valor: string): void {
@@ -1187,7 +1321,7 @@ export class PessoaDetailComponent implements OnInit {
     if (!inferido) return;
     const tamanho = inferido === 'PJ' ? 14 : 11;
     if (raw.length !== tamanho) {
-      if (raw.length > 0 && this.pessoaExistente) this.limparPessoaCarregada(raw);
+      if (this.pessoaExistente) this.limparPessoaCarregada(raw);
       return;
     }
     const valido = inferido === 'PJ' ? validarCnpj(raw) : validarCpf(raw);
@@ -1202,12 +1336,16 @@ export class PessoaDetailComponent implements OnInit {
     const inferido = inferirTipoPessoaPorDocumento(raw);
     if (!inferido) return;
     if (!this.aceitaAmbosTipos && inferido === 'PJ') {
-      if (avisarPjBloqueado) {
-        this.toast.showError('Este contexto aceita somente pessoa física (CPF).');
+      if (ehContextoOcupante(this.contexto.id) && this.tipoOcupacao === PapelVinculoCodigo.dependenteUnidade) {
+        this.ajustarTipoOcupacaoParaPessoaJuridica();
+      } else {
+        if (avisarPjBloqueado) {
+          this.toast.showError('Este contexto aceita somente pessoa física (CPF).');
+        }
+        this.tipo = 'PF';
+        if (raw) this.modelPf = { ...this.modelPf, cpfcnpj: raw.replace(/\D/g, '').slice(0, 11) };
+        return;
       }
-      this.tipo = 'PF';
-      if (raw) this.modelPf = { ...this.modelPf, cpfcnpj: raw.replace(/\D/g, '').slice(0, 11) };
-      return;
     }
     if (this.tipo !== inferido) {
       if (inferido === 'PJ') {
@@ -1225,10 +1363,12 @@ export class PessoaDetailComponent implements OnInit {
       this.ultimoDocumentoBuscado = '';
       this.ultimoCnpjConsultadoExterno = '';
       this.limparProfissionalCarregado();
+      this.ajustarTipoOcupacaoParaPessoaJuridica();
     } else if (inferido === 'PF') {
       this.modelPf = { ...this.modelPf, cpfcnpj: raw };
     } else {
       this.modelPj = { ...this.modelPj, cpfcnpj: raw };
+      this.ajustarTipoOcupacaoParaPessoaJuridica();
     }
   }
 
@@ -1287,11 +1427,14 @@ export class PessoaDetailComponent implements OnInit {
   }
 
   private consultarCnpjExterno(doc: string): void {
-    const cnpj = somenteDigitos(doc);
-    if (cnpj.length !== 14) {
-      this.limparPessoaCarregada(doc);
+    const normalizado = normalizarDocumento(doc);
+    if (normalizado.length !== 14 || !/^\d{14}$/.test(normalizado)) {
+      // Consulta BrasilAPI/CNPJá só para CNPJ numérico; alfanumérico segue cadastro manual.
+      this.pessoaExistente = false;
+      this.idPessoa = 0;
       return;
     }
+    const cnpj = normalizado;
     if (cnpj === this.ultimoCnpjConsultadoExterno) return;
     this.ultimoCnpjConsultadoExterno = cnpj;
     this.consultandoCnpj = true;
@@ -1363,17 +1506,52 @@ export class PessoaDetailComponent implements OnInit {
     this.enderecoSugestaoCnpj = null;
     this.ultimoCnpjConsultadoExterno = '';
     this.limparProfissionalCarregado();
-    if (this.tipo === 'PJ') this.modelPj = { cpfcnpj: doc };
-    else this.modelPf = { cpfcnpj: doc };
+    if (this.tipo === 'PJ') {
+      this.modelPj = { cpfcnpj: doc };
+    } else {
+      this.modelPf = {
+        cpfcnpj: doc,
+        nome: undefined,
+        dataNascimento: undefined,
+        email: undefined,
+        telefone: undefined,
+      };
+    }
   }
 
   private limparProfissionalCarregado(): void {
     this.dadosProfissionais = {};
     this.historicoColaborador = [];
+    this.ctpsArquivos = [];
+    this.ctpsPendentes = [];
     this.possuiArquivoCtps = false;
   }
 
+  private carregarOpcoesPessoasCombobox(): void {
+    this.consulta.listar(1, 500).subscribe({
+      next: r => {
+        const itens = (r.items ?? []).filter(x => x.idPessoa != null);
+        const rotulo = (x: { idPessoa: number; cpfcnpj?: string; nome?: string }) => ({
+          value: x.idPessoa,
+          label: rotuloPessoaCombobox(x.cpfcnpj, x.nome, x.idPessoa),
+        });
+        this.fkResponsavel = itens.filter(x => x.tipo === 'PF').map(rotulo);
+        if (this.contexto.escopoPapel === 'pessoa') {
+          this.pessoasRelacionadasOpcoes = itens
+            .filter(x => !this.idPessoa || x.idPessoa !== this.idPessoa)
+            .map(rotulo);
+        }
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.fkResponsavel = [];
+        this.pessoasRelacionadasOpcoes = [];
+      },
+    });
+  }
+
   private carregar(): void {
+    if (this.somentePessoaFisica) this.tipo = 'PF';
     this.loading = true;
     this.formError = '';
     const onOk = () => {
@@ -1418,8 +1596,16 @@ export class PessoaDetailComponent implements OnInit {
   }
 
   salvar(f: NgForm): void {
+    if (this.bloquearPorEnderecoObrigatorioAusente()) return;
     if (this.bloquearPorEnderecoNaoIncluido()) return;
-    if (this.modoNovo || (this.contexto.id !== 'pessoas' && this.aba === 'vinculoContexto')) {
+    if (this.aba === 'enderecos' && !this.modoNovo && this.contexto.id === 'pessoas') {
+      this.salvarSomenteSincronizacaoEnderecos();
+      return;
+    }
+    if (
+      this.modoNovo
+      || (this.contexto.id !== 'pessoas' && (this.aba === 'vinculoContexto' || this.aba === 'dadosProfissionais' || this.aba === 'enderecos'))
+    ) {
       this.gravarContexto(f);
       return;
     }
@@ -1468,8 +1654,74 @@ export class PessoaDetailComponent implements OnInit {
     return true;
   }
 
+  private bloquearPorEnderecoObrigatorioAusente(): boolean {
+    if (!this.exigeEnderecoMinimoUm() || !this.exibeAba('enderecos') || !this.podeEditarEndereco) {
+      return false;
+    }
+    if (this.possuiEnderecoSuficiente()) return false;
+    this.formError = MSG_ENDERECO_OBRIGATORIO;
+    this.toast.showError(MSG_ENDERECO_OBRIGATORIO);
+    this.aba = 'enderecos';
+    this.painelEnderecos?.marcarErroEnderecoObrigatorioAusente();
+    return true;
+  }
+
+  private obterPlanoEnderecos(): PlanoSincronizacaoEnderecos {
+    if (this.enderecosEmModoPendente && this.painelEnderecos) {
+      return this.painelEnderecos.planoSincronizacaoEnderecos();
+    }
+    return { remover: [], atualizar: [], incluir: [...this.enderecosPendentes] };
+  }
+
+  private contarAlteracoesEndereco(plano: PlanoSincronizacaoEnderecos): number {
+    return plano.remover.length + plano.atualizar.length + plano.incluir.length;
+  }
+
+  private salvarSomenteSincronizacaoEnderecos(): void {
+    if (!this.podeEditarEndereco || this.idPessoa <= 0) return;
+    const plano = this.obterPlanoEnderecos();
+    this.saving = true;
+    this.formError = '';
+    this.aplicarPlanoEnderecos(this.idPessoa, plano).subscribe({
+      next: () => {
+        this.saving = false;
+        this.painelEnderecos?.aposGravacaoSincronizada();
+        const qtd = this.contarAlteracoesEndereco(plano);
+        this.toast.showSuccess(
+          qtd ? `Endereços sincronizados (${qtd} alteração(ões)).` : 'Nenhuma alteração de endereço para salvar.'
+        );
+      },
+      error: e => {
+        this.formError = this.extrairErro(e);
+        this.toast.showError(this.formError);
+        this.saving = false;
+      },
+    });
+  }
+
+  private aplicarPlanoEnderecos(idPessoa: number, plano: PlanoSincronizacaoEnderecos): Observable<void> {
+    const passos: Observable<unknown>[] = [
+      ...plano.remover.map(id => this.enderecoSvc.remover(idPessoa, id)),
+      ...plano.atualizar.map(p =>
+        this.enderecoSvc.atualizar(idPessoa, p.idEndereco!, p)),
+      ...plano.incluir.map(p => this.enderecoSvc.gravar(idPessoa, p)),
+    ];
+    if (!passos.length) return of(void 0);
+    return from(passos).pipe(concatMap(obs => obs), last(), map(() => void 0));
+  }
+
   private gravarContexto(f: NgForm): void {
     if (!this.podeGravarContexto) return;
+    if (this.bloquearPorEnderecoObrigatorioAusente()) return;
+    if (this.bloquearPorEnderecoNaoIncluido()) return;
+    if (this.somentePessoaFisica) {
+      const doc = normalizarDocumento(this.modelPf.cpfcnpj ?? this.modelPj.cpfcnpj ?? '');
+      if (this.tipo === 'PJ' || inferirTipoPessoaPorDocumento(doc) === 'PJ') {
+        this.formError = 'Este contexto aceita somente pessoa física (CPF).';
+        this.toast.showError(this.formError);
+        return;
+      }
+    }
     if (!f.valid) {
       this.formError = 'Preencha os campos obrigatórios.';
       this.toast.showError(this.formError);
@@ -1498,6 +1750,7 @@ export class PessoaDetailComponent implements OnInit {
       ctps: this.dadosProfissionais.ctps,
       idFuncaoColaborador: this.dadosProfissionais.idFuncaoColaborador,
       ctpsArquivoBase64: this.dadosProfissionais.ctpsArquivoBase64,
+      ctpsContentType: this.ctpsPendentes[0]?.contentType ?? undefined,
       ...(ehContextoColaborador(this.contexto.id)
         ? {
             tipoColaborador: this.tipoColaborador,
@@ -1520,28 +1773,27 @@ export class PessoaDetailComponent implements OnInit {
     const req = this.modoNovo
       ? this.contextoApi.incluir(body)
       : this.contextoApi.alterar(this.idPessoa, body);
-    const pendentesEndereco = [...this.enderecosPendentes];
+    const planoEnderecos = this.obterPlanoEnderecos();
     req.pipe(
-      concatMap(r => {
-        if (!pendentesEndereco.length) return of(r);
-        return from(pendentesEndereco).pipe(
-          concatMap(p => this.enderecoSvc.gravar(r.idPessoa, p)),
-          last(),
-          map(() => r)
-        );
-      })
+      concatMap(r => this.aplicarPlanoEnderecos(r.idPessoa, planoEnderecos).pipe(map(() => r)))
     ).subscribe({
       next: r => {
         this.saving = false;
         this.idPessoa = r.idPessoa;
         this.enderecosPendentes = [];
+        this.painelEnderecos?.aposGravacaoSincronizada();
         this.finalizarFotoAposGravacao();
-        const qtdEnd = pendentesEndereco.length;
-        const msg = qtdEnd
-          ? `Cadastro salvo com ${qtdEnd} endereço(s).`
+        const alteracoesEnd = this.contarAlteracoesEndereco(planoEnderecos);
+        const msg = alteracoesEnd
+          ? `Cadastro salvo e endereços sincronizados (${alteracoesEnd} alteração(ões)).`
           : 'Cadastro salvo com sucesso.';
         this.toast.showSuccess(msg);
-        void this.router.navigate([this.contexto.routeLista, r.idPessoa], { queryParams: { tipo: r.tipo === 'PJ' ? 'PJ' : 'PF' } });
+        this.enviarCtpsPendentesRestantes(r.idPessoa).subscribe({
+          next: () => {
+            this.ctpsPendentes = [];
+            void this.router.navigate([this.contexto.routeLista, r.idPessoa], { queryParams: { tipo: r.tipo === 'PJ' ? 'PJ' : 'PF' } });
+          },
+        });
       },
       error: e => {
         this.formError = this.extrairErro(e);
@@ -1549,6 +1801,29 @@ export class PessoaDetailComponent implements OnInit {
         this.saving = false;
       }
     });
+  }
+
+  private enviarCtpsPendentesRestantes(idPessoa: number): Observable<void> {
+    const extras = this.ctpsPendentes.slice(1);
+    if (!extras.length || idPessoa <= 0) return of(void 0);
+    return from(extras).pipe(
+      concatMap(p =>
+        this.contextoApi.incluirCtpsArquivo(idPessoa, this.contexto.id, this.ctpsPendenteParaArquivo(p)).pipe(map(() => void 0))),
+      last(),
+      map(() => void 0),
+      catchError(() => {
+        this.toast.showWarning('Alguns anexos da CTPS não foram enviados. Anexe novamente na edição.');
+        return of(void 0);
+      }),
+    );
+  }
+
+  private ctpsPendenteParaArquivo(p: CtpsArquivoPendente): File {
+    const bin = atob(p.base64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const tipo = p.contentType || 'application/octet-stream';
+    return new File([bytes], p.nomeArquivo, { type: tipo });
   }
 
   private carregarColaborador(): void {
@@ -1567,6 +1842,18 @@ export class PessoaDetailComponent implements OnInit {
           this.tipoColaborador = 2;
         }
       }
+    });
+    this.carregarCtpsArquivos();
+  }
+
+  private carregarCtpsArquivos(): void {
+    if (!this.idPessoa) return;
+    this.contextoApi.listarCtpsArquivos(this.idPessoa, this.contexto.id).subscribe({
+      next: lista => {
+        this.ctpsArquivos = lista ?? [];
+        this.possuiArquivoCtps = this.ctpsArquivos.length > 0;
+      },
+      error: () => { this.ctpsArquivos = []; },
     });
   }
 

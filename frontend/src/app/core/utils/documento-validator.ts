@@ -1,4 +1,4 @@
-/** Validação alinhada a DocumentoValidator.cs (RN-Gerais 14/15). */
+/** Validação alinhada a DocumentoValidator.cs (RN-Gerais 14/15; IN RFB 2.229/2024 — DV alfanumérico via ASCII − 48). */
 export function validarCpf(cpf: string): boolean {
   const d = (cpf || '').replace(/\D/g, '');
   if (d.length !== 11 || /^(\d)\1+$/.test(d)) return false;
@@ -30,9 +30,9 @@ export function validarCnpjNumerico(cnpj: string): boolean {
   return d.endsWith(`${d1}${d2}`);
 }
 
+/** Valor para módulo 11 (letras e dígitos): código ASCII − 48 (manual DV CNPJ, RFB). */
 function valorCnpjAlfa(c: string): number {
-  const u = c.toUpperCase();
-  return u >= '0' && u <= '9' ? u.charCodeAt(0) - 48 : u.charCodeAt(0) - 55;
+  return c.toUpperCase().charCodeAt(0) - 48;
 }
 
 export function validarCnpjAlfanumerico(cnpj: string): boolean {

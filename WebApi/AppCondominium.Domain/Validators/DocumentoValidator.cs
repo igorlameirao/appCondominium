@@ -80,7 +80,8 @@ public static class DocumentoValidator
         return ValidarCnpjAlfanumerico(raw);
     }
 
-    private static int Valor(char c) => char.IsDigit(c) ? c - '0' : c - 'A' + 10;
+    /// <summary>ASCII − 48 (IN RFB 2.229/2024; manual DV CNPJ alfanumérico).</summary>
+    private static int Valor(char c) => char.ToUpperInvariant(c) - '0';
 
     public static string? NormalizarCpfCnpj(string? documento)
     {

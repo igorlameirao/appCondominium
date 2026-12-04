@@ -2,7 +2,15 @@ import { PapelVinculoCodigo } from './pessoa-contexto-codigos';
 
 export type TipoPessoaContexto = 'PF' | 'PF_OU_PJ' | 'ANY';
 export type EscopoPapelContexto = 'unidade' | 'condominio' | 'pessoa' | 'qualquer';
-export type AbaPessoa = 'dados' | 'foto' | 'contatos' | 'enderecos' | 'vinculoContexto' | 'vinculos' | 'autorizacoes';
+export type AbaPessoa =
+  | 'dados'
+  | 'foto'
+  | 'contatos'
+  | 'enderecos'
+  | 'vinculoContexto'
+  | 'dadosProfissionais'
+  | 'vinculos'
+  | 'autorizacoes';
 export type TipoDadoVinculo = 'colaborador' | 'fornecedor';
 
 export interface CamposObrigatoriosContexto {
@@ -39,17 +47,20 @@ const vinculoPessoa = ['codigoPapelVinculo', 'idPessoaRelacionada', 'dataInicio'
 const pessoaPf = ['cpfcnpj', 'nome', 'dataNascimento'];
 const pessoaPjOuPf = ['cpfcnpj', 'nome'];
 const colaboradorObrigatorio = ['dataAdmissao', 'ctps', 'idFuncaoColaborador'];
+/** Pelo menos um endereço na lista (ou já gravado) antes de salvar o cadastro. */
+export const ENDERECO_MINIMO_UM = 'minimo1';
 
 function campos(
   pessoaNova: string[],
   vinculo: string[],
-  colaborador: string[] = []
+  colaborador: string[] = [],
+  endereco: string[] = []
 ): CamposObrigatoriosContexto {
   return {
     pessoaNova,
     pessoaExistente: [],
     vinculoContexto: { vinculo, colaborador, fornecedor: [] },
-    endereco: [],
+    endereco,
   };
 }
 
@@ -87,7 +98,7 @@ export const PESSOA_CONTEXTOS: PessoaContextoConfig[] = [
     codigosPapel: [PapelVinculoCodigo.prestadorUnidade],
     abasDetalhe: ['dados', 'foto', 'contatos', 'vinculoContexto', 'enderecos'],
     vinculoContexto: { tiposDado: [] },
-    camposObrigatorios: campos(pessoaPf, vinculoUnidade),
+    camposObrigatorios: campos(pessoaPf, vinculoUnidade, [], [ENDERECO_MINIMO_UM]),
     inclusao: { codigoPapelPadrao: PapelVinculoCodigo.prestadorUnidade, documento: 'cpf' },
   }),
   ctx({
@@ -156,7 +167,7 @@ export const PESSOA_CONTEXTOS: PessoaContextoConfig[] = [
     codigosPapel: [PapelVinculoCodigo.prestadorCondominio],
     abasDetalhe: ['dados', 'foto', 'contatos', 'vinculoContexto', 'enderecos'],
     vinculoContexto: { tiposDado: [] },
-    camposObrigatorios: campos(pessoaPf, vinculoCondominio),
+    camposObrigatorios: campos(pessoaPf, vinculoCondominio, [], [ENDERECO_MINIMO_UM]),
     inclusao: { codigoPapelPadrao: PapelVinculoCodigo.prestadorCondominio, documento: 'cpf' },
   }),
   ctx({
@@ -207,7 +218,7 @@ export const PESSOA_CONTEXTOS: PessoaContextoConfig[] = [
     tipoPessoa: 'PF',
     escopoPapel: 'condominio',
     codigosPapel: [PapelVinculoCodigo.funcionario, PapelVinculoCodigo.terceirizado],
-    abasDetalhe: ['dados', 'foto', 'contatos', 'vinculoContexto', 'enderecos'],
+    abasDetalhe: ['dados', 'foto', 'contatos', 'vinculoContexto', 'dadosProfissionais', 'enderecos'],
     vinculoContexto: { tiposDado: ['colaborador'] },
     camposObrigatorios: campos(pessoaPf, vinculoCondominio, colaboradorObrigatorio),
     inclusao: { codigoPapelPadrao: PapelVinculoCodigo.funcionario, documento: 'cpf', tipoColaborador: 1 },

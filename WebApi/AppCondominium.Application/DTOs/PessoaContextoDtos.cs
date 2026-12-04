@@ -60,3 +60,10 @@ public class ColaboradorConsultaDto
     public ColaboradorItemDto? Ativo { get; set; }
     public List<ColaboradorItemDto> Historico { get; set; } = [];
 }
+
+public class ColaboradorCtpsArquivoDto
+{
+    public string Id { get; set; } = "";
+    public string NomeArquivo { get; set; } = "";
+    public string? ContentType { get; set; }
+}

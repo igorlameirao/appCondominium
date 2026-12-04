@@ -34,4 +34,16 @@ public static class StorageMedia
             return "image/webp";
         return "application/octet-stream";
     }
+
+    public static string? DetectContentTypeFromKey(string key)
+    {
+        var ext = Path.GetExtension(key).TrimStart('.').ToLowerInvariant();
+        return ext switch
+        {
+            "jpg" or "jpeg" => "image/jpeg",
+            "png" => "image/png",
+            "pdf" => "application/pdf",
+            _ => null
+        };
+    }
 }

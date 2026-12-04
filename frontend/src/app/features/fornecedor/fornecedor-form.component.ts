@@ -60,7 +60,7 @@ import { PessoaEnderecosPanelComponent } from '../pessoas/pessoa-enderecos-panel
               <button type="button" class="btn-filtrar btn-busca-doc" *ngIf="!isEdit" (click)="buscarDocumento()">Buscar</button>
             </div>
             <div class="form-group fg-col-8">
-              <label>Nome / Razão social *</label>
+              <label>{{ rotuloNome }} *</label>
               <input type="text" [(ngModel)]="model.nome" name="nome" required maxlength="255" [readonly]="reutilizandoPessoa && !isEdit" />
             </div>
             <div class="form-group fg-col-4">
@@ -169,6 +169,12 @@ export class FornecedorFormComponent implements OnInit {
   }
 
   get ehPj(): boolean { return (this.model.cpfcnpj ?? '').replace(/\D/g, '').length === 14; }
+
+  get rotuloNome(): string {
+    if (this.ehPj) return 'Razão social';
+    if (this.ehPf) return 'Nome';
+    return 'Nome / Razão social';
+  }
 
   ngOnInit(): void {
     this.pfService.getPaged(1, 200).subscribe(r => {

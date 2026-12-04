@@ -167,13 +167,7 @@ namespace DocumentoValidators
                 && buffer[13] == (char)(dv2 + '0');
         }
 
-        private static int Valor(char c)
-        {
-            if (char.IsDigit(c))
-                return c - '0';
-
-            return c - 'A' + 10;
-        }
+        private static int Valor(char c) => char.ToUpperInvariant(c) - '0';
 
         #endregion
     }
