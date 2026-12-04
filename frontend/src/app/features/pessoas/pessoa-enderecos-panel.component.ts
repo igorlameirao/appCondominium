@@ -23,10 +23,17 @@ import { mascaraCep } from '../../core/utils/documento-validator';
 
 export type PessoaEnderecoPendente = PessoaEnderecoUpsert & { localId: number };
 
+export interface PlanoSincronizacaoEnderecos {
+  remover: number[];
+  atualizar: PessoaEnderecoUpsert[];
+  incluir: PessoaEnderecoUpsert[];
+}
+
 const MSG_PRINCIPAL_DUPLICADO =
   'Já existe um endereço principal. Altere o tipo do endereço atual antes de definir outro como principal.';
 
 export const MSG_ENDERECO_NAO_INCLUIDO = 'O endereço digitado não foi incluído na lista.';
+export const MSG_ENDERECO_OBRIGATORIO = 'Informe pelo menos um endereço.';
 
 @Component({
   selector: 'app-pessoa-enderecos-panel',
@@ -90,6 +97,7 @@ export const MSG_ENDERECO_NAO_INCLUIDO = 'O endereço digitado não foi incluíd
         Endereços adicionados
         <span class="pessoa-enderecos-lista__contador" aria-label="Quantidade de endereços">({{ linhas.length }})</span>
       </h3>
+      <p class="field-error" *ngIf="listaObrigatoriaErro" role="alert">{{ listaObrigatoriaErro }}</p>
       <p class="pessoa-enderecos-lista__vazio" *ngIf="!linhas.length && !loading">Nenhum endereço adicionado.</p>
       <ul class="pessoa-enderecos-cards" *ngIf="linhas.length" role="list">
         <li
@@ -148,7 +156,10 @@ export class PessoaEnderecosPanelComponent implements OnChanges {
   form: PessoaEnderecoUpsert = this.formVazio();
   formError = '';
   erroTipo = '';
+  listaObrigatoriaErro = '';
   private nextLocalId = 1;
+  private idsEnderecoRemovidos: number[] = [];
+  private snapshotInicial = new Map<number, PessoaEnderecoUpsert>();
   private ultimaSugestaoAplicada: PessoaEnderecoUpsert | null = null;
   readonly msgPrincipalDuplicado = MSG_PRINCIPAL_DUPLICADO;
 
@@ -174,15 +185,14 @@ export class PessoaEnderecosPanelComponent implements OnChanges {
   }
 
   get rotuloConfirmar(): string {
-    if (this.editandoChave) return 'Salvar alterações';
-    if (this.modoPendente && !this.idPessoa) return 'Adicionar à lista';
+    if (this.editandoChave) return 'Salvar alterações na lista';
     return 'Adicionar à lista';
   }
 
   get linhas(): PessoaEnderecoItem[] {
-    if (this.modoPendente && !this.idPessoa) {
+    if (this.modoPendente) {
       return this.pendentes.map(p => ({
-        idPessoa: 0,
+        idPessoa: this.idPessoa ?? 0,
         idEndereco: p.localId,
         numeroEndereco: p.numeroEndereco,
         complementoEndereco: p.complementoEndereco,
@@ -196,8 +206,11 @@ export class PessoaEnderecosPanelComponent implements OnChanges {
   }
 
   ngOnChanges(ch: SimpleChanges): void {
-    if (ch['idPessoa'] && this.idPessoa && !this.modoPendente) this.recarregar();
-    if (!this.idPessoa && !this.modoPendente) this.enderecos = [];
+    if (ch['idPessoa'] || ch['modoPendente']) {
+      if (this.modoPendente && this.idPessoa) this.carregarParaModoPendente();
+      else if (this.idPessoa && !this.modoPendente) this.recarregar();
+      else if (!this.idPessoa && !this.modoPendente) this.enderecos = [];
+    }
     if (ch['pendentesIniciais'] && this.modoPendente && !this.idPessoa) {
       this.sincronizarPendentesIniciais();
     }
@@ -211,6 +224,48 @@ export class PessoaEnderecosPanelComponent implements OnChanges {
         this.ultimaSugestaoAplicada = null;
       }
     }
+  }
+
+  quantidadeEnderecosIncluidos(): number {
+    return this.linhas.length;
+  }
+
+  planoSincronizacaoEnderecos(): PlanoSincronizacaoEnderecos {
+    if (!this.modoPendente) {
+      return { remover: [], atualizar: [], incluir: [] };
+    }
+    const incluir: PessoaEnderecoUpsert[] = [];
+    const atualizar: PessoaEnderecoUpsert[] = [];
+    for (const p of this.pendentes) {
+      const { localId: _localId, ...upsert } = p;
+      if (!p.idEndereco) {
+        incluir.push(upsert);
+        continue;
+      }
+      const base = this.snapshotInicial.get(p.idEndereco);
+      if (base && !this.mesmoEnderecoPendente(upsert, base)) {
+        atualizar.push({ ...upsert, idEndereco: p.idEndereco });
+      }
+    }
+    return {
+      remover: [...this.idsEnderecoRemovidos],
+      atualizar,
+      incluir,
+    };
+  }
+
+  aposGravacaoSincronizada(): void {
+    if (!this.modoPendente || !this.idPessoa) return;
+    this.carregarParaModoPendente();
+  }
+
+  marcarErroEnderecoObrigatorioAusente(): void {
+    this.listaObrigatoriaErro = MSG_ENDERECO_OBRIGATORIO;
+    this.focarFormulario();
+  }
+
+  private limparErroListaObrigatoria(): void {
+    if (this.listaObrigatoriaErro) this.listaObrigatoriaErro = '';
   }
 
   temEnderecoDigitadoNaoIncluido(): boolean {
@@ -330,12 +385,58 @@ export class PessoaEnderecosPanelComponent implements OnChanges {
   }
 
   recarregar(): void {
-    if (!this.idPessoa) return;
+    if (!this.idPessoa || this.modoPendente) return;
     this.loading = true;
     this.enderecoSvc.listar(this.idPessoa).subscribe({
-      next: lista => { this.enderecos = lista ?? []; this.loading = false; },
+      next: lista => {
+        this.enderecos = lista ?? [];
+        this.loading = false;
+        if (this.enderecos.length) this.limparErroListaObrigatoria();
+      },
       error: () => { this.enderecos = []; this.loading = false; }
     });
+  }
+
+  private carregarParaModoPendente(): void {
+    if (!this.idPessoa) return;
+    this.loading = true;
+    this.cancelarEdicao();
+    this.enderecoSvc.listar(this.idPessoa).subscribe({
+      next: lista => {
+        this.idsEnderecoRemovidos = [];
+        const itens = lista ?? [];
+        this.pendentes = itens.map((e, idx) => ({
+          localId: idx + 1,
+          idEndereco: e.idEndereco,
+          cep: e.cep ?? '',
+          logradouro: e.logradouro ?? '',
+          idBairro: e.idBairro,
+          numeroEndereco: e.numeroEndereco,
+          complementoEndereco: e.complementoEndereco,
+          tipoEndereco: e.tipoEndereco,
+        }));
+        this.nextLocalId = this.pendentes.length + 1;
+        this.capturarSnapshotInicial();
+        this.emitirPendentes();
+        this.loading = false;
+        if (this.pendentes.length) this.limparErroListaObrigatoria();
+      },
+      error: () => {
+        this.pendentes = [];
+        this.snapshotInicial.clear();
+        this.emitirPendentes();
+        this.loading = false;
+      },
+    });
+  }
+
+  private capturarSnapshotInicial(): void {
+    this.snapshotInicial.clear();
+    for (const p of this.pendentes) {
+      if (p.idEndereco == null) continue;
+      const { localId: _localId, idEndereco: _id, ...upsert } = p;
+      this.snapshotInicial.set(p.idEndereco, { ...upsert });
+    }
   }
 
   limparFormulario(): void {
@@ -362,11 +463,11 @@ export class PessoaEnderecosPanelComponent implements OnChanges {
 
   iniciarEdicao(e: PessoaEnderecoItem): void {
     if (!this.podeEditar) return;
-    if (this.modoPendente && !this.idPessoa) {
+    if (this.modoPendente) {
       const p = this.pendentes.find(x => x.localId === e.idEndereco);
       if (!p) return;
       this.editandoLocalId = p.localId;
-      this.editandoId = null;
+      this.editandoId = p.idEndereco ?? null;
       this.form = { ...p };
     } else {
       this.editandoId = e.idEndereco;
@@ -421,7 +522,7 @@ export class PessoaEnderecosPanelComponent implements OnChanges {
       this.erroTipo = MSG_PRINCIPAL_DUPLICADO;
       return;
     }
-    if (this.modoPendente && !this.idPessoa) {
+    if (this.modoPendente) {
       this.salvarPendente();
       return;
     }
@@ -436,6 +537,7 @@ export class PessoaEnderecosPanelComponent implements OnChanges {
         }
       : { ...this.form };
     const done = () => {
+      this.limparErroListaObrigatoria();
       this.toast.showSuccess(this.editandoId ? 'Endereço atualizado.' : 'Endereço gravado.');
       this.cancelarEdicao();
       this.recarregar();
@@ -456,22 +558,36 @@ export class PessoaEnderecosPanelComponent implements OnChanges {
   }
 
   private salvarPendente(): void {
+    const anterior = this.editandoLocalId != null
+      ? this.pendentes.find(p => p.localId === this.editandoLocalId)
+      : undefined;
     const { localId: _drop, ...upsert } = this.form as PessoaEnderecoPendente;
     if (this.editandoLocalId != null) {
       const idx = this.pendentes.findIndex(p => p.localId === this.editandoLocalId);
-      if (idx >= 0) this.pendentes[idx] = { ...upsert, localId: this.editandoLocalId };
+      if (idx >= 0) {
+        this.pendentes[idx] = {
+          ...upsert,
+          localId: this.editandoLocalId,
+          idEndereco: anterior?.idEndereco ?? upsert.idEndereco,
+        };
+      }
     } else {
       this.pendentes.push({ ...upsert, localId: this.nextLocalId++ });
     }
     this.emitirPendentes();
+    this.limparErroListaObrigatoria();
     this.descartarSugestaoAplicada();
     this.cancelarEdicao();
   }
 
   remover(e: PessoaEnderecoItem): void {
-    if (this.modoPendente && !this.idPessoa) {
+    if (this.modoPendente) {
       if (!confirm('Remover este endereço da lista?')) return;
       if (this.editandoLocalId === e.idEndereco) this.cancelarEdicao();
+      const removido = this.pendentes.find(p => p.localId === e.idEndereco);
+      if (removido?.idEndereco != null) {
+        this.idsEnderecoRemovidos.push(removido.idEndereco);
+      }
       this.pendentes = this.pendentes.filter(p => p.localId !== e.idEndereco);
       this.emitirPendentes();
       return;

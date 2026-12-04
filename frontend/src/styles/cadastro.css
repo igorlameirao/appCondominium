@@ -1395,6 +1395,143 @@ app-endereco-widget .form-group input:not([required]):not([disabled]):not([type=
   margin-top: 0.35rem;
 }
 
+/* Aba Dados profissionais (colaboradores). */
+.cad-wrapper .form-grid.pessoa-colaborador-dados {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 16px 20px;
+  align-items: start;
+  margin-bottom: 0.5rem;
+}
+
+.cad-wrapper .pessoa-colaborador-dados__admissao,
+.cad-wrapper .pessoa-colaborador-dados__desligamento {
+  min-width: 0;
+  max-width: 9.5rem;
+}
+
+.cad-wrapper .pessoa-colaborador-dados__admissao {
+  grid-column: 1;
+}
+
+.cad-wrapper .pessoa-colaborador-dados__desligamento {
+  grid-column: 2;
+}
+
+.cad-wrapper .pessoa-colaborador-dados__funcao {
+  grid-column: 3 / -1;
+  min-width: 0;
+}
+
+.cad-wrapper .pessoa-colaborador-dados__ctps {
+  grid-column: 1 / span 2;
+  max-width: 14rem;
+}
+
+.cad-wrapper .pessoa-colaborador-dados__arquivo {
+  grid-column: 3 / -1;
+  min-width: 0;
+}
+
+.cad-wrapper .pessoa-colaborador-dados__upload {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.cad-wrapper .pessoa-colaborador-dados__arquivo-hint {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--color-text-muted, #64748b);
+}
+
+.cad-wrapper .pessoa-colaborador-dados__arquivo-nome {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--color-text, #0f172a);
+}
+
+.cad-wrapper .pessoa-colaborador-docs {
+  margin: 0.85rem 0 1rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid var(--cad-borda, #e2e8f0);
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.cad-wrapper .pessoa-colaborador-docs__titulo {
+  margin: 0 0 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-text, #0f172a);
+}
+
+.cad-wrapper .pessoa-colaborador-docs__lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cad-wrapper .pessoa-colaborador-docs__item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+}
+
+.cad-wrapper .pessoa-colaborador-docs__nome {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+}
+
+.cad-wrapper .pessoa-colaborador-docs__badge {
+  font-size: 0.6875rem;
+  color: #64748b;
+  white-space: nowrap;
+}
+
+.cad-wrapper .pessoa-colaborador-historico {
+  margin-top: 1.25rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--cad-borda, #e2e8f0);
+}
+
+.cad-wrapper .cad-secao--compacta {
+  margin-bottom: 0.65rem;
+}
+
+.cad-wrapper .cad-secao__titulo--menor {
+  font-size: 1rem;
+}
+
+@media (max-width: 720px) {
+  .cad-wrapper .form-grid.pessoa-colaborador-dados {
+    grid-template-columns: 1fr;
+  }
+
+  .cad-wrapper .pessoa-colaborador-dados__admissao,
+  .cad-wrapper .pessoa-colaborador-dados__desligamento,
+  .cad-wrapper .pessoa-colaborador-dados__funcao,
+  .cad-wrapper .pessoa-colaborador-dados__ctps,
+  .cad-wrapper .pessoa-colaborador-dados__arquivo {
+    grid-column: 1;
+    max-width: none;
+  }
+}
+
 .cad-wrapper .pessoa-vinculo-ctx {
   display: flex;
   flex-direction: column;

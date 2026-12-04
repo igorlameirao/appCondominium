@@ -61,6 +61,59 @@ public class PessoaContextoController : ControllerBase
         return Ok(await _colaborador.ConsultarAsync(idPessoa, ct));
     }
 
+    [HttpGet("{idPessoa:uint}/colaborador/ctps-arquivos")]
+    public async Task<IActionResult> ListarCtpsArquivos(uint idPessoa, [FromQuery] string? contexto, CancellationToken ct)
+    {
+        if (!await Pode(contexto, "Visualizar", ct)) return Forbid();
+        if (!await EhPessoaFisicaAsync(idPessoa, ct)) return NotFound();
+        try
+        {
+            return Ok(await _colaborador.ListarArquivosCtpsAsync(idPessoa, ct));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+
+    [HttpPost("{idPessoa:uint}/colaborador/ctps-arquivos")]
+    [RequestSizeLimit(StorageMedia.DocumentoMaxBytes + 1024)]
+    public async Task<IActionResult> IncluirCtpsArquivo(
+        uint idPessoa, [FromQuery] string? contexto, IFormFile? arquivo, CancellationToken ct)
+    {
+        if (!await Pode(contexto, "Alterar", ct)) return Forbid();
+        if (!await EhPessoaFisicaAsync(idPessoa, ct)) return NotFound();
+        if (arquivo is null || arquivo.Length == 0)
+            return BadRequest("Selecione um arquivo.");
+        try
+        {
+            await using var stream = arquivo.OpenReadStream();
+            var id = await _colaborador.IncluirArquivoCtpsAsync(idPessoa, stream, arquivo.FileName, arquivo.ContentType, ct);
+            return Ok(new { id });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+
+    [HttpDelete("{idPessoa:uint}/colaborador/ctps-arquivos/{docId}")]
+    public async Task<IActionResult> ExcluirCtpsArquivo(
+        uint idPessoa, string docId, [FromQuery] string? contexto, CancellationToken ct)
+    {
+        if (!await Pode(contexto, "Alterar", ct)) return Forbid();
+        if (!await EhPessoaFisicaAsync(idPessoa, ct)) return NotFound();
+        try
+        {
+            await _colaborador.ExcluirArquivoCtpsAsync(idPessoa, docId, ct);
+            return NoContent();
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(ex.Message);
+        }
+    }
+
     public record FotoPerfilStatusDto(bool TemFoto, bool TemEmbedding);
 
     [HttpGet("{idPessoa:uint}/foto/status")]

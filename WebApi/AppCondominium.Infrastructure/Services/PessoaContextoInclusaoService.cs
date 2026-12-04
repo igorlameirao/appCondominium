@@ -56,10 +56,14 @@ public class PessoaContextoInclusaoService : IPessoaContextoInclusaoService
         if (!_db.Database.IsRelational())
             return await GravarNucleoAsync(def, request, doc, ehCnpj, idPessoa, existente, pessoaNova, ct);
 
-        await using var tx = await _db.Database.BeginTransactionAsync(ct);
-        var resposta = await GravarNucleoAsync(def, request, doc, ehCnpj, idPessoa, existente, pessoaNova, ct);
-        await tx.CommitAsync(ct);
-        return resposta;
+        var strategy = _db.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
+        {
+            await using var tx = await _db.Database.BeginTransactionAsync(ct);
+            var resposta = await GravarNucleoAsync(def, request, doc, ehCnpj, idPessoa, existente, pessoaNova, ct);
+            await tx.CommitAsync(ct);
+            return resposta;
+        });
     }
 
     private async Task<PessoaContextoGravacaoResponse> GravarNucleoAsync(

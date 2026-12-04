@@ -253,103 +253,111 @@ public class ConviteAcessoService : IConviteAcessoService
         AceitarConviteContaNovaRequest request, CancellationToken ct = default)
     {
         var hash = ConviteTokenUtil.HashToken(request.Token.Trim());
-        await using var tx = await _db.Database.BeginTransactionAsync(ct);
-
-        var convite = await _db.ConviteAcesso.IgnoreQueryFilters()
-            .FirstOrDefaultAsync(c => c.TokenHash == hash, ct)
-            ?? throw new InvalidOperationException("Convite inválido ou indisponível.");
-
-        if (convite.TipoConvite == ConviteTipoConvite.VinculoCondominioAdicional)
-            throw new InvalidOperationException("Este convite exige autenticação na conta existente.");
-
-        await GarantirConvitePendenteAsync(convite, ct);
-
-        var email = NormalizarEmail(request.Email);
-        var cpf = DocumentoValidator.NormalizarCpfCnpj(request.Cpf);
-        if (cpf.Length != 11)
-            throw new InvalidOperationException("CPF inválido.");
-        if (email != convite.EmailDestinatario)
-            throw new InvalidOperationException("E-mail não corresponde ao convite.");
-        if (convite.CpfDestinatario is not null && convite.CpfDestinatario != cpf)
-            throw new InvalidOperationException("CPF não corresponde ao convite.");
-
-        var pessoaReq = new PessoaFisicaIntegradaRequest
+        var strategy = _db.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
         {
-            CPFCNPJ = cpf,
-            Nome = request.Nome.Trim(),
-            Telefone = request.Telefone?.Trim(),
-            DataNascimento = request.DataNascimento,
-            Email = email,
-            Senha = request.Senha
-        };
+            await using var tx = await _db.Database.BeginTransactionAsync(ct);
 
-        var modo = convite.IdPessoaDestinatario is uint idExistente
-            ? PessoaCadastroModo.ReutilizacaoPessoaExistente
-            : PessoaCadastroModo.Completo;
+            var convite = await _db.ConviteAcesso.IgnoreQueryFilters()
+                .FirstOrDefaultAsync(c => c.TokenHash == hash, ct)
+                ?? throw new InvalidOperationException("Convite inválido ou indisponível.");
 
-        if (modo == PessoaCadastroModo.ReutilizacaoPessoaExistente)
-        {
-            var pf = await _db.Pessoafisica.IgnoreQueryFilters()
-                .FirstOrDefaultAsync(p => p.IdPessoa == convite.IdPessoaDestinatario, ct);
-            if (!string.IsNullOrEmpty(pf?.Senha))
-                throw new InvalidOperationException("Conta já ativa. Utilize login para aceitar o convite.");
-            pessoaReq.Senha = request.Senha;
-        }
+            if (convite.TipoConvite == ConviteTipoConvite.VinculoCondominioAdicional)
+                throw new InvalidOperationException("Este convite exige autenticação na conta existente.");
 
-        var pessoa = await _pessoaCadastro.CriarOuAtualizarPessoaFisicaAsync(
-            pessoaReq, convite.IdPessoaDestinatario, ct, modo);
+            await GarantirConvitePendenteAsync(convite, ct);
 
-        var vinculo = await CriarVinculoNoAceiteAsync(convite, pessoa.IdPessoa, ct);
-        await ConsumirConviteAsync(convite, vinculo.IdVinculo, pessoa.IdPessoa, ct);
-        await tx.CommitAsync(ct);
+            var email = NormalizarEmail(request.Email);
+            var cpf = DocumentoValidator.NormalizarCpfCnpj(request.Cpf);
+            if (cpf.Length != 11)
+                throw new InvalidOperationException("CPF inválido.");
+            if (email != convite.EmailDestinatario)
+                throw new InvalidOperationException("E-mail não corresponde ao convite.");
+            if (convite.CpfDestinatario is not null && convite.CpfDestinatario != cpf)
+                throw new InvalidOperationException("CPF não corresponde ao convite.");
 
-        return new AceitarConviteResponse(
-            true,
-            "Conta ativada com sucesso. Você já pode entrar com suas credenciais.",
-            convite.IdCondominio,
-            vinculo.IdVinculo);
+            var pessoaReq = new PessoaFisicaIntegradaRequest
+            {
+                CPFCNPJ = cpf,
+                Nome = request.Nome.Trim(),
+                Telefone = request.Telefone?.Trim(),
+                DataNascimento = request.DataNascimento,
+                Email = email,
+                Senha = request.Senha
+            };
+
+            var modo = convite.IdPessoaDestinatario is uint idExistente
+                ? PessoaCadastroModo.ReutilizacaoPessoaExistente
+                : PessoaCadastroModo.Completo;
+
+            if (modo == PessoaCadastroModo.ReutilizacaoPessoaExistente)
+            {
+                var pf = await _db.Pessoafisica.IgnoreQueryFilters()
+                    .FirstOrDefaultAsync(p => p.IdPessoa == convite.IdPessoaDestinatario, ct);
+                if (!string.IsNullOrEmpty(pf?.Senha))
+                    throw new InvalidOperationException("Conta já ativa. Utilize login para aceitar o convite.");
+                pessoaReq.Senha = request.Senha;
+            }
+
+            var pessoa = await _pessoaCadastro.CriarOuAtualizarPessoaFisicaAsync(
+                pessoaReq, convite.IdPessoaDestinatario, ct, modo);
+
+            var vinculo = await CriarVinculoNoAceiteAsync(convite, pessoa.IdPessoa, ct);
+            await ConsumirConviteAsync(convite, vinculo.IdVinculo, pessoa.IdPessoa, ct);
+            await tx.CommitAsync(ct);
+
+            return new AceitarConviteResponse(
+                true,
+                "Conta ativada com sucesso. Você já pode entrar com suas credenciais.",
+                convite.IdCondominio,
+                vinculo.IdVinculo);
+        });
     }
 
     public async Task<AceitarConviteResponse> AceitarAutenticadoAsync(
         uint idPessoaAutenticada, AceitarConviteAutenticadoRequest request, CancellationToken ct = default)
     {
         var hash = ConviteTokenUtil.HashToken(request.Token.Trim());
-        await using var tx = await _db.Database.BeginTransactionAsync(ct);
-
-        var convite = await _db.ConviteAcesso.IgnoreQueryFilters()
-            .FirstOrDefaultAsync(c => c.TokenHash == hash, ct)
-            ?? throw new InvalidOperationException("Convite inválido ou indisponível.");
-
-        if (convite.TipoConvite != ConviteTipoConvite.VinculoCondominioAdicional)
-            throw new InvalidOperationException("Este convite não exige autenticação ou use a ativação de conta.");
-
-        await GarantirConvitePendenteAsync(convite, ct);
-        await ConfirmarIdentidadeDestinatarioAsync(convite, idPessoaAutenticada, ct);
-
-        var vinculoAtivo = await PossuiVinculoAtivoCompativelAsync(
-            idPessoaAutenticada,
-            convite.IdCondominio!.Value,
-            convite.CodigoPapelVinculo!.Value,
-            convite.IdUnidade,
-            ct);
-        if (vinculoAtivo)
+        var strategy = _db.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
         {
-            convite.Estado = ConviteAcessoEstado.Aceito;
-            convite.DataAceite = DateTime.UtcNow;
-            await _db.SaveChangesAsync(ct);
+            await using var tx = await _db.Database.BeginTransactionAsync(ct);
+
+            var convite = await _db.ConviteAcesso.IgnoreQueryFilters()
+                .FirstOrDefaultAsync(c => c.TokenHash == hash, ct)
+                ?? throw new InvalidOperationException("Convite inválido ou indisponível.");
+
+            if (convite.TipoConvite != ConviteTipoConvite.VinculoCondominioAdicional)
+                throw new InvalidOperationException("Este convite não exige autenticação ou use a ativação de conta.");
+
+            await GarantirConvitePendenteAsync(convite, ct);
+            await ConfirmarIdentidadeDestinatarioAsync(convite, idPessoaAutenticada, ct);
+
+            var vinculoAtivo = await PossuiVinculoAtivoCompativelAsync(
+                idPessoaAutenticada,
+                convite.IdCondominio!.Value,
+                convite.CodigoPapelVinculo!.Value,
+                convite.IdUnidade,
+                ct);
+            if (vinculoAtivo)
+            {
+                convite.Estado = ConviteAcessoEstado.Aceito;
+                convite.DataAceite = DateTime.UtcNow;
+                await _db.SaveChangesAsync(ct);
+                await tx.CommitAsync(ct);
+                return new AceitarConviteResponse(true, "Vínculo já existente.", convite.IdCondominio, null);
+            }
+
+            var vinculo = await CriarVinculoNoAceiteAsync(convite, idPessoaAutenticada, ct);
+            await ConsumirConviteAsync(convite, vinculo.IdVinculo, idPessoaAutenticada, ct);
             await tx.CommitAsync(ct);
-            return new AceitarConviteResponse(true, "Vínculo já existente.", convite.IdCondominio, null);
-        }
 
-        var vinculo = await CriarVinculoNoAceiteAsync(convite, idPessoaAutenticada, ct);
-        await ConsumirConviteAsync(convite, vinculo.IdVinculo, idPessoaAutenticada, ct);
-        await tx.CommitAsync(ct);
-
-        return new AceitarConviteResponse(
-            true,
-            "Convite aceito. O novo condomínio estará disponível na seleção ao entrar.",
-            convite.IdCondominio,
-            vinculo.IdVinculo);
+            return new AceitarConviteResponse(
+                true,
+                "Convite aceito. O novo condomínio estará disponível na seleção ao entrar.",
+                convite.IdCondominio,
+                vinculo.IdVinculo);
+        });
     }
 
     public async Task ProcessarEnviosPendentesAsync(CancellationToken ct = default)

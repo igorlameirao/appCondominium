@@ -124,9 +124,15 @@ export class CampoDataComponent implements ControlValueAccessor, Validator, OnCh
     if (this.ignorarWriteVazio && (value == null || value === '')) return;
     this.ignorarWriteVazio = false;
     this.dateValue = parseYmd(value);
-    if (this.feedbackVisual && this.dateValue) {
-      this.textoData = aplicarMascaraData(dataParaDigitos(this.dateValue));
-      queueMicrotask(() => this.atualizarTextoInput());
+    if (this.feedbackVisual) {
+      if (this.dateValue) {
+        this.textoData = aplicarMascaraData(dataParaDigitos(this.dateValue));
+        queueMicrotask(() => this.atualizarTextoInput());
+      } else {
+        this.textoData = '';
+        this.exibirInvalida = false;
+        queueMicrotask(() => this.atualizarTextoInput(''));
+      }
     }
   }
 
@@ -275,6 +281,10 @@ export class CampoDataComponent implements ControlValueAccessor, Validator, OnCh
     this.exibirInvalida = false;
     this.ignorarWriteVazio = false;
     this.dateValue = null;
+    this.textoData = '';
+    if (this.feedbackVisual) {
+      queueMicrotask(() => this.atualizarTextoInput(''));
+    }
     this.emit();
     this.onValidatorChange();
   }
