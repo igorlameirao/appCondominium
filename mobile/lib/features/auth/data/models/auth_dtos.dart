@@ -99,15 +99,18 @@ class MinhaUnidadeDto {
   const MinhaUnidadeDto({
     required this.idUnidade,
     required this.descricao,
+    this.idVinculo,
   });
 
   final int idUnidade;
   final String descricao;
+  final int? idVinculo;
 
   factory MinhaUnidadeDto.fromJson(Map<String, dynamic> json) =>
       MinhaUnidadeDto(
         idUnidade: (json['idUnidade'] as num).toInt(),
         descricao: json['descricao'] as String,
+        idVinculo: (json['idVinculo'] as num?)?.toInt(),
       );
 }
 

@@ -56,6 +56,8 @@ export type { HugImageLayout };
           [preencherLargura]="varianteCard"
           [alinharAlturaPar]="varianteCard"
           [compacta]="compacta"
+          [idFocoQuadroVazio]="idFocoQuadroVazio"
+          [suprimirTabQuadroVazio]="suprimirTabQuadroVazio"
           [attr.aria-labelledby]="rotuloId"
           (acaoSubstituir)="abrirSeletor()"
           (acaoVisualizar)="abrirVisualizacao()"
@@ -113,6 +115,10 @@ export class HugFileUploadComponent {
   /** Sobrescreve o título do estado vazio; vazio usa o padrão do modo. */
   @Input() tituloVazioPersonalizado = '';
   @Input() textoCarregando = 'Carregando…';
+  /** Repassa `id` ao quadro vazio compacto para foco programático em sequências de formulário. */
+  @Input() idFocoQuadroVazio = '';
+  /** Evita tabindex no quadro vazio quando o pai fornece um contêiner de foco. */
+  @Input() suprimirTabQuadroVazio = false;
 
   @Output() arquivoSelecionado = new EventEmitter<File>();
   @Output() removido = new EventEmitter<void>();

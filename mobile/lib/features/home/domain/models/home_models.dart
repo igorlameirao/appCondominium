@@ -45,6 +45,7 @@ class HomePendingItem {
     required this.subtitle,
     required this.icon,
     required this.status,
+    this.routePath,
   });
 
   final String id;
@@ -52,6 +53,9 @@ class HomePendingItem {
   final String subtitle;
   final IconData icon;
   final HomePendingStatus status;
+
+  /// Rota GoRouter quando o item tem destino real (ex.: encomenda).
+  final String? routePath;
 }
 
 /// Categoria do destaque exibido no carrossel da Home.
@@ -138,7 +142,6 @@ class HomeScreenData {
   const HomeScreenData({
     required this.condominium,
     required this.resident,
-    required this.notificationCount,
     required this.featuredHighlights,
     required this.mainShortcuts,
     required this.pendingItems,
@@ -148,7 +151,6 @@ class HomeScreenData {
 
   final HomeCondominiumSelection condominium;
   final HomeResidentContext resident;
-  final int notificationCount;
   final List<HomeFeaturedHighlight> featuredHighlights;
   final List<HomeShortcutItem> mainShortcuts;
   final List<HomePendingItem> pendingItems;

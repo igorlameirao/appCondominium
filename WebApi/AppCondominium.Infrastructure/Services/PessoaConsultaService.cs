@@ -103,11 +103,27 @@ public class PessoaConsultaService : IPessoaConsultaService
             .Where(p => p.CodigoPapelVinculo != null)
             .ToDictionaryAsync(p => p.CodigoPapelVinculo!.Value, p => p.Descricao ?? p.CodigoPapelVinculo.ToString()!, ct);
         var unidadeIds = vinculos.Where(v => v.IdUnidade != null).Select(v => v.IdUnidade!.Value).Distinct().ToList();
-        var unidades = unidadeIds.Count == 0
-            ? new Dictionary<uint, string>()
-            : await _db.Unidade.AsNoTracking()
-                .Where(u => u.IdUnidade != null && unidadeIds.Contains(u.IdUnidade.Value))
-                .ToDictionaryAsync(u => u.IdUnidade!.Value, u => u.Numero != null ? $"Unidade {u.Numero}" : $"Unidade {u.IdUnidade}", ct);
+        Dictionary<uint, string> unidades;
+        if (unidadeIds.Count == 0)
+        {
+            unidades = new Dictionary<uint, string>();
+        }
+        else
+        {
+            var unidadeRows = await (
+                from u in _db.Unidade.AsNoTracking()
+                where u.IdUnidade != null && unidadeIds.Contains(u.IdUnidade.Value)
+                join b in _db.Bloco.AsNoTracking() on u.IdBloco equals b.IdBloco into bj
+                from b in bj.DefaultIfEmpty()
+                select new
+                {
+                    IdUnidade = u.IdUnidade!.Value,
+                    BlocoDescricao = b != null ? b.Descricao : null,
+                    u.Numero,
+                }).ToListAsync(ct);
+            unidades = UnidadeExibicao.MapaDescricoesExibicao(
+                unidadeRows.Select(r => (r.IdUnidade, r.BlocoDescricao, r.Numero))).ToDictionary();
+        }
 
         var itens = new List<PessoaListagemItemDto>();
         var listarPorVinculoGestor = EhGestoresUnificado(codigosPapel);

@@ -35,6 +35,21 @@ void main() {
     expect(dto.dominio, 'residencial.local');
   });
 
+  test('MinhaUnidadeDto.fromJson aceita idVinculo opcional', () {
+    final comVinculo = MinhaUnidadeDto.fromJson({
+      'idUnidade': 10,
+      'descricao': 'Bloco A — Apto 101',
+      'idVinculo': 500,
+    });
+    expect(comVinculo.idVinculo, 500);
+
+    final semVinculo = MinhaUnidadeDto.fromJson({
+      'idUnidade': 11,
+      'descricao': 'Bloco B — Apto 202',
+    });
+    expect(semVinculo.idVinculo, isNull);
+  });
+
   test('loginRequestToJson omite idPerfil quando nulo', () {
     final json = loginRequestToJson(
       usuario: 'a@b.com',

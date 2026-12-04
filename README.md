@@ -57,6 +57,17 @@ dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=...;Port=3
 dotnet user-secrets set "Jwt:Key" "GERE_UMA_CHAVE_ALEATORIA_COM_NO_MINIMO_32_CHARS"
 ```
 
+Push FCM (Fase 4, só desenvolvimento local — produção usa AWS Secrets Manager via `appsettings.Production.json`):
+
+```powershell
+cd WebApi/AppCondominium.API
+# Arquivo JSON da conta de serviço Firebase fora do repositório (Console Firebase → Configurações do projeto → Contas de serviço → Gerar nova chave privada)
+$json = Get-Content -Raw -Path "CAMINHO\firebase-appcondominium-adminsdk.json"
+dotnet user-secrets set "FirebaseFcm:ServiceAccountJson" $json
+```
+
+`appsettings.Development.json` já deixa `FirebaseFcm:Enabled` como `true`. Na subida da API, o log `FirebaseFcm` indica se o Admin SDK inicializou. Alternativa: variável de ambiente `FirebaseFcm__ServiceAccountJson`.
+
 Produção: variáveis `ConnectionStrings__DefaultConnection` e `Jwt__Key`.
 
 Arquivos (fotos, imagens do condomínio, documento de oferta e procuração) ficam no **S3**, não em colunas BLOB. A chave segue `app-condominium/{ambiente}/condominios/{id}/funcionalidades/...` ou, para a foto da pessoa física, `app-condominium/{ambiente}/plataforma/funcionalidades/pessoas-fisicas/{idPessoa}/foto-perfil/`. `FotoEmbedding` permanece no banco para o reconhecimento facial.

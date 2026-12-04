@@ -412,18 +412,20 @@ class _LoginStepBody extends StatelessWidget {
         ],
         if (loginState.step == LoginStep.credentials) ...[
           const SizedBox(height: AppSpacing.xxs + 2),
-          AbsorbPointer(
-            absorbing: loginState.isLoading,
-            child: Opacity(
-              opacity: loginState.isLoading ? 0.72 : 1,
-              child: AuthGradientButton(
-                label: loginState.isLoading ? 'Entrando...' : 'Entrar',
-                icon: loginState.isLoading
-                    ? null
-                    : Icons.arrow_forward_rounded,
-                onPressed: onSubmitCredentials,
-              ),
-            ),
+          AuthGradientButton(
+            label: loginState.isLoading ? 'Entrando...' : 'Entrar',
+            icon: loginState.isLoading ? null : Icons.arrow_forward_rounded,
+            trailing: loginState.isLoading
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : null,
+            onPressed: loginState.isLoading ? null : onSubmitCredentials,
           ),
           AuthOrDivider(isDark: isDark),
           AuthOutlineButton(

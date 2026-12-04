@@ -148,7 +148,9 @@ def validate() -> list[str]:
     expected_simple = {
         ("AlocacaoMaterial", "fk_AlocacaoMaterial_IdVinculo"): ("IdVinculo",),
         ("EntradaSaidaMaterialConsumo", "fk_EntradaSaidaMaterialConsumo_IdVinculo"): ("IdVinculo",),
-        ("GuardaEncomenda", "fk_GuardaEncomenda_IdVinculoRetirada"): ("IdVinculoRetirada",),
+        ("GuardaEncomenda", "fk_GuardaEncomenda_IdVinculoDestinatario"): ("IdVinculoDestinatario",),
+        ("GuardaEncomenda", "fk_GuardaEncomenda_IdAutorizacaoRetirada"): ("IdAutorizacaoRetirada",),
+        ("GuardaEncomenda", "fk_GuardaEncomenda_IdPessoaFuncionarioRetirada"): ("IdPessoaFuncionarioRetirada",),
     }
     by_name = {(fk["table"], fk["name"]): fk for fk in fks}
     for key, local in expected_simple.items():

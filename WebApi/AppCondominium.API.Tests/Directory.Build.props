@@ -1,0 +1,7 @@
+<Project>
+  <!-- Saída isolada: testes + API referenciada quando BuildingForTests=true (evita lock em bin/Debug da API em execução). -->
+  <PropertyGroup>
+    <BuildingForTests>true</BuildingForTests>
+    <BaseOutputPath>$(MSBuildThisFileDirectory)out\</BaseOutputPath>
+  </PropertyGroup>
+</Project>

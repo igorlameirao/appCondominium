@@ -15,7 +15,7 @@ public class AuthContratoCompatibilidadeTests
         AssertRecord(type, "LoginResponse", "Token", "IdCondominio", "Perfil", "Nome", "AcessoTotal", "Permissoes");
         AssertRecord(type, "TrocarCondominioRequest", "IdCondominio", "IdPerfil");
         AssertRecord(type, "TrocarPerfilRequest", "IdPerfil");
-        AssertRecord(type, "MinhaUnidadeItem", "IdUnidade", "Descricao");
+        AssertRecord(type, "MinhaUnidadeItem", "IdUnidade", "Descricao", "IdVinculo");
     }
 
     private static void AssertRecord(Type parent, string nestedName, params string[] propNames)

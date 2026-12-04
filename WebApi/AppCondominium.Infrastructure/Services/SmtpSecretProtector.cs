@@ -13,6 +13,7 @@ public sealed class SmtpSecretProtector : ISmtpSecretProtector
     private const string DpPurpose = "AppCondominium.ConfiguracaoEmail.SmtpPassword.v1";
     private const int NonceSize = 12;
     private const int TagSize = 16;
+    private const string AesKeySalt = "AppCondominium.Smtp.v2|";
 
     private readonly IDataProtector _dp;
     private readonly IConfiguration _configuration;
@@ -28,7 +29,7 @@ public sealed class SmtpSecretProtector : ISmtpSecretProtector
         if (string.IsNullOrEmpty(plainText))
             throw new ArgumentException("Senha SMTP não pode ser vazia.", nameof(plainText));
 
-        var key = GetAesKey();
+        var key = DeriveAesKey(ResolvePrimaryKeyMaterial());
         var nonce = RandomNumberGenerator.GetBytes(NonceSize);
         var plaintext = Encoding.UTF8.GetBytes(plainText);
         var ciphertext = new byte[plaintext.Length];
@@ -49,12 +50,41 @@ public sealed class SmtpSecretProtector : ISmtpSecretProtector
             return string.Empty;
 
         if (protectedText.StartsWith(PayloadPrefix, StringComparison.Ordinal))
-            return UnprotectV2(protectedText);
+            return UnprotectV2WithCandidates(protectedText);
 
-        return _dp.Unprotect(protectedText);
+        try
+        {
+            return _dp.Unprotect(protectedText);
+        }
+        catch (Exception ex)
+        {
+            throw new CryptographicException(
+                "Falha ao descriptografar senha SMTP no formato legado (Data Protection). " +
+                "Verifique DataProtection:KeysDirectory e Smtp:ProtectionKey.",
+                ex);
+        }
     }
 
-    private string UnprotectV2(string protectedText)
+    private string UnprotectV2WithCandidates(string protectedText)
+    {
+        CryptographicException? last = null;
+        foreach (var material in EnumerateKeyMaterials())
+        {
+            try
+            {
+                return UnprotectV2(protectedText, DeriveAesKey(material));
+            }
+            catch (CryptographicException ex)
+            {
+                last = ex;
+            }
+        }
+
+        throw last ?? new CryptographicException(
+            "Não foi possível descriptografar a senha SMTP (enc-v2). Configure Smtp:ProtectionKey estável.");
+    }
+
+    private static string UnprotectV2(string protectedText, byte[] key)
     {
         var b64 = protectedText[PayloadPrefix.Length..];
         var packed = Convert.FromBase64String(b64);
@@ -65,18 +95,41 @@ public sealed class SmtpSecretProtector : ISmtpSecretProtector
         var tag = packed.AsSpan(packed.Length - TagSize, TagSize);
         var ciphertext = packed.AsSpan(NonceSize, packed.Length - NonceSize - TagSize);
         var plaintext = new byte[ciphertext.Length];
-        using (var aes = new AesGcm(GetAesKey(), TagSize))
+        using (var aes = new AesGcm(key, TagSize))
             aes.Decrypt(nonce, ciphertext, tag, plaintext);
         return Encoding.UTF8.GetString(plaintext);
     }
 
-    private byte[] GetAesKey()
+    private string ResolvePrimaryKeyMaterial()
     {
-        var secret = _configuration["Smtp:ProtectionKey"];
-        if (string.IsNullOrWhiteSpace(secret))
-            secret = _configuration["Jwt:Key"];
-        if (string.IsNullOrWhiteSpace(secret))
-            throw new InvalidOperationException("Jwt:Key ausente — não é possível proteger a senha SMTP.");
-        return SHA256.HashData(Encoding.UTF8.GetBytes("AppCondominium.Smtp.v2|" + secret));
+        var protectionKey = _configuration["Smtp:ProtectionKey"]?.Trim();
+        if (!string.IsNullOrEmpty(protectionKey))
+            return protectionKey;
+
+        var jwt = _configuration["Jwt:Key"]?.Trim();
+        if (!string.IsNullOrEmpty(jwt))
+            return jwt;
+
+        throw new InvalidOperationException(
+            "Smtp:ProtectionKey ou Jwt:Key ausente — não é possível proteger a senha SMTP.");
     }
+
+    private IEnumerable<string> EnumerateKeyMaterials()
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var candidate in new[]
+                 {
+                     _configuration["Smtp:ProtectionKey"],
+                     _configuration["Jwt:Key"]
+                 })
+        {
+            var trimmed = candidate?.Trim();
+            if (string.IsNullOrEmpty(trimmed) || !seen.Add(trimmed))
+                continue;
+            yield return trimmed;
+        }
+    }
+
+    private static byte[] DeriveAesKey(string secret) =>
+        SHA256.HashData(Encoding.UTF8.GetBytes(AesKeySalt + secret));
 }

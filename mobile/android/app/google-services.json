@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1037876193319",
+    "project_id": "appcondominium-f90f0",
+    "storage_bucket": "appcondominium-f90f0.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1037876193319:android:af35af41bd40fbcca04602",
+        "android_client_info": {
+          "package_name": "br.com.appcondominium.mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD1YTeGcq9b9sVF4OEl7xzCb9PLdhNl4yA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

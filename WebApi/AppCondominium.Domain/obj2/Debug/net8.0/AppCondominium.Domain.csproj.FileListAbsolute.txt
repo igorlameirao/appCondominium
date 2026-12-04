@@ -1,0 +1,5 @@
+c:\Users\danil\source\repos\appCondominium\WebApi\AppCondominium.Domain\obj2\Debug\net8.0\AppCondominium.Domain.GeneratedMSBuildEditorConfig.editorconfig
+c:\Users\danil\source\repos\appCondominium\WebApi\AppCondominium.Domain\obj2\Debug\net8.0\AppCondominium.Domain.AssemblyInfoInputs.cache
+c:\Users\danil\source\repos\appCondominium\WebApi\AppCondominium.Domain\obj2\Debug\net8.0\AppCondominium.Domain.AssemblyInfo.cs
+c:\Users\danil\source\repos\appCondominium\WebApi\AppCondominium.Domain\obj2\Debug\net8.0\AppCondominium.Domain.csproj.CoreCompileInputs.cache
+c:\Users\danil\source\repos\appCondominium\WebApi\AppCondominium.Domain\obj2\Debug\net8.0\AppCondominium.Domain.sourcelink.json

@@ -2,6 +2,7 @@ import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { AuthService } from '../services/auth.service';
 import { CondominioContextService } from '../services/condominio-context.service';
+import { requisicaoCredenciaisPublicas } from '../utils/auth-http.util';
 
 /** RT-Gerais 12: o header deve coincidir com o claim idCondominio do JWT. */
 function idCondominioNoToken(token: string): number | null {
@@ -23,7 +24,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const condominio = inject(CondominioContextService);
   let headers = req.headers;
   const token = auth.token;
-  if (token) {
+  if (token && !requisicaoCredenciaisPublicas(req.url)) {
     headers = headers.set('Authorization', `Bearer ${token}`);
     const idNoToken = idCondominioNoToken(token);
     if (idNoToken != null) {

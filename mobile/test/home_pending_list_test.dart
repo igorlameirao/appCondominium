@@ -9,9 +9,10 @@ import 'package:go_router/go_router.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  testWidgets('Ver todas abre listagem completa de pendências', (tester) async {
+  testWidgets('listagem de pendências sem dados fictícios exibe estado vazio',
+      (tester) async {
     final router = GoRouter(
-      initialLocation: AppRoute.home.path,
+      initialLocation: AppRoute.homePendencias.path,
       routes: [
         GoRoute(
           path: AppRoute.home.path,
@@ -34,11 +35,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.textContaining('Ver todas'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Autorização de visita'), findsOneWidget);
-    expect(find.text('Taxa de Condomínio'), findsOneWidget);
+    expect(find.text('Autorização de visita'), findsNothing);
+    expect(find.text('Taxa de Condomínio'), findsNothing);
+    expect(find.text('Encomenda disponível'), findsNothing);
+    expect(find.text('Nenhuma pendência no momento.'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

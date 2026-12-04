@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/push/push_navigation_listener.dart';
 import 'router.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_mode_controller.dart';
@@ -20,6 +21,9 @@ class AppCondominiumApp extends ConsumerWidget {
       darkTheme: AppTheme.dark,
       themeMode: themeMode,
       routerConfig: router,
+      builder: (context, child) => PushNavigationListener(
+        child: child ?? const SizedBox.shrink(),
+      ),
     );
   }
 }

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router.dart';
+import '../../../../core/security/permission_extensions.dart';
 import '../../../auth/application/auth_session_notifier.dart';
 import '../../../context/presentation/context_switch_sheets.dart';
 import '../../../../shared/widgets/auth/coming_soon_message.dart';
@@ -44,6 +45,14 @@ class HomeDrawer extends ConsumerWidget {
         Navigator.of(context).pop();
         showTrocarUnidadeSheet(context, ref);
         return;
+      case 'encomendas':
+        Navigator.of(context).pop();
+        context.push(AppRoute.encomendasLista.path);
+        return;
+      case 'encomendas-portaria':
+        Navigator.of(context).pop();
+        context.push(AppRoute.portariaEncomendasLista.path);
+        return;
       default:
         Navigator.of(context).pop();
         showComingSoonMessage(context);
@@ -53,7 +62,16 @@ class HomeDrawer extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final screen = ref.watch(homeScreenDataProvider);
-    final groups = ref.watch(homeDrawerNavGroupsProvider);
+    final auth = ref.watch(authSessionProvider);
+    final groups = ref.watch(homeDrawerNavGroupsProvider).map((group) {
+      final items = group.items.where((item) {
+        if (item.id == 'encomendas-portaria') {
+          return auth.podeVerGuardaEncomenda;
+        }
+        return true;
+      }).toList();
+      return HomeDrawerNavGroup(title: group.title, items: items);
+    }).where((g) => g.items.isNotEmpty).toList();
     final width = math.min(MediaQuery.sizeOf(context).width * 0.86, 304.0);
 
     return Drawer(

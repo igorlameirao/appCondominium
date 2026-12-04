@@ -59,8 +59,12 @@ app-combobox-customizada {
   right: 10px;
   font-size: 10px;
   color: #64748b;
-  pointer-events: none;
   transition: transform 0.2s;
+}
+
+button.combo-seta {
+  pointer-events: auto;
+  cursor: pointer;
 }
 
 .combo.aberto .combo-seta {
@@ -114,11 +118,70 @@ app-combobox-customizada {
   color: #0f172a;
 }
 
+.combo-item.combo-item--ativo {
+  background: #f1f5f9;
+  outline: 2px solid var(--cad-primary, #2563eb);
+  outline-offset: -2px;
+}
+
+.combo-item.selecionado.combo-item--ativo {
+  background: var(--cad-primary-soft, #e0f2fe);
+  outline-color: var(--cad-primary, #2563eb);
+}
+
+.combo-item.combo-item--desabilitado,
+.combo-item:disabled {
+  color: #94a3b8;
+  cursor: not-allowed;
+  background: #f8fafc;
+}
+
+.combo-item.combo-item--desabilitado:hover,
+.combo-item:disabled:hover {
+  background: #f8fafc;
+}
+
 .combo-vazio {
   padding: 16px;
   text-align: center;
   color: #64748b;
   font-size: 12px;
+}
+
+.combo-vazio--carregando {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.combo-vazio--dica {
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+.combo-dica-min {
+  flex: 0 0 auto;
+  padding: 6px 12px 8px;
+  border-top: 1px solid #f1f5f9;
+  font-size: 11px;
+  line-height: 1.35;
+  color: #94a3b8;
+  text-align: center;
+  background: #fafafa;
+}
+
+.combo-vazio__spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #cbd5e1;
+  border-top-color: var(--cad-primary, #2563eb);
+  border-radius: 50%;
+  animation: combo-vazio-spin 0.7s linear infinite;
+}
+
+@keyframes combo-vazio-spin {
+  to { transform: rotate(360deg); }
 }
 
 .combo-page {

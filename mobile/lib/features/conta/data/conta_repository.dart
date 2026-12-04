@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/network/api_paths.dart';
 import '../../../core/network/dio_provider.dart';
 import 'perfil_conta_models.dart';
+import 'notificacao_encomenda_delegados_models.dart';
 import 'preferencia_notificacao_models.dart';
 
 final contaRepositoryProvider = Provider<ContaRepository>((ref) {
@@ -63,5 +64,47 @@ class ContaRepository {
       },
     );
     return PreferenciaNotificacaoLista.fromJson(resp.data ?? const {});
+  }
+
+  Future<List<NotificacaoEncomendaDelegadoItem>> listarDelegadosEncomenda(
+    int idVinculo,
+  ) async {
+    final resp = await _dio.get<List<dynamic>>(
+      ApiPaths.contaNotificacaoEncomendaDelegados,
+      queryParameters: {'idVinculo': idVinculo},
+    );
+    final data = resp.data ?? [];
+    return data
+        .whereType<Map<String, dynamic>>()
+        .map(NotificacaoEncomendaDelegadoItem.fromJson)
+        .toList();
+  }
+
+  Future<List<NotificacaoEncomendaDelegadoCandidato>> buscarCandidatosDelegadosEncomenda(
+    int idVinculo,
+    String filter,
+  ) async {
+    final resp = await _dio.get<List<dynamic>>(
+      ApiPaths.contaNotificacaoEncomendaDelegadosCandidatos,
+      queryParameters: {'idVinculo': idVinculo, 'filter': filter},
+    );
+    final data = resp.data ?? [];
+    return data
+        .whereType<Map<String, dynamic>>()
+        .map(NotificacaoEncomendaDelegadoCandidato.fromJson)
+        .toList();
+  }
+
+  Future<void> salvarDelegadosEncomenda(
+    int idVinculo,
+    List<int> idPessoasDelegadas,
+  ) async {
+    await _dio.put<void>(
+      ApiPaths.contaNotificacaoEncomendaDelegados,
+      data: {
+        'idVinculo': idVinculo,
+        'idPessoasDelegadas': idPessoasDelegadas,
+      },
+    );
   }
 }

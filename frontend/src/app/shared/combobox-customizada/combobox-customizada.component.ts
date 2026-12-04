@@ -3,6 +3,7 @@ import {
   Component,
   ElementRef,
   EventEmitter,
+  forwardRef,
   HostListener,
   Input,
   OnChanges,
@@ -13,66 +14,137 @@ import {
   inject,
 } from '@angular/core';
 import { CommonModule, NgStyle } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import {
+  ControlValueAccessor,
+  FormsModule,
+  NG_VALUE_ACCESSOR,
+} from '@angular/forms';
+import { Observable, of, Subscription } from 'rxjs';
+import { catchError, finalize } from 'rxjs/operators';
+import { COMBO_DEPENDENTE_ROTULOS } from './combobox-dependente.util';
 
 export interface ComboboxOption {
   value: number | string;
+  label: string;
+  disabled?: boolean;
+}
+
+/** Contrato legado SCO (busca remota via `fetchItems`). */
+export interface ComboboxItem {
+  id: string;
   label: string;
 }
 
 const MARGEM = 4;
 const ALTURA_MAX_PAINEL = 320;
 const MIN_ESPACO_ABAIXO = 180;
+const REMOTE_DEBOUNCE_MS = 300;
+const MAX_ENTRADAS_CACHE_REMOTO = 32;
 
 /** RT-Gerais 07 — combobox digitável com filtro e paginação (layout SGE). */
 @Component({
   selector: 'app-combobox-customizada',
   standalone: true,
   imports: [CommonModule, FormsModule, NgStyle],
+  providers: [
+    {
+      provide: NG_VALUE_ACCESSOR,
+      useExisting: forwardRef(() => ComboboxCustomizadaComponent),
+      multi: true,
+    },
+  ],
   host: { style: 'display:block;width:100%;max-width:100%' },
+  styles: [
+    `
+      .combo-seta {
+        pointer-events: auto;
+        border: none;
+        background: transparent;
+        padding: 0;
+        margin: 0;
+        cursor: pointer;
+        font: inherit;
+        line-height: 1;
+      }
+    `,
+  ],
   template: `
     <div
       class="combo"
       [class.aberto]="open"
-      [class.desabilitado]="disabled"
+      [class.desabilitado]="interacaoDesabilitada"
       [class.combo--invalido]="invalido"
       [class.combo--acima]="abreAcima">
       <div class="combo-display" #display>
         <input
           type="text"
-          class="combo-input"
-          [id]="inputId || null"
+          class="combo-input ccb-input"
+          [id]="effectiveInputId || null"
+          [attr.name]="name || null"
           [(ngModel)]="search"
+          [ngModelOptions]="{ standalone: true }"
+          (mousedown)="aoMouseDownInput($event)"
           (focus)="abrir()"
           (blur)="onInputBlur()"
           (input)="onSearch()"
-          [placeholder]="placeholder"
-          [disabled]="disabled"
+          (keydown)="aoKeydown($event)"
+          role="combobox"
+          [attr.aria-expanded]="open"
+          [attr.aria-controls]="listboxId"
+          [attr.aria-activedescendant]="activeDescendantId"
+          [attr.aria-autocomplete]="'list'"
+          [placeholder]="effectivePlaceholder"
+          [disabled]="interacaoDesabilitada"
           [required]="required"
           [attr.aria-label]="ariaLabel || null"
           autocomplete="off" />
         <button
           type="button"
           class="combo-clear"
-          *ngIf="allowClear && value != null && value !== '' && !disabled"
+          *ngIf="allowClear && temValorSelecionado && !interacaoDesabilitada"
           (mousedown)="$event.preventDefault()"
           (click)="clear()"
           tabindex="-1"
           aria-label="Limpar">×</button>
-        <span class="combo-seta" aria-hidden="true">▼</span>
+        <button
+          type="button"
+          class="combo-seta"
+          tabindex="-1"
+          aria-label="Expandir ou recolher lista"
+          (mousedown)="$event.preventDefault()"
+          (click)="alternarPainelSeta($event)">
+          ▼
+        </button>
       </div>
-      @if (open && !disabled) {
-        <div class="combo-panel" #painel [ngStyle]="painelEstilo" (mousedown)="aoPressionarPainel($event)">
-          <div class="combo-lista">
-            @for (o of visibleOptions; track o.value) {
+      @if (open && !interacaoDesabilitada) {
+        <div class="combo-panel" #painel [ngStyle]="painelEstilo">
+          <div class="combo-lista" role="listbox" [attr.id]="listboxId">
+            @for (o of visibleOptions; track o.value; let i = $index) {
               <button
                 type="button"
                 class="combo-item"
                 [class.selecionado]="selecionado(o)"
+                [class.combo-item--ativo]="indiceDestaqueNaPagina === i"
+                [class.combo-item--desabilitado]="o.disabled"
+                role="option"
+                [attr.id]="opcaoDomId(i)"
+                [attr.aria-selected]="selecionado(o)"
+                [disabled]="o.disabled === true"
                 (mousedown)="$event.preventDefault(); select(o)">{{ o.label }}</button>
             }
-            @if (!visibleOptions.length) {
-              <div class="combo-vazio">{{ mensagemListaVazia }}</div>
+            @if (!visibleOptions.length && mensagemListaVazia) {
+              <div
+                class="combo-vazio"
+                [class.combo-vazio--carregando]="exibirCarregamentoRemoto"
+                [class.combo-vazio--dica]="exibirSomenteDicaMinCaracteres">
+                @if (exibirCarregamentoRemoto) {
+                  <span class="combo-vazio__spinner" aria-hidden="true"></span>
+                }
+                <span>{{ mensagemListaVazia }}</span>
+              </div>
+            }
+            @if (exibirDicaMinCaracteresRodape) {
+              <div class="combo-dica-min" role="note">{{ textoDicaMinCaracteres }}</div>
             }
           </div>
           @if (totalPages > 1) {
@@ -87,31 +159,57 @@ const MIN_ESPACO_ABAIXO = 180;
     </div>
   `,
 })
-export class ComboboxCustomizadaComponent implements OnChanges, OnDestroy {
+export class ComboboxCustomizadaComponent implements ControlValueAccessor, OnChanges, OnDestroy {
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly cd = inject(ChangeDetectorRef);
 
   @Input() options: ComboboxOption[] = [];
   @Input() value: number | string | null | undefined = null;
+  @Input() name = '';
   @Input() disabled = false;
   @Input() required = false;
-  @Input() placeholder = 'Selecione...';
+  @Input() placeholder = 'Selecione ou pesquise...';
+  @Input() placeholderDisabled = 'Indisponível';
+  /** Dependência ainda não satisfeita (ex.: unidade não selecionada). */
+  @Input() optionsBlocked = false;
+  /** Itens da combo estão sendo carregados após a dependência. */
+  @Input() optionsLoading = false;
+  @Input() placeholderListaNaoCarregada = COMBO_DEPENDENTE_ROTULOS.listaNaoCarregada;
+  @Input() placeholderCarregando = COMBO_DEPENDENTE_ROTULOS.carregando;
+  /** Alias legado — equivale a `minSearchLength` em buscas remotas. */
+  @Input() minChars = 0;
+  /** Rótulo ao editar antes da lista carregar (legado `fetchItems`). */
+  @Input() displayLabel: string | null | undefined;
+  @Input() fetchItems: ((query: string) => Observable<ComboboxItem[]>) | null = null;
   @Input() pageSize = 15;
   /** Quando true, não filtra localmente; `options` vêm do pai (ex.: busca na API). */
   @Input() remoteSearch = false;
   /** Com `remoteSearch`, só exibe a lista após esta quantidade de caracteres digitados. */
   @Input() minSearchLength = 0;
+  /** Busca remota em andamento (resposta da API pendente). */
+  @Input() remoteLoading = false;
+  /** Falha na última busca remota. */
+  @Input() remoteSearchError = false;
+  @Input() loadingMessage = 'Pesquisando...';
+  @Input() searchErrorMessage = 'Não foi possível buscar. Tente novamente.';
   @Input() inputId = '';
   @Input() ariaLabel = '';
-  @Input() emptyMessage = 'Nenhum registro';
-  @Input() minLengthMessage = 'Digite ao menos {n} letras.';
+  @Input() emptyMessage = 'Nenhum registro encontrado';
+  @Input() minLengthMessage = 'Digite ao menos {n} caracteres para refinar a pesquisa.';
+  /** Mensagem discreta no rodapé da lista (modo navegação inicial com `fetchItems`). */
+  @Input() browseHintMessage = 'Digite ao menos {n} caracteres para refinar a pesquisa.';
+  @Input() initialLoadMessage = 'Carregando opções...';
   /** Exibe o botão × para limpar a seleção (desligar em troca de contexto obrigatória). */
   @Input() allowClear = true;
-  /** Aceita o texto digitado quando não houver opção correspondente (ex.: novo bairro). */
-  @Input() aceitarTextoLivre = false;
+  /** Quando muda (ex.: UF filtro), invalida o cache do carregamento inicial remoto. */
+  @Input() remoteContextKey: string | number | null = null;
   @Output() valueChange = new EventEmitter<number | string | null>();
   @Output() blurCommit = new EventEmitter<number | string | null>();
   @Output() searchChange = new EventEmitter<string>();
+  /** Enter com painel fechado (sem Shift) — avançar para o próximo campo do formulário. */
+  @Output() enterAvancar = new EventEmitter<void>();
+  /** Legado SCO — emite após seleção ou limpeza. */
+  @Output() selectionChange = new EventEmitter<ComboboxItem | null>();
 
   @ViewChild('display') display?: ElementRef<HTMLElement>;
   @ViewChild('painel') painel?: ElementRef<HTMLElement>;
@@ -122,17 +220,32 @@ export class ComboboxCustomizadaComponent implements OnChanges, OnDestroy {
   painelEstilo: Record<string, string> = {};
   page = 1;
   filtered: ComboboxOption[] = [];
+  /** Índice em `filtered` da opção destacada pelo teclado (distinto da seleção efetiva). */
+  indiceDestaque: number | null = null;
   /** Após abrir, o primeiro input do usuário passa a filtrar localmente. */
   private filtrarPorTexto = false;
-  /**
-   * Clique na barra de rolagem tira o foco do input. Sem isso a lista recolhe
-   * antes do arraste; preventDefault na barra impede o próprio arraste.
-   */
-  private preservarAbertura = false;
-  /** Blur ocorrido durante a rolagem: confirma o valor só quando a lista fechar de fato. */
-  private blurAdiado = false;
-  private recolocandoFoco = false;
-  private reposicaoLigada = false;
+  private pulouCommitNoBlur = false;
+  /** True após ↑/↓ — Enter em campo opcional vazio deve honrar o destaque. */
+  private destaqueAlteradoPeloTeclado = false;
+  /** Aguardando debounce antes de emitir `searchChange` (remoteSearch). */
+  remotePending = false;
+  private debounceSearchTimer?: ReturnType<typeof setTimeout>;
+  private fetchSub?: Subscription;
+  /** Cache do conjunto inicial (`fetchItems` com consulta vazia). */
+  private opcoesIniciaisRemotas: ComboboxOption[] = [];
+  /** União deduplicada do inicial + respostas remotas já carregadas (contexto atual). */
+  private poolOpcoesRemotas: ComboboxOption[] = [];
+  /** Última resposta refinada concluída para o termo (exibição sem exigir substring no rótulo). */
+  private ultimoFetchRefinado: { termo: string; opcoes: ComboboxOption[] } | null = null;
+  private buscaRemotaConcluida = false;
+  private buscaRemotaEmAndamento = false;
+  private fetchErroInterno = false;
+  /** Controle de respostas fora de ordem / cancelamento lógico. */
+  private remoteFetchSeq = 0;
+  private readonly cacheResultadosRemotos = new Map<string, ComboboxOption[]>();
+  private posicionarPainelAgendado = false;
+  private cvaOnChange: (v: number | string | null) => void = () => undefined;
+  private cvaOnTouched: () => void = () => undefined;
 
   private readonly aoReposicionar = (evento?: Event) => {
     if (!this.open) return;
@@ -155,29 +268,178 @@ export class ComboboxCustomizadaComponent implements OnChanges, OnDestroy {
     return this.filtered.slice(start, start + this.pageSize);
   }
 
+  get effectiveInputId(): string {
+    return this.inputId || this.name;
+  }
+
+  get interacaoDesabilitada(): boolean {
+    return this.disabled || this.optionsBlocked || this.optionsLoading;
+  }
+
+  get effectivePlaceholder(): string {
+    if (this.optionsBlocked) return this.placeholderListaNaoCarregada;
+    if (this.optionsLoading) return this.placeholderCarregando;
+    if (this.disabled) return this.placeholderDisabled;
+    return this.placeholder;
+  }
+
+  get buscaRemotaAtiva(): boolean {
+    return this.remoteSearch || !!this.fetchItems;
+  }
+
+  get minBuscaEfetivo(): number {
+    return this.minSearchLength > 0 ? this.minSearchLength : this.minChars;
+  }
+
+  get listboxId(): string | null {
+    return this.effectiveInputId ? `${this.effectiveInputId}-listbox` : null;
+  }
+
+  get indiceDestaqueNaPagina(): number | null {
+    if (this.indiceDestaque === null) return null;
+    const start = (this.page - 1) * this.pageSize;
+    const end = start + this.pageSize;
+    if (this.indiceDestaque < start || this.indiceDestaque >= end) return null;
+    return this.indiceDestaque - start;
+  }
+
+  get activeDescendantId(): string | null {
+    const idx = this.indiceDestaqueNaPagina;
+    if (!this.open || idx === null) return null;
+    return this.opcaoDomId(idx);
+  }
+
+  get temValorSelecionado(): boolean {
+    return !this.valorConsideradoVazio(this.value);
+  }
+
   get invalido(): boolean {
-    if (this.disabled) return false;
-    const vazio = this.value == null || this.value === '';
-    return this.required && vazio;
+    if (this.interacaoDesabilitada) return false;
+    return this.required && this.valorConsideradoVazio(this.value);
+  }
+
+  get exibirCarregamentoRemoto(): boolean {
+    return (
+      this.buscaRemotaAtiva &&
+      (this.remoteLoading || this.remotePending || this.buscaRemotaEmAndamento)
+    );
+  }
+
+  get textoDicaMinCaracteres(): string {
+    return this.browseHintMessage.replace('{n}', String(this.minBuscaEfetivo));
+  }
+
+  get exibirDicaMinCaracteresRodape(): boolean {
+    if (!this.open || !this.fetchItems) return false;
+    const min = this.minBuscaEfetivo;
+    if (min <= 0) return false;
+    const q = this.search.trim();
+    return q.length < min && this.visibleOptions.length > 0;
+  }
+
+  get exibirSomenteDicaMinCaracteres(): boolean {
+    if (!this.fetchItems) return false;
+    const min = this.minBuscaEfetivo;
+    const q = this.search.trim();
+    return min > 0 && q.length > 0 && q.length < min && !this.exibirCarregamentoRemoto;
   }
 
   get mensagemListaVazia(): string {
     const q = this.search.trim();
-    if (this.minSearchLength > 0 && q.length > 0 && q.length < this.minSearchLength) {
-      return this.minLengthMessage.replace('{n}', String(this.minSearchLength));
+    const min = this.minBuscaEfetivo;
+
+    if (this.buscaRemotaAtiva && (this.remoteSearchError || this.fetchErroInterno)) {
+      return this.searchErrorMessage;
     }
-    return this.emptyMessage;
+
+    if (this.fetchItems) {
+      const aguardandoRemoto =
+        this.exibirCarregamentoRemoto || this.remotePending || this.buscaRemotaEmAndamento;
+      if (
+        min > 0 &&
+        q.length > 0 &&
+        q.length < min &&
+        !this.filtered.length &&
+        this.opcoesIniciaisRemotas.length > 0
+      ) {
+        return this.minLengthMessage.replace('{n}', String(min));
+      }
+      if (!this.filtered.length && aguardandoRemoto) {
+        return q.length === 0 && !this.buscaRemotaConcluida
+          ? this.initialLoadMessage
+          : this.loadingMessage;
+      }
+      if (!this.filtered.length && !aguardandoRemoto) {
+        return this.emptyMessage;
+      }
+      return '';
+    }
+
+    if (this.exibirCarregamentoRemoto) {
+      return this.loadingMessage;
+    }
+
+    if (min > 0 && q.length > 0 && q.length < min) {
+      return this.minLengthMessage.replace('{n}', String(min));
+    }
+    if (!this.filtered.length) {
+      return this.emptyMessage;
+    }
+    return '';
+  }
+
+  writeValue(v: number | string | null): void {
+    this.value = v === null || v === undefined || v === '' ? null : v;
+    this.syncSearchFromValue();
+  }
+
+  registerOnChange(fn: (v: number | string | null) => void): void {
+    this.cvaOnChange = fn;
+  }
+
+  registerOnTouched(fn: () => void): void {
+    this.cvaOnTouched = fn;
+  }
+
+  setDisabledState(isDisabled: boolean): void {
+    this.disabled = isDisabled;
+    this.cd.markForCheck();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['value']) this.syncSearchFromValue();
+    if (changes['displayLabel']) this.syncSearchFromValue();
+    if (changes['minChars']) {
+      this.minSearchLength = this.minChars;
+    }
     if (changes['options']) {
       this.atualizarRotuloDaSelecao();
       this.aplicarFiltroOpcoes();
     }
+    if (
+      changes['remoteLoading'] ||
+      changes['remoteSearchError'] ||
+      changes['optionsBlocked'] ||
+      changes['optionsLoading'] ||
+      changes['disabled']
+    ) {
+      this.cd.markForCheck();
+    }
+    if (changes['optionsBlocked']?.currentValue === true || changes['optionsLoading']?.currentValue === true) {
+      this.fechar();
+      this.syncSearchFromValue();
+    }
+    if (changes['fetchItems'] && !changes['fetchItems'].firstChange) {
+      this.limparCacheRemoto();
+    }
+    if (changes['remoteContextKey'] && !changes['remoteContextKey'].firstChange) {
+      this.limparCacheRemoto();
+    }
   }
 
   ngOnDestroy(): void {
+    clearTimeout(this.debounceSearchTimer);
+    this.fetchSub?.unsubscribe();
     this.desligarReposicaoViewport();
   }
 
@@ -193,25 +455,120 @@ export class ComboboxCustomizadaComponent implements OnChanges, OnDestroy {
     this.fechar();
   }
 
-  @HostListener('keydown.escape')
-  aoEsc(): void {
-    if (this.open) this.fechar();
+  aoKeydown(ev: KeyboardEvent): void {
+    if (this.interacaoDesabilitada) return;
+    switch (ev.key) {
+      case 'ArrowDown':
+        ev.preventDefault();
+        if (!this.open) this.abrir();
+        this.moverDestaque(1);
+        break;
+      case 'ArrowUp':
+        ev.preventDefault();
+        if (!this.open) this.abrir();
+        this.moverDestaque(-1);
+        break;
+      case 'Escape':
+        if (this.open) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          this.cancelarSemAlterar();
+        }
+        break;
+      case 'Tab':
+        if (this.open) {
+          this.pulouCommitNoBlur = true;
+          this.syncSearchFromValue();
+          this.fechar();
+        }
+        break;
+      case 'Enter':
+        this.aoEnter(ev);
+        break;
+      default:
+        break;
+    }
+  }
+
+  aoEnter(ev: Event): void {
+    const tecla = ev as KeyboardEvent;
+    if (tecla.shiftKey || this.interacaoDesabilitada) return;
+    if (this.open) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      const qVazio = !this.search.trim();
+      const semValor = this.value == null || this.value === '';
+      if (!this.required && semValor && qVazio && !this.filtrarPorTexto && !this.destaqueAlteradoPeloTeclado) {
+        this.fechar();
+        queueMicrotask(() => this.enterAvancar.emit());
+        return;
+      }
+      const destacada =
+        this.indiceDestaque !== null ? this.filtered[this.indiceDestaque] : undefined;
+      if (destacada && !destacada.disabled) {
+        this.select(destacada, true);
+        return;
+      }
+      const vis = this.visibleOptions.filter(o => !o.disabled);
+      if (vis.length === 1) {
+        this.select(vis[0], true);
+        return;
+      }
+      const q = this.search.trim().toLowerCase();
+      const exato = vis.find(o => o.label.toLowerCase() === q);
+      if (exato) {
+        this.select(exato, true);
+        return;
+      }
+      if (!this.required && semValor && qVazio && !this.destaqueAlteradoPeloTeclado) {
+        this.fechar();
+        queueMicrotask(() => this.enterAvancar.emit());
+      }
+      return;
+    }
+    ev.preventDefault();
+    ev.stopPropagation();
+    this.enterAvancar.emit();
+  }
+
+  /** Recolhe ao clicar na área de texto com o painel já aberto (mousedown antes do foco abrir de novo). */
+  aoMouseDownInput(event: MouseEvent): void {
+    if (this.interacaoDesabilitada) return;
+    if (this.open) {
+      event.preventDefault();
+      this.fechar();
+    }
+  }
+
+  alternarPainelSeta(event: MouseEvent): void {
+    event.preventDefault();
+    event.stopPropagation();
+    if (this.interacaoDesabilitada) return;
+    if (this.open) {
+      this.fechar();
+      return;
+    }
+    const input = this.display?.nativeElement?.querySelector('input') as HTMLInputElement | null;
+    input?.focus();
+    this.abrir();
   }
 
   abrir(): void {
-    if (this.recolocandoFoco) {
-      this.recolocandoFoco = false;
-      return;
-    }
-    if (this.disabled) return;
+    if (this.interacaoDesabilitada) return;
+    this.cvaOnTouched();
     this.open = true;
     this.filtrarPorTexto = false;
-    if (!this.remoteSearch) {
+    this.destaqueAlteradoPeloTeclado = false;
+    if (!this.buscaRemotaAtiva) {
       this.filtered = [...this.options];
       this.page = 1;
     } else {
       this.aplicarFiltroOpcoes();
+      if (this.fetchItems) {
+        this.agendarBuscaRemota(0);
+      }
     }
+    this.reiniciarDestaque();
     this.ligarReposicaoViewport();
     this.cd.detectChanges();
     this.posicionarPainel();
@@ -227,6 +584,7 @@ export class ComboboxCustomizadaComponent implements OnChanges, OnDestroy {
   fechar(): void {
     const confirmar = this.blurAdiado;
     this.open = false;
+    this.indiceDestaque = null;
     this.abreAcima = false;
     this.painelEstilo = {};
     this.preservarAbertura = false;
@@ -249,18 +607,27 @@ export class ComboboxCustomizadaComponent implements OnChanges, OnDestroy {
 
   onSearch(): void {
     this.filtrarPorTexto = true;
-    this.aplicarFiltroOpcoes();
-    this.searchChange.emit(this.search);
+    if (this.fetchItems) {
+      this.aplicarFiltroHibridoRemoto();
+    } else {
+      this.aplicarFiltroOpcoes();
+    }
+
+    if (this.buscaRemotaAtiva) {
+      this.agendarBuscaRemota();
+    } else {
+      this.searchChange.emit(this.search);
+    }
     if (this.value != null && this.value !== '') {
       const found = this.options.find(o => o.value == this.value);
       if (!found || found.label !== this.search) {
         this.value = null;
-        this.valueChange.emit(null);
+        this.emitValor(null, null, false);
       }
     }
     if (this.open) {
-      this.cd.detectChanges();
-      this.posicionarPainel();
+      this.cd.markForCheck();
+      this.agendarReposicaoPainel();
     }
   }
 
@@ -268,11 +635,15 @@ export class ComboboxCustomizadaComponent implements OnChanges, OnDestroy {
     return this.value != null && this.value == o.value;
   }
 
-  select(o: ComboboxOption): void {
+  select(o: ComboboxOption, avancarApos = false): void {
+    if (o.disabled) return;
     this.value = o.value;
     this.search = o.label;
-    this.valueChange.emit(o.value);
+    this.emitValor(o.value, o);
     this.fechar();
+    if (avancarApos) {
+      queueMicrotask(() => this.enterAvancar.emit());
+    }
   }
 
   onInputBlur(): void {
@@ -284,13 +655,89 @@ export class ComboboxCustomizadaComponent implements OnChanges, OnDestroy {
       }
       this.blurAdiado = true;
       this.fechar();
+      if (!this.pulouCommitNoBlur) {
+        this.commitSearchToValue();
+      }
+      this.pulouCommitNoBlur = false;
+      this.blurCommit.emit(this.value ?? null);
     }, 0);
+  }
+
+  opcaoDomId(indiceNaPagina: number): string | null {
+    if (!this.effectiveInputId) return null;
+    return `${this.effectiveInputId}-opt-p${this.page}-i${indiceNaPagina}`;
+  }
+
+  private cancelarSemAlterar(): void {
+    this.syncSearchFromValue();
+    this.fechar();
+  }
+
+  private indicesNavegaveis(): number[] {
+    return this.filtered
+      .map((o, i) => ({ o, i }))
+      .filter(x => !x.o.disabled)
+      .map(x => x.i);
+  }
+
+  private moverDestaque(delta: 1 | -1): void {
+    const nav = this.indicesNavegaveis();
+    if (!nav.length) {
+      this.indiceDestaque = null;
+      return;
+    }
+    if (this.indiceDestaque === null) {
+      if (this.value != null && this.value !== '') {
+        const sel = this.filtered.findIndex(o => o.value == this.value && !o.disabled);
+        this.indiceDestaque = sel >= 0 ? sel : nav[0];
+      } else {
+        this.indiceDestaque = delta > 0 ? nav[0] : nav[nav.length - 1];
+      }
+    } else {
+      const pos = nav.indexOf(this.indiceDestaque);
+      const base = pos >= 0 ? pos : 0;
+      let next = base + delta;
+      if (next < 0) next = nav.length - 1;
+      if (next >= nav.length) next = 0;
+      this.indiceDestaque = nav[next];
+    }
+    this.page = Math.floor(this.indiceDestaque / this.pageSize) + 1;
+    this.destaqueAlteradoPeloTeclado = true;
+    this.cd.detectChanges();
+    this.scrollOpcaoDestacada();
+  }
+
+  private scrollOpcaoDestacada(): void {
+    queueMicrotask(() => {
+      const idx = this.indiceDestaqueNaPagina;
+      if (idx === null) return;
+      const lista = this.painel?.nativeElement?.querySelector('.combo-lista');
+      const itens = lista?.querySelectorAll<HTMLElement>('.combo-item');
+      itens?.[idx]?.scrollIntoView({ block: 'nearest' });
+    });
+  }
+
+  private reiniciarDestaque(): void {
+    const nav = this.indicesNavegaveis();
+    if (!nav.length) {
+      this.indiceDestaque = null;
+      return;
+    }
+    if (this.value != null && this.value !== '') {
+      const sel = this.filtered.findIndex(o => o.value == this.value && !o.disabled);
+      this.indiceDestaque = sel >= 0 ? sel : nav[0];
+    } else {
+      this.indiceDestaque = nav[0];
+    }
+    if (this.indiceDestaque !== null) {
+      this.page = Math.floor(this.indiceDestaque / this.pageSize) + 1;
+    }
   }
 
   clear(): void {
     this.value = null;
     this.search = '';
-    this.valueChange.emit(null);
+    this.emitValor(null);
     this.onSearch();
   }
 
@@ -326,7 +773,16 @@ export class ComboboxCustomizadaComponent implements OnChanges, OnDestroy {
         ? { top: 'auto', bottom: `${window.innerHeight - rect.top + MARGEM}px` }
         : { top: `${rect.bottom + MARGEM}px`, bottom: 'auto' }),
     };
-    this.cd.detectChanges();
+    this.cd.markForCheck();
+  }
+
+  private agendarReposicaoPainel(): void {
+    if (this.posicionarPainelAgendado) return;
+    this.posicionarPainelAgendado = true;
+    requestAnimationFrame(() => {
+      this.posicionarPainelAgendado = false;
+      if (this.open) this.posicionarPainel();
+    });
   }
 
   private ligarReposicaoViewport(): void {
@@ -403,12 +859,284 @@ export class ComboboxCustomizadaComponent implements OnChanges, OnDestroy {
     return barraHorizontal > 1 && y >= rect.bottom - barraHorizontal - 1;
   }
 
+  private agendarBuscaRemota(debounceMs = REMOTE_DEBOUNCE_MS): void {
+    clearTimeout(this.debounceSearchTimer);
+    const min = this.minBuscaEfetivo;
+
+    if (this.fetchItems) {
+      const q = this.search.trim();
+      const modoInicial = min <= 0 ? q.length === 0 : q.length < min;
+      const modoRefinado = min <= 0 ? q.length > 0 : q.length >= min;
+
+      if (modoInicial) {
+        if (q.length > 0) {
+          this.remotePending = false;
+          this.fetchErroInterno = false;
+          this.searchChange.emit(this.search);
+          this.cd.markForCheck();
+          return;
+        }
+        if (this.opcoesIniciaisRemotas.length > 0) {
+          this.remotePending = false;
+          this.fetchErroInterno = false;
+          this.searchChange.emit(this.search);
+          this.cd.markForCheck();
+          return;
+        }
+      } else if (!modoRefinado) {
+        this.remotePending = false;
+        this.searchChange.emit(this.search);
+        this.cd.markForCheck();
+        return;
+      }
+
+      this.remotePending = true;
+      this.cd.markForCheck();
+      const run = () => {
+        this.remotePending = false;
+        const qAtual = this.search.trim();
+        this.searchChange.emit(this.search);
+        const refinada = min <= 0 ? qAtual.length > 0 : qAtual.length >= min;
+        this.executarFetchInterno(!refinada, refinada ? qAtual : '');
+        this.cd.markForCheck();
+      };
+      if (debounceMs <= 0) {
+        run();
+        return;
+      }
+      this.debounceSearchTimer = setTimeout(run, debounceMs);
+      return;
+    }
+
+    const q = this.search.trim();
+
+    if (q.length < min) {
+      this.remotePending = false;
+      this.searchChange.emit(this.search);
+      this.cd.markForCheck();
+      return;
+    }
+    this.remotePending = true;
+    this.cd.markForCheck();
+    const runRemoto = () => {
+      this.remotePending = false;
+      this.searchChange.emit(this.search);
+      this.cd.markForCheck();
+    };
+    if (debounceMs <= 0) {
+      runRemoto();
+      return;
+    }
+    this.debounceSearchTimer = setTimeout(runRemoto, debounceMs);
+  }
+
+  private executarFetchInterno(cargaInicial: boolean, consultaEfetiva?: string): void {
+    if (!this.fetchItems || this.interacaoDesabilitada) return;
+    const q = cargaInicial ? '' : (consultaEfetiva ?? this.search.trim());
+    const min = this.minBuscaEfetivo;
+    if (!cargaInicial && min > 0 && q.length < min) return;
+
+    const cacheKey = this.chaveCacheRemoto(cargaInicial, q);
+    const emCache = this.cacheResultadosRemotos.get(cacheKey);
+    if (emCache) {
+      this.aplicarOpcoesRemotas(emCache, cargaInicial);
+      this.buscaRemotaConcluida = true;
+      this.remotePending = false;
+      this.remoteLoading = false;
+      this.buscaRemotaEmAndamento = false;
+      this.cd.markForCheck();
+      return;
+    }
+
+    this.remoteFetchSeq++;
+    const seq = this.remoteFetchSeq;
+    this.remoteLoading = true;
+    this.buscaRemotaEmAndamento = true;
+    this.fetchErroInterno = false;
+    this.fetchSub?.unsubscribe();
+    this.fetchSub = this.fetchItems(q).pipe(
+      catchError(() => {
+        this.fetchErroInterno = true;
+        return of([] as ComboboxItem[]);
+      }),
+      finalize(() => {
+        if (seq !== this.remoteFetchSeq) return;
+        this.remoteLoading = false;
+        this.buscaRemotaEmAndamento = false;
+        this.buscaRemotaConcluida = true;
+        this.cd.markForCheck();
+      })
+    ).subscribe(items => {
+      if (seq !== this.remoteFetchSeq) return;
+      const qAtual = cargaInicial ? '' : this.search.trim();
+      if (!cargaInicial && qAtual !== q) return;
+
+      const mapped = this.mapearItensRemotos(items);
+      this.registrarCacheRemoto(cacheKey, mapped);
+      this.aplicarOpcoesRemotas(mapped, cargaInicial);
+      this.atualizarRotuloDaSelecao();
+    });
+  }
+
+  private aplicarOpcoesRemotas(mapped: ComboboxOption[], cargaInicial: boolean): void {
+    if (cargaInicial) {
+      this.opcoesIniciaisRemotas = mapped;
+      this.ultimoFetchRefinado = null;
+    } else {
+      const termo = this.search.trim();
+      this.ultimoFetchRefinado = { termo, opcoes: mapped };
+    }
+    this.options = mapped;
+    this.reconstruirPoolRemoto();
+    this.aplicarFiltroHibridoRemoto();
+  }
+
+  private aplicarFiltroHibridoRemoto(): void {
+    const q = this.search.trim();
+    const min = this.minBuscaEfetivo;
+    this.reconstruirPoolRemoto();
+    const base =
+      !q
+        ? this.opcoesIniciaisRemotas
+        : min > 0 && q.length < min
+          ? this.opcoesIniciaisRemotas
+          : this.poolOpcoesRemotas;
+    if (!q) {
+      this.filtered = [...this.opcoesIniciaisRemotas];
+    } else {
+      const locais = this.filtrarOpcoesPorTexto(base, q);
+      const remotos = this.opcoesRespostaRemotaParaTermo(q);
+      this.filtered = this.unirOpcoesSemDuplicata(locais, remotos);
+    }
+    this.page = 1;
+    if (this.open) this.reiniciarDestaque();
+  }
+
+  private opcoesRespostaRemotaParaTermo(q: string): ComboboxOption[] {
+    const termo = q.trim();
+    const min = this.minBuscaEfetivo;
+    const refinado = min <= 0 ? termo.length > 0 : termo.length >= min;
+    if (!refinado || !this.ultimoFetchRefinado || this.ultimoFetchRefinado.termo !== termo) {
+      return [];
+    }
+    return [...this.ultimoFetchRefinado.opcoes];
+  }
+
+  private unirOpcoesSemDuplicata(
+    primeiro: ComboboxOption[],
+    segundo: ComboboxOption[]
+  ): ComboboxOption[] {
+    const porValor = new Map<string | number, ComboboxOption>();
+    for (const o of [...primeiro, ...segundo]) {
+      if (!porValor.has(o.value)) porValor.set(o.value, o);
+    }
+    return Array.from(porValor.values());
+  }
+
+  private reconstruirPoolRemoto(): void {
+    const porValor = new Map<string | number, ComboboxOption>();
+    const add = (lista: ComboboxOption[]) => {
+      for (const o of lista) {
+        if (!porValor.has(o.value)) porValor.set(o.value, o);
+      }
+    };
+    add(this.opcoesIniciaisRemotas);
+    for (const [chave, lista] of this.cacheResultadosRemotos) {
+      if (!this.chaveCacheDoContextoAtual(chave)) continue;
+      add(lista);
+    }
+    this.poolOpcoesRemotas = Array.from(porValor.values());
+  }
+
+  private chaveCacheDoContextoAtual(chave: string): boolean {
+    const ctx = String(this.remoteContextKey ?? '');
+    return chave.startsWith(`${ctx}::`);
+  }
+
+  private registrarCacheRemoto(chave: string, opcoes: ComboboxOption[]): void {
+    if (this.cacheResultadosRemotos.has(chave)) {
+      this.cacheResultadosRemotos.delete(chave);
+    }
+    this.cacheResultadosRemotos.set(chave, opcoes);
+    while (this.cacheResultadosRemotos.size > MAX_ENTRADAS_CACHE_REMOTO) {
+      const antiga = this.cacheResultadosRemotos.keys().next().value as string;
+      this.cacheResultadosRemotos.delete(antiga);
+    }
+  }
+
+  private normalizarTextoBusca(texto: string): string {
+    return texto
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .toLowerCase();
+  }
+
+  private opcaoCorrespondeBusca(opcao: ComboboxOption, texto: string): boolean {
+    const q = this.normalizarTextoBusca(texto.trim());
+    if (!q) return true;
+    const label = this.normalizarTextoBusca(opcao.label);
+    const val = this.normalizarTextoBusca(String(opcao.value ?? ''));
+    return label.includes(q) || val.includes(q);
+  }
+
+  private chaveCacheRemoto(cargaInicial: boolean, q: string): string {
+    const ctx = this.remoteContextKey ?? '';
+    return `${ctx}::${cargaInicial ? '__init__' : q}`;
+  }
+
+  private limparCacheRemoto(): void {
+    this.opcoesIniciaisRemotas = [];
+    this.poolOpcoesRemotas = [];
+    this.ultimoFetchRefinado = null;
+    this.buscaRemotaConcluida = false;
+    this.fetchErroInterno = false;
+    this.cacheResultadosRemotos.clear();
+    this.remoteFetchSeq++;
+    this.fetchSub?.unsubscribe();
+    this.options = [];
+    this.filtered = [];
+  }
+
+  private mapearItensRemotos(items: ComboboxItem[] | null | undefined): ComboboxOption[] {
+    return (items ?? []).map(i => {
+      const id = (i.id ?? '').trim();
+      const value = /^\d+$/.test(id) ? Number(id) : id;
+      return { value, label: i.label };
+    });
+  }
+
+  private filtrarOpcoesPorTexto(opcoes: ComboboxOption[], texto: string): ComboboxOption[] {
+    const q = (texto ?? '').trim();
+    if (!q) return [...opcoes];
+    return opcoes.filter(o => this.opcaoCorrespondeBusca(o, q));
+  }
+
+  private emitValor(
+    v: number | string | null,
+    opcao?: ComboboxOption | null,
+    notifySelection = true
+  ): void {
+    this.valueChange.emit(v);
+    this.cvaOnChange(v);
+    if (!notifySelection) return;
+    if (opcao) {
+      this.selectionChange.emit({ id: String(opcao.value), label: opcao.label });
+    } else {
+      this.selectionChange.emit(null);
+    }
+  }
+
   private aplicarFiltroOpcoes(): void {
     const q = this.search.trim();
     const qLower = q.toLowerCase();
-    if (this.minSearchLength > 0 && q.length < this.minSearchLength) {
+    const min = this.minBuscaEfetivo;
+    if (this.fetchItems) {
+      this.aplicarFiltroHibridoRemoto();
+      return;
+    }
+    if (this.remoteSearch && min > 0 && q.length < min) {
       this.filtered = [];
-    } else if (this.remoteSearch) {
+    } else if (this.buscaRemotaAtiva) {
       this.filtered = [...this.options];
     } else if (!this.filtrarPorTexto) {
       this.filtered = [...this.options];
@@ -418,23 +1146,39 @@ export class ComboboxCustomizadaComponent implements OnChanges, OnDestroy {
         : this.options.filter(o => o.label.toLowerCase().includes(qLower));
     }
     this.page = 1;
+    if (this.open) {
+      this.reiniciarDestaque();
+    }
   }
 
   private syncSearchFromValue(): void {
-    if (this.value == null || this.value === '') {
+    if (this.valorConsideradoVazio(this.value)) {
       this.search = '';
       return;
     }
     const found = this.options.find(o => o.value == this.value);
-    this.search = found?.label ?? String(this.value ?? '');
+    if (found) {
+      this.search = found.label;
+    } else if (this.displayLabel?.trim()) {
+      this.search = this.displayLabel.trim();
+    } else {
+      this.search = String(this.value ?? '');
+    }
   }
 
   /** A lista chega depois do valor. Com o campo fechado, o texto passa a ser o nome. */
   private atualizarRotuloDaSelecao(): void {
-    if (this.open || this.value == null || this.value === '') return;
+    if (this.open || this.valorConsideradoVazio(this.value)) return;
     const found = this.options.find(o => o.value == this.value);
     if (found) this.search = found.label;
     else if (typeof this.value === 'string') this.search = this.value;
+  }
+
+  /** `0` sem item na lista = não selecionado (IDs de FK inicializados com zero). */
+  private valorConsideradoVazio(v: number | string | null | undefined): boolean {
+    if (v == null || v === '') return true;
+    if ((v === 0 || v === '0') && !this.options.some(o => o.value == v)) return true;
+    return false;
   }
 
   private commitSearchToValue(): void {
@@ -443,7 +1187,7 @@ export class ComboboxCustomizadaComponent implements OnChanges, OnDestroy {
       if (this.value != null && this.value !== '') {
         this.value = null;
         this.search = '';
-        this.valueChange.emit(null);
+        this.emitValor(null);
       }
       return;
     }
@@ -455,20 +1199,13 @@ export class ComboboxCustomizadaComponent implements OnChanges, OnDestroy {
       if (partial.length === 1) found = partial[0];
     }
     if (!found) {
-      if (this.aceitarTextoLivre) {
-        if (this.value !== q) {
-          this.value = q;
-          this.valueChange.emit(q);
-        }
-        return;
-      }
-      if (!this.remoteSearch) this.syncSearchFromValue();
+      if (!this.buscaRemotaAtiva) this.syncSearchFromValue();
       return;
     }
     if (found.value != this.value) {
       this.value = found.value;
       this.search = found.label;
-      this.valueChange.emit(found.value);
+      this.emitValor(found.value, found);
       return;
     }
     this.search = found.label;

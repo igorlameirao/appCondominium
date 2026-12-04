@@ -32,6 +32,19 @@ export interface PreferenciaNotificacaoSalvarItem {
   ativoEmail: boolean;
 }
 
+export interface NotificacaoEncomendaDelegadoItem {
+  idPessoa: number;
+  nome: string;
+  unidadeExibicao: string;
+  ativoNaUnidade: boolean;
+}
+
+export interface NotificacaoEncomendaDelegadoCandidato {
+  idPessoa: number;
+  nome: string;
+  unidadeExibicao: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ContaService {
   readonly perfil = signal<PerfilConta | null>(null);
@@ -106,6 +119,30 @@ export class ContaService {
   ): Observable<PreferenciaNotificacaoLista> {
     return this.http.put<PreferenciaNotificacaoLista>(`${environment.apiUrl}/conta/preferencias-notificacao`, {
       preferencias,
+    });
+  }
+
+  listarDelegadosNotificacaoEncomenda(idVinculo: number): Observable<NotificacaoEncomendaDelegadoItem[]> {
+    return this.http.get<NotificacaoEncomendaDelegadoItem[]>(
+      `${environment.apiUrl}/conta/notificacao-encomenda/delegados`,
+      { params: { idVinculo } },
+    );
+  }
+
+  buscarCandidatosDelegadosNotificacaoEncomenda(
+    idVinculo: number,
+    filter: string,
+  ): Observable<NotificacaoEncomendaDelegadoCandidato[]> {
+    return this.http.get<NotificacaoEncomendaDelegadoCandidato[]>(
+      `${environment.apiUrl}/conta/notificacao-encomenda/delegados/candidatos`,
+      { params: { idVinculo, filter } },
+    );
+  }
+
+  salvarDelegadosNotificacaoEncomenda(idVinculo: number, idPessoasDelegadas: number[]): Observable<void> {
+    return this.http.put<void>(`${environment.apiUrl}/conta/notificacao-encomenda/delegados`, {
+      idVinculo,
+      idPessoasDelegadas,
     });
   }
 

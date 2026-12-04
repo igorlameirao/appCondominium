@@ -134,6 +134,8 @@ public class PreferenciaNotificacaoTests
             null!,
             new StorageTestsEmailSenderVazio(),
             new PreferenciaNotificacaoService(ctx.Db),
+            new NotificacaoEncomendaDelegadoService(ctx.Db),
+            new PessoaDispositivoPushService(ctx.Db),
             Microsoft.Extensions.Logging.Abstractions.NullLogger<ContaController>.Instance);
 
         if (idPessoa is not null)

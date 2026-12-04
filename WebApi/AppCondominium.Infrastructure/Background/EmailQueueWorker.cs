@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using AppCondominium.Application.Interfaces;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -30,11 +31,33 @@ public sealed class EmailQueueWorker : BackgroundService
         {
             try
             {
+                var ciclo = Stopwatch.StartNew();
                 using var scope = _scopeFactory.CreateScope();
+                var encomendaNotificacoes = scope.ServiceProvider.GetRequiredService<IEncomendaNotificacaoService>();
+                var encomendaNotificacoesPush = scope.ServiceProvider.GetRequiredService<IEncomendaNotificacaoPushService>();
+
+                var swNotif = Stopwatch.StartNew();
+                var notifProcessadas = await encomendaNotificacoes.ReprocessarEnfileiramentosPendentesAsync(20, stoppingToken);
+                var pushProcessados = await encomendaNotificacoesPush.ReprocessarPendentesAsync(20, stoppingToken);
+                var notifMs = swNotif.ElapsedMilliseconds;
+
                 var email = scope.ServiceProvider.GetRequiredService<IEmailService>();
-                var n = await email.ProcessarFilaAsync(20, stoppingToken);
-                if (n > 0)
-                    _logger.LogInformation("EmailQueueWorker: {Count} e-mail(s) enviado(s).", n);
+                var swEmail = Stopwatch.StartNew();
+                var emailsEnviados = await email.ProcessarFilaAsync(20, stoppingToken);
+                var emailMs = swEmail.ElapsedMilliseconds;
+
+                if (notifProcessadas > 0 || pushProcessados > 0 || emailsEnviados > 0)
+                {
+                    _logger.LogInformation(
+                        "EmailQueueWorker: {EmailsEnviados} e-mail(s) enviado(s).", emailsEnviados);
+                }
+
+                if (notifProcessadas > 0 || pushProcessados > 0 || emailsEnviados > 0 || ciclo.ElapsedMilliseconds >= 200)
+                {
+                    _logger.LogDebug(
+                        "EmailQueueWorker diagnóstico cicloMs={CicloMs} notifMs={NotifMs} notifCount={NotifCount} pushCount={PushCount} emailMs={EmailMs} emailCount={EmailCount}",
+                        ciclo.ElapsedMilliseconds, notifMs, notifProcessadas, pushProcessados, emailMs, emailsEnviados);
+                }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
             catch (Exception ex)

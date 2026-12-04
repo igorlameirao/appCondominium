@@ -35,13 +35,14 @@ import type { HugArquivoPreviewTipo } from '../hug-file-upload/hug-arquivo.util'
         } @else {
           <div
             class="hug-img-preview__compacto-vazio"
+            [attr.id]="idFocoQuadroVazio || null"
             [attr.role]="bloquearSelecao ? null : 'button'"
-            [attr.tabindex]="bloquearSelecao ? -1 : 0"
+            [attr.tabindex]="tabindexQuadroVazio"
             [attr.aria-disabled]="bloquearSelecao"
             [attr.aria-busy]="carregando ? 'true' : null"
             [attr.aria-label]="labelQuadro"
             (click)="aoQuadroClick($event)"
-            (keydown.enter)="!bloquearSelecao && acaoSubstituir.emit()"
+            (keydown.enter)="aoEnterQuadroVazio($event)"
             (keydown.space)="$event.preventDefault(); !bloquearSelecao && acaoSubstituir.emit()">
             @if (carregando) {
               <span class="hug-img-preview__carregando-anel" aria-hidden="true"></span>
@@ -186,6 +187,9 @@ export class HugFilePreviewComponent {
   @Input() exibirSubstituir = true;
   @Input() exibirRemover = true;
   @Input() exibirBaixar = false;
+  /** Quando true, o quadro vazio não entra na ordem Tab (foco via contêiner pai). */
+  @Input() suprimirTabQuadroVazio = false;
+  @Input() idFocoQuadroVazio = '';
 
   @Output() acaoSubstituir = new EventEmitter<void>();
   @Output() acaoVisualizar = new EventEmitter<void>();
@@ -228,8 +232,22 @@ export class HugFilePreviewComponent {
     return this.bloquearEdicao;
   }
 
+  get tabindexQuadroVazio(): number {
+    if (this.bloquearSelecao) return -1;
+    if (this.suprimirTabQuadroVazio) return -1;
+    return 0;
+  }
+
   get desabilitadoVisual(): boolean {
     return this.disabled || this.carregando;
+  }
+
+  aoEnterQuadroVazio(ev: Event): void {
+    if (this.bloquearSelecao) return;
+    const tecla = ev as KeyboardEvent;
+    tecla.preventDefault();
+    tecla.stopPropagation();
+    this.acaoSubstituir.emit();
   }
 
   aoQuadroClick(ev: MouseEvent): void {

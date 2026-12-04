@@ -356,3 +356,15 @@
 .confirm-modal--leitura .lst-contexto__titulo {
   margin-bottom: 12px;
 }
+
+/* Passaporte digital (Minhas encomendas) — largura acima do modal-sge-form padrão (480px). */
+.confirm-modal.modal-sge-form.pass-dialog {
+  width: min(720px, calc(100vw - 32px));
+  max-width: min(720px, calc(100vw - 32px));
+}
+
+@media (max-width: 640px) {
+  .confirm-modal.modal-sge-form.pass-dialog .pass-dialog__grade {
+    grid-template-columns: 1fr;
+  }
+}

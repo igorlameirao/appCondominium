@@ -15,7 +15,6 @@ abstract final class HomeDemoData {
       roleLabel: 'Morador',
       unitLabel: 'Torre A — Apto 302',
     ),
-    notificationCount: 3,
     featuredHighlights: [
       HomeFeaturedHighlight(
         id: 'highlight-assembleia-nov',
@@ -60,7 +59,6 @@ abstract final class HomeDemoData {
         id: 'correspondencias',
         label: 'Encomendas',
         icon: Icons.mail_outline_rounded,
-        badgeCount: 2,
       ),
       HomeShortcutItem(
         id: 'ocorrencias',
@@ -82,16 +80,6 @@ abstract final class HomeDemoData {
         status: HomePendingStatus(
           label: 'Em aberto',
           kind: HomePendingStatusKind.danger,
-        ),
-      ),
-      HomePendingItem(
-        id: 'encomenda',
-        title: 'Encomenda disponível',
-        subtitle: 'Recebida em: 11/11/2026',
-        icon: Icons.inventory_2_outlined,
-        status: HomePendingStatus(
-          label: 'Retirar',
-          kind: HomePendingStatusKind.success,
         ),
       ),
       HomePendingItem(
@@ -192,6 +180,11 @@ abstract final class HomeDemoData {
           id: 'encomendas',
           label: 'Encomendas',
           icon: Icons.inventory_2_outlined,
+        ),
+        HomeDrawerNavItem(
+          id: 'encomendas-portaria',
+          label: 'Encomendas — portaria',
+          icon: Icons.local_shipping_outlined,
         ),
         HomeDrawerNavItem(
           id: 'visitantes',

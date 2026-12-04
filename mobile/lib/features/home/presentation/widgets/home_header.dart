@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../app/router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/constants/asset_paths.dart';
@@ -8,17 +10,16 @@ import '../../../../shared/widgets/auth/coming_soon_message.dart';
 import '../../../units/application/selected_unit_notifier.dart';
 import '../../../context/presentation/context_switch_sheets.dart';
 import '../../domain/models/home_models.dart';
+import '../providers/home_notification_badge_provider.dart';
 
 class HomeHeader extends ConsumerWidget {
   const HomeHeader({
     super.key,
     required this.condominium,
-    required this.notificationCount,
     required this.resident,
   });
 
   final HomeCondominiumSelection condominium;
-  final int notificationCount;
   final HomeResidentContext resident;
 
   @override
@@ -29,6 +30,7 @@ class HomeHeader extends ConsumerWidget {
     final singleCondominio =
         vinculos != null && vinculos.length <= 1;
     final showCondominioSwitcher = !singleCondominio;
+    final badgeCount = ref.watch(homeNotificationBadgeCountProvider);
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -82,7 +84,11 @@ class HomeHeader extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            _NotificationBell(count: notificationCount, color: primary),
+            _NotificationBell(
+              count: badgeCount,
+              color: primary,
+              onTap: () => context.push(AppRoute.homeCentralNotificacoes.path),
+            ),
             const SizedBox(width: 4),
             _UserAvatar(resident: resident),
           ],
@@ -171,15 +177,20 @@ class _CondominiumNameRow extends StatelessWidget {
 }
 
 class _NotificationBell extends StatelessWidget {
-  const _NotificationBell({required this.count, required this.color});
+  const _NotificationBell({
+    required this.count,
+    required this.color,
+    required this.onTap,
+  });
 
   final int count;
   final Color color;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
-      onTap: () => showComingSoonMessage(context),
+      onTap: onTap,
       customBorder: const CircleBorder(),
       child: SizedBox(
         width: 40,
