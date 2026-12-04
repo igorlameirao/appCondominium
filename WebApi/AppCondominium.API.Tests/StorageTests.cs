@@ -79,7 +79,8 @@ public class ContaFotoStorageTests
         });
         var controller = new ContaController(
             db, tenant, new PermissaoVazia(), new SenhaNula(),
-            new ArquivoAplicacao(arquivos), chaves, new FaceEmbeddingSync(db),
+            new ArquivoAplicacao(arquivos), chaves,
+            new FaceEmbeddingSync(db, arquivos, chaves, new GeradorEmbeddingVazio()),
             new EmailSenderVazio(), new PreferenciaNotificacaoService(db),
             new NotificacaoEncomendaDelegadoService(db),
             new PessoaDispositivoPushService(db),
