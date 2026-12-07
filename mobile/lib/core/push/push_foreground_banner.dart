@@ -7,5 +7,5 @@ class PushForegroundBanner {
   });
 
   final String texto;
-  final EncomendaPushPayload? payload;
+  final AppPushPayload? payload;
 }

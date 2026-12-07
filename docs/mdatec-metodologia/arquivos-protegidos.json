@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "descricao": "Paths que exigem autorização explícita APP-AUTORIZAR, análise de impacto e mdatec-qualidade antes de editar.",
+  "notaImpactoIndireto": "Alterações aqui podem regredir telas homologadas sem tocar nos ficheiros dessas telas.",
+  "grupos": [
+    {
+      "id": "infra-listagens",
+      "titulo": "Infraestrutura compartilhada de listagens",
+      "prefixos": [
+        "frontend/src/app/shared/lista-sge/",
+        "frontend/src/app/shared/list-loading-modal/",
+        "frontend/src/app/shared/lst-situacao-cadastral/",
+        "frontend/src/app/shared/paginacao.ts",
+        "frontend/src/app/shared/list-card-hug-layout.styles.ts"
+      ]
+    },
+    {
+      "id": "estilos-hug",
+      "titulo": "Estilos Hug compartilhados",
+      "prefixos": [
+        "frontend/src/styles/lista-sge.css",
+        "frontend/src/styles/cadastro.css",
+        "frontend/src/styles/combobox-sge.css",
+        "frontend/src/styles/form-acoes.css",
+        "frontend/src/styles/modal-sge.css",
+        "frontend/src/styles-buttons.css",
+        "frontend/src/styles-premium-shell.css"
+      ]
+    },
+    {
+      "id": "combobox-shared",
+      "titulo": "Combobox personalizada",
+      "prefixos": ["frontend/src/app/shared/combobox-customizada/"]
+    },
+    {
+      "id": "shell-app",
+      "titulo": "Shell aplicação",
+      "prefixos": [
+        "frontend/src/app/app.component.ts",
+        "frontend/src/app/app.component.html"
+      ]
+    },
+    {
+      "id": "campos-data-shared",
+      "titulo": "Componentes data/hora compartilhados",
+      "prefixos": [
+        "frontend/src/app/shared/campo-data/",
+        "frontend/src/app/shared/campo-data-hora/"
+      ]
+    },
+    {
+      "id": "telas-catalogo",
+      "titulo": "Ficheiros das referências no catálogo",
+      "origem": "catalogo-referencias-homologadas.json",
+      "campo": "arquivos"
+    },
+    {
+      "id": "governanca-metodologia",
+      "titulo": "Governança MDATEC — orquestrador, rules geridas, agents, skills, hooks, catálogos",
+      "prefixos": [
+        ".cursor/rules/mdatec-orquestrador-appcondominium.mdc",
+        ".cursor/agents/",
+        ".cursor/skills/",
+        ".cursor/hooks.json",
+        ".cursor/hooks/",
+        ".cursor/mdatec/hooks-config.json",
+        "docs/mdatec-metodologia/",
+        ".mdatec/version.lock",
+        ".mdatec/materialize.manifest.json",
+        "AGENTS.md"
+      ]
+    }
+  ],
+  "verificacaoAntesDeEditar": "Consultar este ficheiro e o catálogo antes do primeiro Write/StrReplace no escopo."
+}

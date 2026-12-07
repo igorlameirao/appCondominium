@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "faseImplementacao": "1.0",
+  "auditoria": {
+    "habilitada": true,
+    "diretorioRelativo": ".cursor/mdatec/audit"
+  },
+  "enforcement": {
+    "protegidosPreToolUse": true,
+    "gitBloqueioDestrutivo": true,
+    "gitBloquearNoVerify": true,
+    "subagentModeloPreToolUse": true,
+    "catalogoJsonValido": true,
+    "failClosedOnHookError": true
+  },
+  "segmentosSomenteLeitura": [],
+  "ficheirosAgenteNaoPodeEscrever": [".cursor/mdatec/autorizacoes.local.json"],
+  "recuperacao": {
+    "pausaEmergencia": "APP-HOOKS-PAUSA (utilizador) ou apagar .cursor/mdatec/hooks.pausa",
+    "desativarProjeto": "Renomear .cursor/hooks.json para hooks.json.disabled e reiniciar Cursor",
+    "nota": "MDATEC_HOOKS_DISABLE via Shell do Agent é bloqueado; variável só no ambiente Windows fora do Agent."
+  },
+  "autorizacao": {
+    "via": "beforeSubmitPrompt",
+    "comandos": ["APP-AUTORIZAR", "APP-GIT-COMMIT", "APP-GIT-PR", "APP-REVOGAR", "APP-SUBAGENT", "APP-HOOKS-PAUSA"]
+  }
+}

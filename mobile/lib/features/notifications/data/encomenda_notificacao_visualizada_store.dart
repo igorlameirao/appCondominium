@@ -37,6 +37,27 @@ class EncomendaNotificacaoVisualizadaStore {
     );
     if (set.contains(idGuardaEncomenda)) return;
     set.add(idGuardaEncomenda);
+    await _persistir(idPessoa, idCondominio, set);
+  }
+
+  Future<void> marcarTodas({
+    required int idPessoa,
+    required int idCondominio,
+    required Iterable<int> idsGuardaEncomenda,
+  }) async {
+    final set = readVisualizadas(
+      idPessoa: idPessoa,
+      idCondominio: idCondominio,
+    );
+    var alterou = false;
+    for (final id in idsGuardaEncomenda) {
+      if (set.add(id)) alterou = true;
+    }
+    if (!alterou) return;
+    await _persistir(idPessoa, idCondominio, set);
+  }
+
+  Future<void> _persistir(int idPessoa, int idCondominio, Set<int> set) async {
     await _prefs.setStringList(
       _key(idPessoa, idCondominio),
       set.map((e) => e.toString()).toList(growable: false),

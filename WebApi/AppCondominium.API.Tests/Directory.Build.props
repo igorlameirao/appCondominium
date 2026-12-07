@@ -4,4 +4,9 @@
     <BuildingForTests>true</BuildingForTests>
     <BaseOutputPath>$(MSBuildThisFileDirectory)out\</BaseOutputPath>
   </PropertyGroup>
+
+  <!-- Mesmas exclusões que WebApi\Directory.Build.props (ficheiro local impede herança do pai). -->
+  <PropertyGroup>
+    <DefaultItemExcludes>$(DefaultItemExcludes);**/obj2/**;**/obj-test-build/**;**/out-test-build/**;**/_testout/**;**/_test_out/**</DefaultItemExcludes>
+  </PropertyGroup>
 </Project>

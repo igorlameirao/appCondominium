@@ -53,7 +53,9 @@ import type { HugArquivoPreviewTipo } from '../hug-file-upload/hug-arquivo.util'
             }
           </div>
         }
-        <ng-container *ngTemplateOutlet="barraAcoes" />
+        @if (temArquivo) {
+          <ng-container *ngTemplateOutlet="barraAcoes" />
+        }
       </div>
     } @else {
       <div

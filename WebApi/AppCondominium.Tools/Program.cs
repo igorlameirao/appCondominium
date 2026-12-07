@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 
 var fixUnidadeSchema = args.Any(a => string.Equals(a, "fix-unidade-schema", StringComparison.OrdinalIgnoreCase));
 var inspectPessoaVinculo = args.Any(a => string.Equals(a, "inspect-pessoa-vinculo", StringComparison.OrdinalIgnoreCase));
+var diagnoseChamadoSolicitante = args.Any(a => string.Equals(a, "diagnose-chamado-solicitante", StringComparison.OrdinalIgnoreCase));
 var migratePessoaVinculo = args.Any(a => string.Equals(a, "migrate-pessoa-vinculo", StringComparison.OrdinalIgnoreCase));
 var migrateConviteAcesso = args.Any(a => string.Equals(a, "migrate-convite-acesso", StringComparison.OrdinalIgnoreCase));
 var migrateEmailModule = args.Any(a => string.Equals(a, "migrate-email-module", StringComparison.OrdinalIgnoreCase));
@@ -43,6 +44,9 @@ try
 
     if (inspectPessoaVinculo)
         return await PessoaVinculoAwsMigration.InspectAsync(host.Services, logger, CancellationToken.None);
+
+    if (diagnoseChamadoSolicitante)
+        return await ChamadoSolicitanteComparacaoDiagnose.RunAsync(host.Services, logger, CancellationToken.None);
 
     if (migratePessoaVinculo)
         return await PessoaVinculoAwsMigration.MigrateAsync(host.Services, logger, allowDropLegacy, CancellationToken.None);

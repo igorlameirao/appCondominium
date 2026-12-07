@@ -170,6 +170,8 @@ class _NotificationPreferencesPageState
         return Icons.inventory_2_outlined;
       case 'ENCOMENDA_RETIRADA':
         return Icons.move_to_inbox_outlined;
+      case 'CHAMADO_ATUALIZACOES':
+        return Icons.campaign_outlined;
       default:
         return Icons.notifications_none_rounded;
     }
@@ -181,6 +183,8 @@ class _NotificationPreferencesPageState
         return 'Aviso quando uma encomenda for registrada.';
       case 'ENCOMENDA_RETIRADA':
         return 'Aviso quando uma encomenda for retirada.';
+      case 'CHAMADO_ATUALIZACOES':
+        return 'Avisos sobre abertura, andamento e demais movimentações dos chamados';
       default:
         return null;
     }

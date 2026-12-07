@@ -45,6 +45,10 @@ class HomeMainShortcuts extends ConsumerWidget {
       context.push(AppRoute.encomendasLista.path);
       return;
     }
+    if (item.id == 'ocorrencias') {
+      context.push(AppRoute.chamadosLista.path);
+      return;
+    }
     showComingSoonMessage(context);
   }
 }

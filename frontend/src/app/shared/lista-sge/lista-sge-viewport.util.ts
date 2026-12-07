@@ -38,10 +38,31 @@ export function estimarAlturaScrollMaxInicial(
 
 export type MedicaoListaSgeViewport = {
   capacidade: number;
+  espacoScroll: number;
   alturaScrollMax: number | null;
+  /** Altura representativa (1ª linha) — estável para cálculo de capacidade. */
   alturaLinha: number;
   alturaThead: number;
+  /** Alturas reais de cada `<tr>` do corpo, na ordem do DOM. */
+  alturasLinhasCorpo: number[];
 };
+
+/** Componentes da fórmula estrutural (debug / testes). */
+export type DetalheMedicaoEspacoScrollLista = {
+  espacoScroll: number;
+  mainClientHeight: number;
+  chromeWrapper: number;
+  chromePage: number;
+  chromePainelExcetoScroll: number;
+  metodo: 'estrutural' | 'fallback_rect';
+};
+
+/** `localStorage.LST_SGE_VIEWPORT_DEBUG=1` — logs de medição no console. */
+export function logListaSgeViewportDebug(evento: string, payload: Record<string, unknown>): void {
+  if (typeof localStorage === 'undefined') return;
+  if (localStorage.getItem('LST_SGE_VIEWPORT_DEBUG') !== '1') return;
+  console.info('[lstSgeViewport]', evento, payload);
+}
 
 function alturaElemento(el: Element | null | undefined): number {
   if (!el) return 0;
@@ -139,8 +160,55 @@ function medirEspacoScrollCentralCobranca(wrapper: HTMLElement): number {
   });
 }
 
-/** Espaço útil do scroll na listagem padrão, ancorado na viewport (evita clientHeight inflado pelo conteúdo). */
-function medirEspacoScrollListaPadrao(
+/**
+ * Espaço para a área rolável: altura de `.app-premium-main` menos chrome fixo
+ * (cabeçalho, filtros, rodapé) — **sem** medir retângulos do tbody nem `wrapper.bottom`.
+ */
+export function medirEspacoScrollListaEstrutural(
+  wrapper: HTMLElement,
+): DetalheMedicaoEspacoScrollLista {
+  const vazio: DetalheMedicaoEspacoScrollLista = {
+    espacoScroll: 0,
+    mainClientHeight: 0,
+    chromeWrapper: 0,
+    chromePage: 0,
+    chromePainelExcetoScroll: 0,
+    metodo: 'estrutural',
+  };
+
+  const main = wrapper.closest('.app-premium-main') as HTMLElement | null;
+  const page = wrapper.querySelector('.lst-page') as HTMLElement | null;
+  const painel = wrapper.querySelector('.lst-painel') as HTMLElement | null;
+  if (!main || !page || !painel) return vazio;
+
+  const wStyle = getComputedStyle(wrapper);
+  const chromeWrapper = parseFloat(wStyle.paddingTop) + parseFloat(wStyle.paddingBottom);
+
+  let chromePage = 0;
+  chromePage += alturaElemento(page.querySelector(':scope > .lst-cabecalho'));
+  chromePage += alturaElemento(page.querySelector(':scope > .lst-contexto'));
+  const pageStyle = getComputedStyle(page);
+  chromePage += parseFloat(pageStyle.paddingTop) + parseFloat(pageStyle.paddingBottom);
+
+  const chromePainelExcetoScroll = somarChromePainelExcetoScroll(painel);
+  const mainClientHeight = main.clientHeight;
+  const espacoScroll = Math.max(
+    0,
+    mainClientHeight - chromeWrapper - chromePage - chromePainelExcetoScroll,
+  );
+
+  return {
+    espacoScroll,
+    mainClientHeight,
+    chromeWrapper,
+    chromePage,
+    chromePainelExcetoScroll,
+    metodo: 'estrutural',
+  };
+}
+
+/** Fallback legado (testes sem shell): retângulos — não usar para capacidade em produção. */
+function medirEspacoScrollListaFallbackRect(
   wrapper: HTMLElement,
   painel: HTMLElement,
 ): number {
@@ -150,7 +218,6 @@ function medirEspacoScrollListaPadrao(
   const rodape = painel.querySelector('.lst-rodape') as HTMLElement | null;
   const rodapeHeight = rodape?.getBoundingClientRect().height ?? 0;
   const paddingBottom = parseFloat(getComputedStyle(painel).paddingBottom) || 0;
-
   const scrollTop = scroll.getBoundingClientRect().top;
   const viewportBottom =
     typeof window !== 'undefined' && window.visualViewport
@@ -158,7 +225,10 @@ function medirEspacoScrollListaPadrao(
       : typeof window !== 'undefined'
         ? window.innerHeight
         : 0;
-  const limiteInferior = Math.min(wrapper.getBoundingClientRect().bottom, viewportBottom);
+  const main = wrapper.closest('.app-premium-main') as HTMLElement | null;
+  const limiteInferior = main
+    ? Math.min(main.getBoundingClientRect().bottom, viewportBottom)
+    : viewportBottom;
 
   return Math.max(0, limiteInferior - scrollTop - rodapeHeight - paddingBottom);
 }
@@ -168,30 +238,39 @@ export function medirEspacoScrollTabela(wrapper: HTMLElement): number {
     return medirEspacoScrollCentralCobranca(wrapper);
   }
 
+  const estrutural = medirEspacoScrollListaEstrutural(wrapper);
+  if (estrutural.espacoScroll > 0) return estrutural.espacoScroll;
+
   const page = wrapper.querySelector('.lst-page') as HTMLElement | null;
   const painel = wrapper.querySelector('.lst-painel') as HTMLElement | null;
   if (!page || !painel) return 0;
 
-  const peloViewport = medirEspacoScrollListaPadrao(wrapper, painel);
-  if (peloViewport > 0) return peloViewport;
+  return medirEspacoScrollListaFallbackRect(wrapper, painel);
+}
 
-  let chrome = 0;
-  const cabecalho = page.querySelector(':scope > .lst-cabecalho');
-  const contexto = page.querySelector(':scope > .lst-contexto');
-  chrome += alturaElemento(cabecalho);
-  chrome += alturaElemento(contexto);
-
-  const pageStyle = getComputedStyle(page);
-  chrome += parseFloat(pageStyle.paddingTop) + parseFloat(pageStyle.paddingBottom);
-
-  chrome += somarChromePainelExcetoScroll(painel);
-
-  const peloWrapper = Math.max(0, wrapper.clientHeight - chrome);
-  const teto = estimarEspacoScrollViewport();
-  if (teto > 0 && peloWrapper > teto * 1.2) {
-    return teto;
+/** Detalhes completos da medição de espaço (capacidade / debug). */
+export function detalharMedicaoEspacoScrollTabela(
+  wrapper: HTMLElement,
+): DetalheMedicaoEspacoScrollLista {
+  if (wrapper.classList.contains('cc-wrapper')) {
+    return {
+      espacoScroll: medirEspacoScrollCentralCobranca(wrapper),
+      mainClientHeight: 0,
+      chromeWrapper: 0,
+      chromePage: 0,
+      chromePainelExcetoScroll: 0,
+      metodo: 'fallback_rect',
+    };
   }
-  return peloWrapper;
+  const estrutural = medirEspacoScrollListaEstrutural(wrapper);
+  if (estrutural.espacoScroll > 0) return estrutural;
+  const painel = wrapper.querySelector('.lst-painel') as HTMLElement | null;
+  if (!painel) return estrutural;
+  return {
+    ...estrutural,
+    espacoScroll: medirEspacoScrollListaFallbackRect(wrapper, painel),
+    metodo: 'fallback_rect',
+  };
 }
 
 export function medirAlturaThead(scroll: HTMLElement): number {
@@ -203,6 +282,7 @@ export function medirAlturaThead(scroll: HTMLElement): number {
   return ALTURA_THEAD_FALLBACK;
 }
 
+/** 1ª linha do corpo (ou heurística CSS) — não usar MAX de todas as linhas (badges inflam capacidade). */
 export function medirAlturaLinha(scroll: HTMLElement): number {
   const linha = scroll.querySelector('tbody tr') as HTMLElement | null;
   if (linha) {
@@ -222,6 +302,36 @@ export function medirAlturaLinha(scroll: HTMLElement): number {
   return ALTURA_LINHA_FALLBACK;
 }
 
+export function medirAlturasLinhasCorpo(scroll: HTMLElement): number[] {
+  const alturas: number[] = [];
+  scroll.querySelectorAll('tbody tr').forEach(linha => {
+    const h = (linha as HTMLElement).getBoundingClientRect().height;
+    if (h > 0) alturas.push(h);
+  });
+  return alturas;
+}
+
+function somarAlturaCorpoTabela(
+  itensNaPagina: number,
+  alturaLinhaRepresentativa: number,
+  alturasLinhasCorpo: number[],
+): number {
+  if (itensNaPagina <= 0) return 0;
+  if (alturasLinhasCorpo.length === 0) {
+    return itensNaPagina * alturaLinhaRepresentativa;
+  }
+
+  const linhasContadas = Math.min(itensNaPagina, alturasLinhasCorpo.length);
+  let total = 0;
+  for (let i = 0; i < linhasContadas; i++) {
+    total += alturasLinhasCorpo[i];
+  }
+  if (linhasContadas < itensNaPagina) {
+    total += (itensNaPagina - linhasContadas) * alturaLinhaRepresentativa;
+  }
+  return total;
+}
+
 export function calcularCapacidadeLinhas(
   espacoScroll: number,
   alturaThead: number,
@@ -234,20 +344,28 @@ export function calcularCapacidadeLinhas(
 }
 
 /**
- * Altura máxima do `.lst-tabela__scroll` para não esticar com poucos registros
- * e limitar ao teto útil quando há muitos.
+ * Altura máxima do `.lst-tabela__scroll`.
+ * O corpo usa alturas reais das linhas renderizadas (ou estimativa × itensNaPagina);
+ * o teto útil (`espacoScroll`) limita quando há mais registros que cabem na viewport.
+ * `capacidade` permanece na assinatura para estimativas sem DOM (ver `estimarAlturaScrollMaxInicial`).
  */
 export function calcularAlturaScrollMax(
   alturaThead: number,
-  alturaLinha: number,
+  alturaLinhaRepresentativa: number,
   itensNaPagina: number,
   capacidade: number,
   espacoScroll: number,
+  alturasLinhasCorpo: number[] = [],
 ): number | null {
   if (itensNaPagina <= 0) return null;
+  void capacidade;
 
-  const linhasVisiveis = Math.min(itensNaPagina, capacidade);
-  const alturaConteudo = Math.ceil(alturaThead + linhasVisiveis * alturaLinha);
+  const alturaCorpo = somarAlturaCorpoTabela(
+    itensNaPagina,
+    alturaLinhaRepresentativa,
+    alturasLinhasCorpo,
+  );
+  const alturaConteudo = Math.ceil(alturaThead + alturaCorpo);
   const teto = espacoScroll > 0 ? Math.ceil(espacoScroll) : alturaConteudo;
   return Math.min(alturaConteudo, teto);
 }
@@ -264,6 +382,7 @@ export function medirListaSgeViewport(
   const espacoScroll = medirEspacoScrollTabela(wrapper);
   const alturaThead = scroll ? medirAlturaThead(scroll) : ALTURA_THEAD_FALLBACK;
   const alturaLinha = scroll ? medirAlturaLinha(scroll) : ALTURA_LINHA_FALLBACK;
+  const alturasLinhasCorpo = scroll ? medirAlturasLinhasCorpo(scroll) : [];
   const capacidade = calcularCapacidadeLinhas(espacoScroll, alturaThead, alturaLinha);
   const alturaScrollMax = calcularAlturaScrollMax(
     alturaThead,
@@ -271,7 +390,15 @@ export function medirListaSgeViewport(
     itensNaPagina,
     capacidade,
     espacoScroll,
+    alturasLinhasCorpo,
   );
 
-  return { capacidade, alturaScrollMax, alturaLinha, alturaThead };
+  return {
+    capacidade,
+    espacoScroll,
+    alturaScrollMax,
+    alturaLinha,
+    alturaThead,
+    alturasLinhasCorpo,
+  };
 }

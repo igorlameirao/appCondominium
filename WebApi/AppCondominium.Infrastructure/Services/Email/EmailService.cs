@@ -1,5 +1,6 @@
 using AppCondominium.Application.Convites;
 using AppCondominium.Application.Interfaces;
+using AppCondominium.Domain.Chamados;
 using AppCondominium.Domain.Entities;
 using AppCondominium.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -22,6 +23,7 @@ public sealed class EmailService : IEmailService
     private readonly IConfiguration _configuration;
     private readonly IEmailQueuePump _queuePump;
     private readonly ILogger<EmailService> _logger;
+    private readonly IReadOnlyList<IEmailEnvioPreValidador> _preValidadores;
 
     public EmailService(
         AppDbContext db,
@@ -29,7 +31,8 @@ public sealed class EmailService : IEmailService
         IEmailProviderFactory providerFactory,
         IConfiguration configuration,
         IEmailQueuePump queuePump,
-        ILogger<EmailService> logger)
+        ILogger<EmailService> logger,
+        IEnumerable<IEmailEnvioPreValidador>? preValidadores = null)
     {
         _db = db;
         _configService = configService;
@@ -37,6 +40,7 @@ public sealed class EmailService : IEmailService
         _configuration = configuration;
         _queuePump = queuePump;
         _logger = logger;
+        _preValidadores = preValidadores?.ToArray() ?? [];
     }
 
     public Task<long> EnfileirarAsync(string destinatario, string assunto, string corpo, bool html = false, CancellationToken ct = default)
@@ -58,7 +62,7 @@ public sealed class EmailService : IEmailService
         if (apenasIds is { Count: > 0 })
         {
             query = _db.EmailQueues.Where(e =>
-                apenasIds.Contains(e.Id) && e.Status != EmailQueueStatus.Enviado);
+                apenasIds.Contains(e.Id) && e.Status != EmailQueueStatus.Enviado && e.Status != EmailQueueStatus.Cancelado);
         }
         else
         {
@@ -94,6 +98,26 @@ public sealed class EmailService : IEmailService
 
     private async Task<int> EnviarItensAsync(List<EmailQueue> itens, ConfiguracaoEmail cfg, string senha, CancellationToken ct)
     {
+        var aptos = new List<EmailQueue>(itens.Count);
+        foreach (var item in itens)
+        {
+            EmailEnvioPreValidacaoResultado? cancelamento = null;
+            foreach (var validador in _preValidadores)
+            {
+                var resultado = await validador.ValidarAsync(item, ct);
+                if (resultado.Acao == EmailEnvioPreValidacaoAcao.Cancelar) cancelamento ??= resultado;
+            }
+            if (cancelamento is null)
+            {
+                aptos.Add(item);
+                continue;
+            }
+
+            item.Status = EmailQueueStatus.Cancelado;
+            item.MensagemErro = Truncate(cancelamento.Motivo, 2000);
+            await SincronizarEntregaChamadoAsync(item, ct);
+        }
+        itens = aptos;
         var agora = DateTime.UtcNow;
         foreach (var item in itens)
         {
@@ -102,6 +126,7 @@ public sealed class EmailService : IEmailService
             item.Tentativas++;
         }
         await _db.SaveChangesAsync(ct);
+        if (itens.Count == 0) return 0;
         await _db.Database.CloseConnectionAsync();
 
         try
@@ -128,6 +153,7 @@ public sealed class EmailService : IEmailService
                     item.MensagemErro = Truncate(msg, 2000);
                     _logger.LogWarning("Falha e-mail fila Id={Id} tentativa={Tentativa}", item.Id, item.Tentativas);
                 }
+                await SincronizarEntregaChamadoAsync(item, ct);
             }
             await _db.SaveChangesAsync(ct);
             return enviados;
@@ -218,6 +244,27 @@ public sealed class EmailService : IEmailService
         }
         await _db.SaveChangesAsync(ct);
         return 0;
+    }
+
+    private async Task SincronizarEntregaChamadoAsync(EmailQueue item, CancellationToken ct)
+    {
+        if (item.ChaveIdempotencia?.StartsWith("CHAM|", StringComparison.Ordinal) != true) return;
+        var situacao = item.Status switch
+        {
+            EmailQueueStatus.Cancelado => ChamadoNotificacaoEntregaSituacao.Ignorado,
+            EmailQueueStatus.Enviado => ChamadoNotificacaoEntregaSituacao.Concluido,
+            EmailQueueStatus.Erro when item.Tentativas >= MaxTentativas => ChamadoNotificacaoEntregaSituacao.Falha,
+            _ => null
+        };
+        if (situacao is null) return;
+        var entrega = await _db.ChamadoNotificacaoEntrega.IgnoreQueryFilters()
+            .SingleOrDefaultAsync(e => e.IdEmailQueue == item.Id && e.ChaveIdempotencia == item.ChaveIdempotencia
+                && e.Canal == ChamadoNotificacaoCanal.Email, ct);
+        if (entrega is null) return;
+        entrega.Situacao = situacao;
+        entrega.DataUltimaTentativa = item.Status == EmailQueueStatus.Cancelado ? DateTime.UtcNow : item.UltimaTentativa;
+        entrega.ProximaTentativaEm = null;
+        entrega.UltimoErro = item.MensagemErro is null ? null : Truncate(item.MensagemErro, 500);
     }
 
     private static string Truncate(string? s, int max) =>

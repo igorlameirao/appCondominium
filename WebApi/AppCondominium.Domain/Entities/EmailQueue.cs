@@ -22,4 +22,5 @@ public static class EmailQueueStatus
     public const string Enviando = "Enviando";
     public const string Enviado = "Enviado";
     public const string Erro = "Erro";
+    public const string Cancelado = "Cancelado";
 }

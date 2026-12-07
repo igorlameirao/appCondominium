@@ -4,6 +4,7 @@ import {
   ElementRef,
   EventEmitter,
   Input,
+  NgZone,
   OnChanges,
   OnDestroy,
   OnInit,
@@ -13,23 +14,31 @@ import {
 } from '@angular/core';
 import { TAMANHO_PAGINA_LISTA_PADRAO } from './lista-sge-pagina.util';
 import {
-  calcularAlturaScrollMax,
+  detalharMedicaoEspacoScrollTabela,
   estimarAlturaScrollMaxInicial,
   estimarTamanhoPaginaInicial,
-  medirEspacoScrollTabela,
+  logListaSgeViewportDebug,
   medirListaSgeViewport,
 } from './lista-sge-viewport.util';
 
 /**
  * Recalcula tamanho de página e altura máxima da tabela conforme a área útil do shell.
  * Colocar no `.content-wrapper.lst-wrapper` da listagem.
+ *
+ * ResizeObserver / visualViewport / requestAnimationFrame correm fora da NgZone;
+ * a emissão de `tamanhoPaginaChange` (e a medição que a precede) reentra na zona
+ * para a CD refletir loading/pageSize sem exigir clique no documento.
  */
 @Directive({
   selector: '.lst-wrapper[lstSgeViewport]',
   standalone: true,
 })
-export class ListaSgeViewport implements OnInit, AfterViewInit, OnChanges, OnDestroy {
+export class ListaSgeViewport implements OnInit, AfterViewInit, OnDestroy, OnChanges {
+  private static seqInstancia = 0;
+
   private readonly host = inject(ElementRef<HTMLElement>).nativeElement;
+  private readonly zone = inject(NgZone);
+  private readonly instanceId = ++ListaSgeViewport.seqInstancia;
 
   @Input() tamanhoPagina = TAMANHO_PAGINA_LISTA_PADRAO;
   @Output() tamanhoPaginaChange = new EventEmitter<number>();
@@ -41,11 +50,11 @@ export class ListaSgeViewport implements OnInit, AfterViewInit, OnChanges, OnDes
   /** Quando false, só ajusta altura visual (ex.: grade de horários sem API paginada). */
   @Input() paginacaoApi = true;
 
-  private observer: ResizeObserver | null = null;
-  private filtroObserver: MutationObserver | null = null;
-  private frame = 0;
+  private mainResizeObserver: ResizeObserver | null = null;
+  private frameScroll = 0;
+  private frameCapacidade = 0;
   private ultimaCapacidade = -1;
-  private emitirCapacidadeTimer: ReturnType<typeof setTimeout> | null = null;
+  private vistaInicializada = false;
 
   ngOnInit(): void {
     this.aplicarEstimativaScroll();
@@ -53,13 +62,36 @@ export class ListaSgeViewport implements OnInit, AfterViewInit, OnChanges, OnDes
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['filtrosRecolhidos'] && !changes['filtrosRecolhidos'].firstChange) {
-      this.agendarMedicao();
+      logListaSgeViewportDebug('input:filtrosRecolhidos', {
+        instanceId: this.instanceId,
+        recolhidos: changes['filtrosRecolhidos'].currentValue,
+      });
+      this.agendarMedicaoCapacidade('filtrosRecolhidos');
     }
+
     if (changes['itensNaPagina'] || changes['totalItens'] || changes['tamanhoPagina']) {
       if (changes['itensNaPagina']?.firstChange || changes['tamanhoPagina']?.firstChange) {
         this.aplicarEstimativaScroll();
-      } else {
-        this.agendarMedicao();
+      } else if (!changes['filtrosRecolhidos']) {
+        const itensAnterior = Number(changes['itensNaPagina']?.previousValue ?? 0);
+        const itensAtual = Number(changes['itensNaPagina']?.currentValue ?? this.itensNaPagina);
+        // 0→N: layout (chrome/filtros) já estabilizou com grade; remedir capacidade.
+        // N→M: só altura de scroll — evita ciclo capacidade↔HTTP.
+        const gradePassouATerLinhas =
+          !!changes['itensNaPagina'] && itensAnterior <= 0 && itensAtual > 0;
+        if (gradePassouATerLinhas) {
+          logListaSgeViewportDebug('input:primeira_grade', {
+            instanceId: this.instanceId,
+            itensAtual,
+          });
+          this.agendarMedicaoCapacidade('itensNaPagina:primeiraGrade');
+        } else {
+          logListaSgeViewportDebug('input:apenas_scroll', {
+            instanceId: this.instanceId,
+            keys: Object.keys(changes),
+          });
+          this.agendarAtualizacaoScroll('ngOnChanges');
+        }
       }
     }
   }
@@ -67,47 +99,53 @@ export class ListaSgeViewport implements OnInit, AfterViewInit, OnChanges, OnDes
   ngAfterViewInit(): void {
     this.aplicarEstimativaScroll();
     this.configurarObservadores();
-    this.medir();
+    this.vistaInicializada = true;
+    this.agendarMedicaoCapacidade('afterViewInit');
+    this.agendarAtualizacaoScroll('afterViewInit');
   }
 
   ngOnDestroy(): void {
-    this.observer?.disconnect();
-    this.filtroObserver?.disconnect();
-    if (this.frame) cancelAnimationFrame(this.frame);
-    if (this.emitirCapacidadeTimer) clearTimeout(this.emitirCapacidadeTimer);
+    this.mainResizeObserver?.disconnect();
+    if (this.frameScroll) cancelAnimationFrame(this.frameScroll);
+    if (this.frameCapacidade) cancelAnimationFrame(this.frameCapacidade);
     visualViewport?.removeEventListener('resize', this.onViewportResize);
     window.removeEventListener('resize', this.onViewportResize);
   }
 
   private configurarObservadores(): void {
-    if (typeof ResizeObserver !== 'undefined') {
-      this.observer = new ResizeObserver(() => this.agendarMedicao());
-      this.observer.observe(this.host);
-      const painel = this.host.querySelector('.lst-painel');
-      if (painel) this.observer.observe(painel);
-      const page = this.host.querySelector('.lst-page, .cc-page');
-      if (page) this.observer.observe(page);
-      const ccTabela = this.host.querySelector('.cc-card--tabela, .cc-card--pesquisa-resultado');
-      if (ccTabela) this.observer.observe(ccTabela);
-    }
-
-    const filtros = this.host.querySelector('.lst-filtros');
-    if (filtros && typeof MutationObserver !== 'undefined') {
-      this.filtroObserver = new MutationObserver(() => this.agendarMedicao());
-      this.filtroObserver.observe(filtros, { childList: true, subtree: true, attributes: true });
+    const main = this.host.closest('.app-premium-main') as HTMLElement | null;
+    if (main && typeof ResizeObserver !== 'undefined') {
+      // Observer permanece fora da zona; a reentrada ocorre no rAF de capacidade.
+      this.mainResizeObserver = new ResizeObserver(() =>
+        this.agendarMedicaoCapacidade('resizeObserver:main'),
+      );
+      this.mainResizeObserver.observe(main);
     }
 
     visualViewport?.addEventListener('resize', this.onViewportResize);
     window.addEventListener('resize', this.onViewportResize);
   }
 
-  private readonly onViewportResize = () => this.agendarMedicao();
+  private readonly onViewportResize = (): void => {
+    logListaSgeViewportDebug('event:viewportResize', { instanceId: this.instanceId });
+    this.agendarMedicaoCapacidade('viewportResize');
+  };
 
-  private agendarMedicao(): void {
-    if (this.frame) cancelAnimationFrame(this.frame);
-    this.frame = requestAnimationFrame(() => {
-      this.frame = 0;
-      this.medir();
+  private agendarAtualizacaoScroll(origem: string): void {
+    if (this.frameScroll) cancelAnimationFrame(this.frameScroll);
+    this.frameScroll = requestAnimationFrame(() => {
+      this.frameScroll = 0;
+      // Só CSS vars — sem estado Angular; não precisa NgZone.
+      this.atualizarAlturaScroll(origem);
+    });
+  }
+
+  private agendarMedicaoCapacidade(origem: string): void {
+    if (!this.paginacaoApi) return;
+    if (this.frameCapacidade) cancelAnimationFrame(this.frameCapacidade);
+    this.frameCapacidade = requestAnimationFrame(() => {
+      this.frameCapacidade = 0;
+      this.zone.run(() => this.avaliarCapacidade(origem));
     });
   }
 
@@ -133,59 +171,91 @@ export class ListaSgeViewport implements OnInit, AfterViewInit, OnChanges, OnDes
     }
   }
 
-  private medir(): void {
+  private atualizarAlturaScroll(origem: string): void {
     const linhasReferencia = this.linhasParaAlturaScroll();
-    const medicao = medirListaSgeViewport(this.host, linhasReferencia);
-
-    if (linhasReferencia > 0) {
-      const espacoScroll = medirEspacoScrollTabela(this.host);
-      let alturaScrollMax = calcularAlturaScrollMax(
-        medicao.alturaThead,
-        medicao.alturaLinha,
-        linhasReferencia,
-        medicao.capacidade,
-        espacoScroll,
-      );
-      if (this.host.classList.contains('cc-wrapper') && espacoScroll > 0) {
-        alturaScrollMax = Math.ceil(espacoScroll);
-      }
-      if (alturaScrollMax != null) {
-        const valor = `${alturaScrollMax}px`;
-        if (this.host.style.getPropertyValue('--lst-scroll-max-altura') !== valor) {
-          this.host.style.setProperty('--lst-scroll-max-altura', valor);
-        }
-      }
-    } else {
+    if (linhasReferencia <= 0) {
       if (this.host.style.getPropertyValue('--lst-scroll-max-altura')) {
         this.host.style.removeProperty('--lst-scroll-max-altura');
       }
       if (this.host.style.getPropertyValue('--lst-scroll-max-altura-estimada')) {
         this.host.style.removeProperty('--lst-scroll-max-altura-estimada');
       }
+      return;
     }
 
-    if (!this.paginacaoApi) return;
+    const medicao = medirListaSgeViewport(this.host, linhasReferencia);
+    let alturaScrollMax = medicao.alturaScrollMax;
+    if (this.host.classList.contains('cc-wrapper') && medicao.espacoScroll > 0) {
+      alturaScrollMax = Math.ceil(medicao.espacoScroll);
+    }
+    if (alturaScrollMax != null) {
+      const valor = `${alturaScrollMax}px`;
+      if (this.host.style.getPropertyValue('--lst-scroll-max-altura') !== valor) {
+        this.host.style.setProperty('--lst-scroll-max-altura', valor);
+        logListaSgeViewportDebug('scroll:maxHeight', {
+          instanceId: this.instanceId,
+          origem,
+          linhasReferencia,
+          alturaScrollMax,
+          espacoScroll: medicao.espacoScroll,
+          detalheEspaco: detalharMedicaoEspacoScrollTabela(this.host),
+        });
+      }
+    }
+  }
 
-    const capacidade = medicao.capacidade;
-    if (capacidade === this.ultimaCapacidade) return;
+  private avaliarCapacidade(origem: string): void {
+    if (!this.vistaInicializada) return;
+
+    const detalheEspaco = detalharMedicaoEspacoScrollTabela(this.host);
+    const medicao = medirListaSgeViewport(this.host, 0);
+    const { capacidade, espacoScroll, alturaLinha, alturaThead } = medicao;
+
+    logListaSgeViewportDebug('medicao:capacidade', {
+      instanceId: this.instanceId,
+      origem,
+      espacoScroll,
+      capacidade,
+      tamanhoPagina: this.tamanhoPagina,
+      itensNaPagina: this.itensNaPagina,
+      alturaLinha,
+      alturaThead,
+      detalheEspaco,
+    });
 
     const scroll = this.host.querySelector('.lst-tabela__scroll');
     const temLinhasGrade = !!scroll?.querySelector('tbody tr');
 
-    // Antes da grade existir, ignorar capacidade inflada (conteúdo ainda não limitou o layout).
-    if (!temLinhasGrade && capacidade > this.tamanhoPagina + 3) {
+    // Grade vazia: medição subestima (filtros altos / card ainda estreito) e emitia
+    // TAMANHO_PAGINA_MIN (3), travando a listagem. A 1ª carga usa o estimado; remedir em 0→N.
+    if (!temLinhasGrade) {
+      logListaSgeViewportDebug('capacidade:adiada_grade_vazia', {
+        instanceId: this.instanceId,
+        origem,
+        capacidade,
+        espacoScroll,
+      });
+      return;
+    }
+
+    if (capacidade === this.tamanhoPagina) {
+      this.ultimaCapacidade = capacidade;
+      return;
+    }
+
+    if (capacidade === this.ultimaCapacidade) {
       return;
     }
 
     this.ultimaCapacidade = capacidade;
-    if (capacidade === this.tamanhoPagina) return;
-
-    if (this.emitirCapacidadeTimer) clearTimeout(this.emitirCapacidadeTimer);
-    this.emitirCapacidadeTimer = setTimeout(() => {
-      this.emitirCapacidadeTimer = null;
-      if (capacidade !== this.tamanhoPagina) {
-        this.tamanhoPaginaChange.emit(capacidade);
-      }
-    }, 80);
+    logListaSgeViewportDebug('capacidade:emit', {
+      instanceId: this.instanceId,
+      origem,
+      capacidade,
+      pageSizeAnterior: this.tamanhoPagina,
+      espacoScroll,
+      detalheEspaco,
+    });
+    this.tamanhoPaginaChange.emit(capacidade);
   }
 }

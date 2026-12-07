@@ -216,3 +216,35 @@ button.combo-seta {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/*
+ * Combos em filtros de listagem (.lst-wrapper .lst-filtros) — pós-ordem styles-sco.css.
+ */
+html body .lst-wrapper .lst-filtros .form-group .combo:not(.desabilitado) input.combo-input,
+html body .lst-wrapper .lst-filtros .form-group .combo:not(.desabilitado) .combo-input {
+  border: 1px solid var(--cad-campo-borda, #cbd5e1) !important;
+  box-shadow: none !important;
+  height: var(--cad-campo-altura, 38px);
+  min-height: var(--cad-campo-altura, 38px);
+}
+
+html body .lst-wrapper .lst-filtros .form-group .combo:not(.desabilitado) .combo-display:focus-within input.combo-input,
+html body .lst-wrapper .lst-filtros .form-group .combo:not(.desabilitado) .combo-display:focus-within .combo-input {
+  outline: none;
+  border-color: var(--cad-primary, #0d6efd) !important;
+  box-shadow: var(--cad-focus-ring, 0 0 0 3px rgba(13, 110, 253, 0.15)) !important;
+}
+
+html body .lst-wrapper .lst-filtros .form-group .combo.combo--invalido input.combo-input,
+html body .lst-wrapper .lst-filtros .form-group .combo.combo--invalido .combo-input {
+  border: 2px solid var(--cad-campo-erro, #dc3545) !important;
+  box-shadow: none !important;
+}
+
+html body .lst-wrapper .lst-filtros .form-group .combo.desabilitado input.combo-input,
+html body .lst-wrapper .lst-filtros .form-group .combo.desabilitado .combo-input {
+  border: 1px solid var(--color-border, #e2e8f0) !important;
+  background-color: #f1f5f9 !important;
+  box-shadow: none !important;
+  cursor: not-allowed;
+}

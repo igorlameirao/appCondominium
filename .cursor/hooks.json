@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [{ "command": "node .cursor/hooks/mdatec-policy.mjs sessionStart", "timeout": 8 }],
+    "beforeSubmitPrompt": [
+      {
+        "command": "node .cursor/hooks/mdatec-policy.mjs beforeSubmitPrompt",
+        "matcher": "UserPromptSubmit",
+        "timeout": 12
+      }
+    ],
+    "preToolUse": [{ "command": "node .cursor/hooks/mdatec-policy.mjs preToolUse", "timeout": 12 }],
+    "postToolUse": [{ "command": "node .cursor/hooks/mdatec-policy.mjs postToolUse", "timeout": 6 }],
+    "postToolUseFailure": [{ "command": "node .cursor/hooks/mdatec-policy.mjs postToolUseFailure", "timeout": 6 }],
+    "beforeShellExecution": [
+      {
+        "command": "node .cursor/hooks/mdatec-policy.mjs beforeShellExecution",
+        "matcher": "(git|gh)\\s",
+        "timeout": 12,
+        "failClosed": true
+      }
+    ],
+    "afterShellExecution": [
+      {
+        "command": "node .cursor/hooks/mdatec-policy.mjs afterShellExecution",
+        "matcher": "(git|gh)\\s",
+        "timeout": 6
+      }
+    ],
+    "afterFileEdit": [{ "command": "node .cursor/hooks/mdatec-policy.mjs afterFileEdit", "timeout": 6 }],
+    "afterTabFileEdit": [{ "command": "node .cursor/hooks/mdatec-policy.mjs afterTabFileEdit", "timeout": 6 }],
+    "sessionEnd": [{ "command": "node .cursor/hooks/mdatec-policy.mjs sessionEnd", "timeout": 6 }]
+  }
+}

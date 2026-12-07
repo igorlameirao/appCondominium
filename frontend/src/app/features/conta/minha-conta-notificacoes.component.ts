@@ -216,6 +216,8 @@ export class MinhaContaNotificacoesComponent implements OnInit {
         return 'package';
       case 'ENCOMENDA_RETIRADA':
         return 'package-check';
+      case 'CHAMADO_ATUALIZACOES':
+        return 'message-square';
       default:
         return 'bell';
     }
@@ -227,6 +229,8 @@ export class MinhaContaNotificacoesComponent implements OnInit {
         return 'Aviso quando uma encomenda for registrada.';
       case 'ENCOMENDA_RETIRADA':
         return 'Aviso quando uma encomenda for retirada.';
+      case 'CHAMADO_ATUALIZACOES':
+        return 'Avisos sobre abertura, andamento e demais movimentações dos chamados';
       default:
         return null;
     }

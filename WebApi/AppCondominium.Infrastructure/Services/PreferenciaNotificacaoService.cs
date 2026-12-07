@@ -15,6 +15,8 @@ public class PreferenciaNotificacaoService : IPreferenciaNotificacaoService
 
     public async Task<IReadOnlyList<PreferenciaNotificacaoItemDto>> ListarAsync(uint idPessoa, CancellationToken ct = default)
     {
+        await ConsolidarPreferenciasChamadoAsync(idPessoa, ct);
+
         var gravados = await _db.PessoaPreferenciaNotificacao.AsNoTracking()
             .Where(p => p.IdPessoa == idPessoa)
             .ToDictionaryAsync(p => p.CodigoTipo, StringComparer.Ordinal, ct);
@@ -31,6 +33,8 @@ public class PreferenciaNotificacaoService : IPreferenciaNotificacaoService
         if (preferencias.Count == 0)
             throw new InvalidOperationException("Informe ao menos uma preferência.");
 
+        await ConsolidarPreferenciasChamadoAsync(idPessoa, ct);
+
         var codigosEnviados = new HashSet<string>(StringComparer.Ordinal);
         foreach (var item in preferencias)
         {
@@ -42,6 +46,8 @@ public class PreferenciaNotificacaoService : IPreferenciaNotificacaoService
 
             var definicao = NotificacaoTipoCatalogo.Obter(codigo)
                 ?? throw new InvalidOperationException($"Tipo de notificação inválido: {codigo}.");
+            if (!definicao.ExibirNaPreferencia)
+                throw new InvalidOperationException($"Tipo de notificação inválido: {codigo}.");
 
             ValidarCanais(definicao, item);
         }
@@ -92,15 +98,19 @@ public class PreferenciaNotificacaoService : IPreferenciaNotificacaoService
 
     public async Task<bool> CanalAtivoAsync(uint idPessoa, string codigoTipo, NotificacaoCanal canal, CancellationToken ct = default)
     {
-        var definicao = NotificacaoTipoCatalogo.Obter(codigoTipo);
-        if (definicao is null)
+        var evento = NotificacaoTipoCatalogo.Obter(codigoTipo);
+        if (evento is null)
             return false;
 
         return canal switch
         {
-            NotificacaoCanal.Push when !definicao.PushDisponivel => false,
-            NotificacaoCanal.Email when !definicao.EmailDisponivel => false,
-            _ => await ObterValorCanalAsync(idPessoa, definicao, canal, ct)
+            NotificacaoCanal.Push when !evento.PushDisponivel => false,
+            NotificacaoCanal.Email when !evento.EmailDisponivel => false,
+            _ => await ObterValorCanalAsync(
+                idPessoa,
+                NotificacaoTipoCatalogo.Exigir(NotificacaoTipoCatalogo.ResolverCodigoPreferencia(codigoTipo)),
+                canal,
+                ct)
         };
     }
 
@@ -123,6 +133,8 @@ public class PreferenciaNotificacaoService : IPreferenciaNotificacaoService
     private async Task<bool> ObterValorCanalAsync(
         uint idPessoa, NotificacaoTipoDefinicao definicao, NotificacaoCanal canal, CancellationToken ct)
     {
+        await ConsolidarPreferenciasChamadoAsync(idPessoa, ct);
+
         var gravado = await _db.PessoaPreferenciaNotificacao.AsNoTracking()
             .FirstOrDefaultAsync(p => p.IdPessoa == idPessoa && p.CodigoTipo == definicao.Codigo, ct);
 
@@ -144,10 +156,69 @@ public class PreferenciaNotificacaoService : IPreferenciaNotificacaoService
         };
     }
 
+    /// <summary>
+    /// Consolida as nove preferências legadas de Chamados em CHAMADO_ATUALIZACOES.
+    /// Por canal: ativo se qualquer preferência efetiva legada estiver ativa (registro ou padrão do catálogo).
+    /// Não sobrescreve CHAMADO_ATUALIZACOES já existente; remove apenas os códigos legados.
+    /// </summary>
+    private async Task ConsolidarPreferenciasChamadoAsync(uint idPessoa, CancellationToken ct)
+    {
+        var legados = NotificacaoTipoCatalogo.PreferenciasChamadoLegadas;
+        var rows = await _db.PessoaPreferenciaNotificacao
+            .Where(p => p.IdPessoa == idPessoa
+                && (p.CodigoTipo == NotificacaoTipoCatalogo.PreferenciaChamadoUnificada
+                    || legados.Contains(p.CodigoTipo)))
+            .ToListAsync(ct);
+
+        if (rows.Count == 0)
+            return;
+
+        var unificada = rows.FirstOrDefault(r =>
+            r.CodigoTipo == NotificacaoTipoCatalogo.PreferenciaChamadoUnificada);
+        var legadas = rows.Where(r => NotificacaoTipoCatalogo.EhPreferenciaChamadoLegada(r.CodigoTipo)).ToList();
+
+        if (unificada is null && legadas.Count > 0)
+        {
+            var porCodigo = legadas.ToDictionary(r => r.CodigoTipo, StringComparer.Ordinal);
+            var ativoPush = false;
+            var ativoEmail = false;
+            foreach (var codigo in legados)
+            {
+                var def = NotificacaoTipoCatalogo.Obter(codigo);
+                if (def is null) continue;
+                if (porCodigo.TryGetValue(codigo, out var row))
+                {
+                    ativoPush |= row.AtivoPush;
+                    ativoEmail |= row.AtivoEmail;
+                }
+                else
+                {
+                    ativoPush |= def.PadraoPush;
+                    ativoEmail |= def.PadraoEmail;
+                }
+            }
+
+            _db.PessoaPreferenciaNotificacao.Add(new PessoaPreferenciaNotificacao
+            {
+                IdPessoa = idPessoa,
+                CodigoTipo = NotificacaoTipoCatalogo.PreferenciaChamadoUnificada,
+                AtivoPush = ativoPush,
+                AtivoEmail = ativoEmail,
+                DataAtualizacao = DateTime.UtcNow
+            });
+        }
+
+        if (legadas.Count == 0)
+            return;
+
+        _db.PessoaPreferenciaNotificacao.RemoveRange(legadas);
+        await _db.SaveChangesAsync(ct);
+    }
+
     private static IReadOnlyList<PreferenciaNotificacaoItemDto> MontarLista(
         IReadOnlyDictionary<string, PessoaPreferenciaNotificacao> gravados)
     {
-        return NotificacaoTipoCatalogo.Todos
+        return NotificacaoTipoCatalogo.Preferencias
             .OrderBy(t => t.Modulo, StringComparer.Ordinal)
             .ThenBy(t => t.Ordem)
             .Select(def =>

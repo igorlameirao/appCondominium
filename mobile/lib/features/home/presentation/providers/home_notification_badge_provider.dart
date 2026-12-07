@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../auth/application/auth_session_notifier.dart';
 import '../../../encomendas/application/encomenda_morador_providers.dart';
+import '../../../notifications/application/chamado_notificacao_providers.dart';
 import '../../../notifications/application/encomenda_notificacao_providers.dart';
 
 /// Encomendas pendentes ainda não abertas pelo morador (badge do sino).
@@ -23,5 +24,6 @@ final homeNotificationBadgeCountProvider = Provider<int>((ref) {
 
   var total = 0;
   total += ref.watch(homeNotificationEncomendasContributionProvider);
+  total += ref.watch(homeNotificationChamadosContributionProvider);
   return total;
 });

@@ -1,0 +1,33 @@
+/* Rodapé de detalhe Chamados (admin + morador): ações na mesma linha quando couber. */
+
+.cad-page--chamado-detalhe {
+  max-width: min(64rem, 100%);
+}
+
+.cad-page--chamado-detalhe .cad-acoes {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  row-gap: 8px;
+  column-gap: 8px;
+}
+
+.cad-page--chamado-detalhe .cad-acoes .btn-gravar,
+.cad-page--chamado-detalhe .cad-acoes .btn-secondary,
+.cad-page--chamado-detalhe .cad-acoes .btn-excluir,
+.cad-page--chamado-detalhe .cad-acoes .btn-cancelar {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  padding-left: 12px;
+  padding-right: 12px;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .cad-page--chamado-detalhe .cad-acoes {
+    flex-wrap: wrap;
+  }
+}

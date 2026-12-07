@@ -42,7 +42,10 @@ class HomePendingSection extends ConsumerWidget {
           message: err is AppFailure
               ? err.message
               : 'Não foi possível carregar suas pendências.',
-          onRetry: () => ref.invalidate(encomendasMoradorPendentesProvider),
+          onRetry: () {
+            ref.invalidate(encomendasMoradorPendentesProvider);
+            ref.invalidate(homePendingItemsAsyncProvider);
+          },
         ),
       ),
     );
@@ -151,7 +154,7 @@ class _ViewAllLink extends StatelessWidget {
     final accent = HomeSurface.iconAccent(context);
 
     return TextButton(
-      onPressed: () => context.push(AppRoute.homePendencias.path),
+      onPressed: () => context.push(AppRoute.homeCentralNotificacoes.path),
       style: TextButton.styleFrom(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
         minimumSize: Size.zero,

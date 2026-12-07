@@ -42,6 +42,14 @@ public partial class AppDbContext
     public DbSet<PessoaNotificacaoEncomendaDelegado> PessoaNotificacaoEncomendaDelegado { get; set; } = null!;
     public DbSet<EncomendaNotificacaoEmailDestinatario> EncomendaNotificacaoEmailDestinatario { get; set; } = null!;
     public DbSet<EncomendaNotificacaoPushDestinatario> EncomendaNotificacaoPushDestinatario { get; set; } = null!;
+    public DbSet<CategoriaChamado> CategoriaChamado { get; set; } = null!;
+    public DbSet<Chamado> Chamado { get; set; } = null!;
+    public DbSet<ChamadoHistorico> ChamadoHistorico { get; set; } = null!;
+    public DbSet<ArquivoArmazenado> ArquivoArmazenado { get; set; } = null!;
+    public DbSet<ChamadoHistoricoArquivo> ChamadoHistoricoArquivo { get; set; } = null!;
+    public DbSet<ChamadoSeguidor> ChamadoSeguidor { get; set; } = null!;
+    public DbSet<ChamadoNotificacaoDestinatario> ChamadoNotificacaoDestinatario { get; set; } = null!;
+    public DbSet<ChamadoNotificacaoEntrega> ChamadoNotificacaoEntrega { get; set; } = null!;
 
     partial void ConfigureEntityKeys(ModelBuilder modelBuilder);
     partial void ConfigureTenantQueryFilters(ModelBuilder modelBuilder);
@@ -309,6 +317,95 @@ public partial class AppDbContext
             e.Property(x => x.DocumentoRetirante).HasMaxLength(40);
             e.HasIndex(x => new { x.IdCondominio, x.CodigoEncomenda }).IsUnique()
                 .HasDatabaseName("uq_GuardaEncomenda_Condominio_Codigo");
+        });
+
+        modelBuilder.Entity<CategoriaChamado>(e =>
+        {
+            e.ToTable("CategoriaChamado");
+            e.HasKey(x => x.IdCategoriaChamado);
+            e.Property(x => x.Nome).HasMaxLength(120).IsRequired();
+            e.HasQueryFilter(x => x.IdCondominio == CurrentTenantId);
+        });
+
+        modelBuilder.Entity<Chamado>(e =>
+        {
+            e.ToTable("Chamado");
+            e.HasKey(x => x.IdChamado);
+            e.Property(x => x.Assunto).HasMaxLength(200).IsRequired();
+            e.Property(x => x.LocalProblema).HasMaxLength(300).IsRequired();
+            e.HasIndex(x => new { x.IdChamado, x.IdCondominio }).IsUnique()
+                .HasDatabaseName("uq_Chamado_IdCondominio");
+            e.HasQueryFilter(x => x.IdCondominio == CurrentTenantId);
+        });
+
+        modelBuilder.Entity<ChamadoHistorico>(e =>
+        {
+            e.ToTable("ChamadoHistorico");
+            e.HasKey(x => x.IdChamadoHistorico);
+            e.Property(x => x.TipoHistorico).HasMaxLength(40).IsRequired();
+            e.Property(x => x.ChavePublicacao).HasMaxLength(64);
+            e.HasIndex(x => new { x.IdChamadoHistorico, x.IdCondominio }).IsUnique()
+                .HasDatabaseName("uq_ChamadoHistorico_IdCondominio");
+            e.HasIndex(x => new { x.IdChamado, x.ChavePublicacao }).IsUnique()
+                .HasDatabaseName("uq_ChamadoHistorico_ChavePublicacao");
+            e.HasQueryFilter(x => x.IdCondominio == CurrentTenantId);
+        });
+
+        modelBuilder.Entity<ArquivoArmazenado>(e =>
+        {
+            e.ToTable("ArquivoArmazenado");
+            e.HasKey(x => x.IdArquivoArmazenado);
+            e.Property(x => x.ChaveArmazenamento).HasMaxLength(512).IsRequired();
+            e.Property(x => x.ContentType).HasMaxLength(127).IsRequired();
+            e.HasIndex(x => x.ChaveArmazenamento).IsUnique().HasDatabaseName("uq_ArquivoArmazenado_Chave");
+            e.HasIndex(x => new { x.IdArquivoArmazenado, x.IdCondominio }).IsUnique()
+                .HasDatabaseName("uq_ArquivoArmazenado_IdCondominio");
+            e.HasQueryFilter(x => x.IdCondominio == null || x.IdCondominio == CurrentTenantId);
+        });
+
+        modelBuilder.Entity<ChamadoHistoricoArquivo>(e =>
+        {
+            e.ToTable("ChamadoHistoricoArquivo");
+            e.HasKey(x => x.IdChamadoHistoricoArquivo);
+            e.HasIndex(x => x.IdArquivoArmazenado).IsUnique().HasDatabaseName("uq_ChamadoHistArq_Arquivo");
+            e.HasIndex(x => new { x.IdChamadoHistorico, x.Ordem }).IsUnique()
+                .HasDatabaseName("uq_ChamadoHistArq_Hist_Ordem");
+            e.HasQueryFilter(x => x.IdCondominio == CurrentTenantId);
+        });
+
+        modelBuilder.Entity<ChamadoSeguidor>(e =>
+        {
+            e.ToTable("ChamadoSeguidor");
+            e.HasKey(x => x.IdChamadoSeguidor);
+            e.HasIndex(x => new { x.IdChamado, x.IdVinculo }).IsUnique()
+                .HasDatabaseName("uq_ChamadoSeguidor_Chamado_Vinculo");
+            e.HasQueryFilter(x => x.IdCondominio == CurrentTenantId);
+        });
+
+        modelBuilder.Entity<ChamadoNotificacaoDestinatario>(e =>
+        {
+            e.ToTable("ChamadoNotificacaoDestinatario");
+            e.HasKey(x => x.IdChamadoNotificacaoDestinatario);
+            e.HasIndex(x => new { x.IdCondominio, x.IdPerfil }).IsUnique()
+                .HasDatabaseName("uq_ChamadoNotifDest_Cond_Perfil");
+            e.HasIndex(x => new { x.IdCondominio, x.IdPessoa }).IsUnique()
+                .HasDatabaseName("uq_ChamadoNotifDest_Cond_Pessoa");
+            e.HasQueryFilter(x => x.IdCondominio == CurrentTenantId);
+        });
+
+        modelBuilder.Entity<ChamadoNotificacaoEntrega>(e =>
+        {
+            e.ToTable("ChamadoNotificacaoEntrega");
+            e.HasKey(x => x.IdChamadoNotificacaoEntrega);
+            e.Property(x => x.CodigoTipo).HasMaxLength(60).IsRequired();
+            e.Property(x => x.Canal).HasMaxLength(10).IsRequired();
+            e.Property(x => x.ChaveIdempotencia).HasMaxLength(80).IsRequired();
+            e.Property(x => x.Situacao).HasMaxLength(30).IsRequired();
+            e.Property(x => x.UltimoErro).HasMaxLength(500);
+            e.HasIndex(x => x.ChaveIdempotencia).IsUnique().HasDatabaseName("uq_ChamadoNotifEntrega_Chave");
+            e.HasIndex(x => new { x.Situacao, x.ProximaTentativaEm, x.DataCriacao })
+                .HasDatabaseName("idx_ChamadoNotifEntrega_Situacao");
+            e.HasQueryFilter(x => x.IdCondominio == CurrentTenantId);
         });
 
         modelBuilder.Entity<Banco>(b =>

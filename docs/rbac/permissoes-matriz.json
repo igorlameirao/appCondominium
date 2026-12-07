@@ -455,6 +455,34 @@
       }
     },
     {
+      "permissionKey": "CHAMADO",
+      "displayName": "Chamados",
+      "permissions": {
+        "Visualizar": "Sim",
+        "Incluir": "Sim",
+        "Alterar": "Sim",
+        "Excluir": "Não Aplicável",
+        "Exportar": "Não Aplicável",
+        "Importar": "Não Aplicável",
+        "Aprovar": "Não Aplicável",
+        "Imprimir": "Não Aplicável"
+      }
+    },
+    {
+      "permissionKey": "CATEGORIACHAMADO",
+      "displayName": "Categorias de chamado",
+      "permissions": {
+        "Visualizar": "Sim",
+        "Incluir": "Sim",
+        "Alterar": "Sim",
+        "Excluir": "Sim",
+        "Exportar": "Não Aplicável",
+        "Importar": "Não Aplicável",
+        "Aprovar": "Não Aplicável",
+        "Imprimir": "Não Aplicável"
+      }
+    },
+    {
       "permissionKey": "GUARDAENCOMENDA",
       "displayName": "Guarda Encomenda",
       "permissions": {

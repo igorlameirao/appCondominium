@@ -60,13 +60,50 @@ describe('ComboboxCustomizadaComponent — teclado', () => {
     expect(component.open).toBeFalse();
   });
 
-  it('mousedown no input com painel aberto recolhe sem reabrir no mesmo gesto', () => {
+  it('mousedown no input com painel aberto recolhe (combo local)', () => {
+    component.remoteSearch = false;
     input.dispatchEvent(new FocusEvent('focus'));
     fixture.detectChanges();
     expect(component.open).toBeTrue();
     input.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
     fixture.detectChanges();
     expect(component.open).toBeFalse();
+  });
+
+  it('remoteSearch: mousedown com mínimo atingido mantém painel aberto', () => {
+    component.remoteSearch = true;
+    component.minSearchLength = 3;
+    input.dispatchEvent(new FocusEvent('focus'));
+    fixture.detectChanges();
+    component.search = 'abc';
+    component.onSearch();
+    fixture.detectChanges();
+    input.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+    expect(component.open).toBeTrue();
+  });
+
+  it('remoteSearch: atualizar options com foco reabre o painel', () => {
+    component.remoteSearch = true;
+    component.minSearchLength = 3;
+    input.dispatchEvent(new FocusEvent('focus'));
+    fixture.detectChanges();
+    component.fechar();
+    expect(component.open).toBeFalse();
+    input.focus();
+    component.search = 'maria';
+    component.options = [{ value: 1, label: 'Maria Silva' }];
+    component.ngOnChanges({
+      options: {
+        currentValue: component.options,
+        previousValue: [],
+        firstChange: false,
+        isFirstChange: () => false,
+      },
+    });
+    fixture.detectChanges();
+    expect(component.open).toBeTrue();
+    expect(component.filtered.length).toBe(1);
   });
 
   it('↑ e ↓ navegam apenas opções habilitadas', () => {
@@ -179,7 +216,23 @@ describe('ComboboxCustomizadaComponent — teclado', () => {
     expect(component.mensagemListaVazia).toBe('Nenhum registro encontrado');
   }));
 
-  it('fetchItems: ignora resposta antiga se o termo mudou durante a busca', fakeAsync(() => {
+  it('fetchItems: painel visível após resposta assíncrona com input focado', fakeAsync(() => {
+    component.remoteSearch = true;
+    component.fetchItems = (q: string) =>
+      of(q.length >= 3 ? [{ id: '1', label: 'Encontrado' }] : []).pipe(delay(10));
+    component.minSearchLength = 3;
+    input.dispatchEvent(new FocusEvent('focus'));
+    fixture.detectChanges();
+    component.search = 'abc';
+    component.onSearch();
+    tick(350);
+    tick(10);
+    fixture.detectChanges();
+    expect(component.open).toBeTrue();
+    expect(component.filtered.some(o => o.label === 'Encontrado')).toBeTrue();
+  }));
+
+  it('fetchItems: ignora resposta antiga se o termo saiu do escopo durante a busca', fakeAsync(() => {
     let n = 0;
     component.fetchItems = () => {
       n++;
@@ -194,7 +247,8 @@ describe('ComboboxCustomizadaComponent — teclado', () => {
     component.search = 'abc';
     component.onSearch();
     tick(350);
-    component.search = 'abcd';
+    // Fora do escopo de "abc" → novo remoto (híbrido).
+    component.search = 'xyz';
     component.onSearch();
     tick(350);
     tick(200);
@@ -242,7 +296,7 @@ describe('ComboboxCustomizadaComponent — teclado', () => {
     expect(component.filtered[0].label).toBe('Alpha');
   }));
 
-  it('fetchItems: refina localmente de imediato antes do debounce e da API', fakeAsync(() => {
+  it('fetchItems: lote completo refina localmente no escopo sem nova API', fakeAsync(() => {
     let apiChamada = 0;
     component.fetchItems = (q: string) => {
       apiChamada++;
@@ -254,20 +308,104 @@ describe('ComboboxCustomizadaComponent — teclado', () => {
     component.minSearchLength = 3;
     component.abrir();
     tick();
+    const aposInit = apiChamada;
     component.search = 'abai';
     component.onSearch();
     tick(350);
     tick(50);
     fixture.detectChanges();
     expect(component.filtered.some(o => o.label.includes('Abaixo'))).toBeTrue();
+    expect(apiChamada).toBe(aposInit + 1);
 
-    component.search = 'Santo A';
+    component.search = 'abaix';
     component.onSearch();
     fixture.detectChanges();
     expect(component.filtered.length).toBe(1);
-    expect(component.filtered[0].label).toContain('Santo Antônio');
-    expect(apiChamada).toBe(2);
+    expect(component.filtered[0].label).toContain('Abaixo');
+    expect(apiChamada).toBe(aposInit + 1);
     tick(350);
+    expect(apiChamada).toBe(aposInit + 1);
+  }));
+
+  it('remoteSearch: lote completo refina local; incompleto dispara novo searchChange', fakeAsync(() => {
+    const termos: string[] = [];
+    component.remoteSearch = true;
+    component.minSearchLength = 3;
+    component.searchChange.subscribe((t: string) => termos.push(t.trim()));
+    input.focus();
+    component.search = 'mar';
+    component.onSearch();
+    tick(350);
+    expect(termos).toEqual(['mar']);
+    component.options = [
+      { value: 1, label: 'Maria Silva' },
+      { value: 2, label: 'Mario Souza' },
+    ];
+    component.remoteTotalCount = 2;
+    component.ngOnChanges({
+      options: {
+        currentValue: component.options,
+        previousValue: [],
+        firstChange: false,
+        isFirstChange: () => false,
+      },
+      remoteTotalCount: {
+        currentValue: 2,
+        previousValue: null,
+        firstChange: false,
+        isFirstChange: () => false,
+      },
+    });
+    fixture.detectChanges();
+    expect(component.filtered.length).toBe(2);
+
+    component.search = 'mari';
+    component.onSearch();
+    fixture.detectChanges();
+    expect(component.filtered.map(o => o.label)).toEqual(['Maria Silva', 'Mario Souza']);
+    tick(350);
+    expect(termos).toEqual(['mar']);
+
+    component.search = 'mar';
+    component.onSearch();
+    fixture.detectChanges();
+    expect(component.filtered.length).toBe(2);
+    tick(350);
+    expect(termos).toEqual(['mar']);
+
+    component.remoteContextKey = 'ctx-incompleto';
+    component.ngOnChanges({
+      remoteContextKey: {
+        currentValue: 'ctx-incompleto',
+        previousValue: null,
+        firstChange: false,
+        isFirstChange: () => false,
+      },
+    });
+    component.search = 'mar';
+    component.onSearch();
+    tick(350);
+    expect(termos[termos.length - 1]).toBe('mar');
+    component.options = [{ value: 1, label: 'Maria Silva' }];
+    component.remoteTotalCount = 50;
+    component.ngOnChanges({
+      options: {
+        currentValue: component.options,
+        previousValue: [],
+        firstChange: false,
+        isFirstChange: () => false,
+      },
+      remoteTotalCount: {
+        currentValue: 50,
+        previousValue: null,
+        firstChange: false,
+        isFirstChange: () => false,
+      },
+    });
+    component.search = 'mari';
+    component.onSearch();
+    tick(350);
+    expect(termos[termos.length - 1]).toBe('mari');
   }));
 
   it('fetchItems: filtro local ignora acentuação', fakeAsync(() => {

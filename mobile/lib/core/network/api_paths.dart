@@ -81,4 +81,65 @@ abstract final class ApiPaths {
 
   static const unidadeListagem = '/api/unidade';
   static const localListagem = '/api/local';
+
+  static const moradorChamados = '/api/morador/chamados';
+  static const moradorChamadosMeus = '/api/morador/chamados/meus';
+  static const moradorChamadosPublicos = '/api/morador/chamados/publicos';
+  static const moradorChamadosAcompanhando =
+      '/api/morador/chamados/acompanhando';
+  static const moradorChamadosCategorias = '/api/morador/chamados/categorias';
+  static const moradorChamadosOpcoesVisibilidade =
+      '/api/morador/chamados/opcoes-visibilidade';
+
+  static String moradorChamadoDetalhe(int idChamado) =>
+      '/api/morador/chamados/$idChamado';
+
+  static String moradorChamadoCancelar(int idChamado) =>
+      '/api/morador/chamados/$idChamado/cancelar';
+
+  static String moradorChamadoComplementos(int idChamado) =>
+      '/api/morador/chamados/$idChamado/complementos';
+
+  static String moradorChamadoSeguir(int idChamado) =>
+      '/api/morador/chamados/$idChamado/seguir';
+
+  static String moradorChamadoDeixarDeSeguir(int idChamado) =>
+      '/api/morador/chamados/$idChamado/deixar-de-seguir';
+
+  static String moradorChamadoSolicitarReabertura(int idChamado) =>
+      '/api/morador/chamados/$idChamado/solicitar-reabertura';
+
+  static const chamadoAbrirAdmin = '/api/chamado';
+  static const chamadoOpcoesVisibilidadeAdmin = '/api/chamado/opcoes-visibilidade';
+  static const chamadoSolicitantesElegiveis = '/api/chamado/solicitantes-elegiveis';
+  static const categoriaChamadoListagem = '/api/categoriachamado';
+  static const pessoaVinculoListagem = '/api/pessoavinculo';
+
+  static const chamadoListagem = '/api/chamado/listagem';
+
+  static String chamadoDetalhe(int idChamado) => '/api/chamado/$idChamado';
+
+  static String chamadoConfirmarRecebimento(int idChamado) =>
+      '/api/chamado/$idChamado/confirmar-recebimento';
+
+  static String chamadoAtualizacoes(int idChamado) =>
+      '/api/chamado/$idChamado/atualizacoes';
+
+  static String chamadoVisibilidade(int idChamado) =>
+      '/api/chamado/$idChamado/visibilidade';
+
+  static String chamadoFinalizar(int idChamado) =>
+      '/api/chamado/$idChamado/finalizar';
+
+  static String chamadoCancelarAdmin(int idChamado) =>
+      '/api/chamado/$idChamado/cancelar';
+
+  static String chamadoReaberturaAprovar(int idSolicitacao) =>
+      '/api/chamado/reabertura/$idSolicitacao/aprovar';
+
+  static String chamadoReaberturaRejeitar(int idSolicitacao) =>
+      '/api/chamado/reabertura/$idSolicitacao/rejeitar';
+
+  static String chamadoAnexoConteudo(int idAnexo) =>
+      '/api/chamado/anexos/$idAnexo/conteudo';
 }

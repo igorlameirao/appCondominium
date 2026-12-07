@@ -43,3 +43,7 @@ DocumentosOutros/Client ID - Bradesco - Homologacao.txt
 /secret/
 *-firebase-adminsdk-*.json
 firebase-service-account*.json
+
+.cursor/mdatec/autorizacoes.local.json
+.cursor/mdatec/audit/
+

@@ -275,6 +275,22 @@
       "status": "ativo"
     },
     {
+      "permissionKey": "CHAMADO",
+      "displayName": "Chamados",
+      "module": "Chamados",
+      "tipo": "Tela — atendimento",
+      "route": "/chamados",
+      "status": "ativo"
+    },
+    {
+      "permissionKey": "CATEGORIACHAMADO",
+      "displayName": "Categorias de chamado",
+      "module": "Condominio",
+      "tipo": "Tela — CRUD",
+      "route": "/categoriachamado",
+      "status": "ativo"
+    },
+    {
       "permissionKey": "GUARDAENCOMENDA",
       "displayName": "Guarda Encomenda",
       "module": "Outros",

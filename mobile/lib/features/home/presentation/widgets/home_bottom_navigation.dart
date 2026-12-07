@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../../app/router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../shared/widgets/auth/coming_soon_message.dart';
@@ -62,6 +64,11 @@ class HomeBottomNavigation extends StatelessWidget {
                       if (i == selectedIndex) return;
                       if (i == 0) {
                         onSelected(i);
+                        return;
+                      }
+                      if (items[i].destination ==
+                          HomeBottomNavDestination.ocorrencias) {
+                        context.push(AppRoute.chamadosLista.path);
                         return;
                       }
                       showComingSoonMessage(context);

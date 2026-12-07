@@ -10,7 +10,7 @@ Shell (`app-premium-main`) = só `router-outlet`; cada tela traz o próprio wrap
 
 **Precedência:** `cadastro.css`, `combobox-sge.css`, `lista-sge.css`, `form-acoes.css`, `modal-sge.css`, `styles-buttons.css` **vencem** `styles-sco.css` (borda `#000`, sombra em opcionais). Corrigir conflitos nos compartilhados/tokens; evitar override por tela e `!important` novo.
 
-**Referência visual aprovada:** `condominio-form.component.ts` (Novo Condomínio). Não alterar o visual dessa tela.
+**Referência visual (catálogo):** entrada `form-condominio-referencia-oficial` em `catalogo-referencias-homologadas.json` (`candidato` até homologação formal). Não alterar o visual dessa tela sem pedido explícito.
 
 ## Tokens de controle (`cadastro.css` `:root`)
 

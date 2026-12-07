@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { entityPermissionGuard } from './core/guards/permission.guard';
 import { moradorEncomendaGuard } from './core/guards/morador-encomenda.guard';
+import { moradorChamadoGuard } from './core/guards/morador-chamado.guard';
 import { contextosDeMenu } from './features/pessoas/pessoa-contexto.config';
 
 const ocupanteRotasLegado: Routes = [
@@ -176,6 +177,12 @@ const entityRoutes: Routes = [
   { path: 'guardaencomenda/novo', pathMatch: 'full', redirectTo: 'guardaencomenda/receber' },
   { path: 'guardaencomenda/:idGuardaEncomenda/retirar', loadComponent: () => import('./features/guardaencomenda/guardaencomenda-retirar.component').then(m => m.GuardaEncomendaRetirarComponent) },
   { path: 'guardaencomenda/:idGuardaEncomenda', loadComponent: () => import('./features/guardaencomenda/guardaencomenda-detalhe.component').then(m => m.GuardaEncomendaDetalheComponent) },
+  { path: 'chamado', loadComponent: () => import('./features/chamados/chamados-list.component').then(m => m.ChamadosListComponent) },
+  { path: 'chamado/novo', loadComponent: () => import('./features/chamados/chamado-novo.component').then(m => m.ChamadoNovoComponent) },
+  { path: 'chamado/:idChamado', loadComponent: () => import('./features/chamados/chamado-detalhe.component').then(m => m.ChamadoDetalheComponent) },
+  { path: 'categoriachamado', loadComponent: () => import('./features/categoriachamado/categoriachamado-list.component').then(m => m.CategoriaChamadoListComponent) },
+  { path: 'categoriachamado/novo', loadComponent: () => import('./features/categoriachamado/categoriachamado-form.component').then(m => m.CategoriaChamadoFormComponent) },
+  { path: 'categoriachamado/:idCategoriaChamado', loadComponent: () => import('./features/categoriachamado/categoriachamado-form.component').then(m => m.CategoriaChamadoFormComponent) },
   { path: 'local', loadComponent: () => import('./features/local/local-list.component').then(m => m.LocalListComponent) },
   { path: 'local/novo', loadComponent: () => import('./features/local/local-form.component').then(m => m.LocalFormComponent) },
   { path: 'local/:idLocal', loadComponent: () => import('./features/local/local-form.component').then(m => m.LocalFormComponent) },
@@ -255,6 +262,21 @@ export const routes: Routes = [
         canActivate: [moradorEncomendaGuard],
         loadComponent: () =>
           import('./features/morador-encomenda/morador-encomenda-detalhe.component').then(m => m.MoradorEncomendaDetalheComponent),
+      },
+      {
+        path: 'meus-chamados',
+        canActivate: [moradorChamadoGuard],
+        loadComponent: () => import('./features/chamados/meus-chamados.component').then(m => m.MeusChamadosComponent),
+      },
+      {
+        path: 'meus-chamados/novo',
+        canActivate: [moradorChamadoGuard],
+        loadComponent: () => import('./features/chamados/morador-chamado-novo.component').then(m => m.MoradorChamadoNovoComponent),
+      },
+      {
+        path: 'meus-chamados/:idChamado',
+        canActivate: [moradorChamadoGuard],
+        loadComponent: () => import('./features/chamados/morador-chamado-detalhe.component').then(m => m.MoradorChamadoDetalheComponent),
       },
       { path: 'gerenciamento-permissoes', pathMatch: 'full', redirectTo: 'gerenciamento-permissoes/perfil' },
       { path: 'gerenciamento-permissoes/perfil', loadComponent: () => import('./features/permissoes/permissoes-perfil-lista.component').then(m => m.PermissoesPerfilListaComponent) },

@@ -4,8 +4,8 @@
     <IntermediateOutputPath>$(MSBuildThisFileDirectory)obj-test-build\</IntermediateOutputPath>
   </PropertyGroup>
 
-  <!-- Pasta alternativa de obj não é ignorada pelo SDK; .cs gerados aqui duplicam AssemblyInfo no build normal. -->
+  <!-- Pasta alternativa de obj / saídas de agente não são ignoradas pelo SDK (só obj\bin na raiz); .cs gerados duplicam AssemblyInfo. Alinhado com WebApi\Directory.Build.props (este projeto não herda o pai por ter ficheiro local). -->
   <PropertyGroup>
-    <DefaultItemExcludes>$(DefaultItemExcludes);$(MSBuildThisFileDirectory)obj-test-build/**;$(MSBuildThisFileDirectory)out-test-build/**</DefaultItemExcludes>
+    <DefaultItemExcludes>$(DefaultItemExcludes);**/obj2/**;**/obj-test-build/**;**/out-test-build/**;**/_testout/**;**/_test_out/**;$(MSBuildThisFileDirectory)obj-test-build/**;$(MSBuildThisFileDirectory)out-test-build/**</DefaultItemExcludes>
   </PropertyGroup>
 </Project>

@@ -23,11 +23,14 @@ public class PreferenciaNotificacaoTests
 
         var lista = await service.ListarAsync(42);
 
-        Assert.Equal(2, lista.Count);
-        Assert.All(lista, i =>
+        Assert.Equal(NotificacaoTipoCatalogo.Preferencias.Count(), lista.Count);
+        Assert.Contains(lista, i => i.CodigoTipo == NotificacaoTipoCatalogo.PreferenciaChamadoUnificada);
+        Assert.DoesNotContain(lista, i => i.CodigoTipo == "CHAMADO_NOVO");
+        Assert.All(NotificacaoTipoCatalogo.Preferencias, tipo =>
         {
-            Assert.True(i.AtivoPush);
-            Assert.True(i.AtivoEmail);
+            var item = Assert.Single(lista, i => i.CodigoTipo == tipo.Codigo);
+            Assert.Equal(tipo.PadraoPush, item.AtivoPush);
+            Assert.Equal(tipo.PadraoEmail, item.AtivoEmail);
         });
     }
 
@@ -71,6 +74,69 @@ public class PreferenciaNotificacaoTests
 
         Assert.False(await service.CanalAtivoAsync(42, "ENCOMENDA_RECEBIDA", NotificacaoCanal.Push));
         Assert.True(await service.CanalAtivoAsync(42, "ENCOMENDA_RECEBIDA", NotificacaoCanal.Email));
+    }
+
+    [Fact]
+    public async Task CanalAtivoAsync_eventos_chamado_usam_preferencia_unificada()
+    {
+        await using var ctx = await CriarContextoAsync();
+        var service = new PreferenciaNotificacaoService(ctx.Db);
+
+        await service.SalvarAsync(42,
+        [
+            new PreferenciaNotificacaoAtualizacaoDto(
+                NotificacaoTipoCatalogo.PreferenciaChamadoUnificada, false, true),
+        ]);
+
+        Assert.False(await service.CanalAtivoAsync(42, "CHAMADO_NOVO", NotificacaoCanal.Push));
+        Assert.True(await service.CanalAtivoAsync(42, "CHAMADO_FINALIZADO", NotificacaoCanal.Email));
+        Assert.False(await service.CanalAtivoAsync(42, "CHAMADO_CANCELADO", NotificacaoCanal.Push));
+        Assert.True(await service.CanalAtivoAsync(42, "CHAMADO_REABERTURA_DECISAO", NotificacaoCanal.Email));
+    }
+
+    [Fact]
+    public async Task Listar_consolida_preferencias_chamado_legadas_sem_perda()
+    {
+        await using var ctx = await CriarContextoAsync();
+        ctx.Db.PessoaPreferenciaNotificacao.AddRange(
+            new PessoaPreferenciaNotificacao
+            {
+                IdPessoa = 42,
+                CodigoTipo = "CHAMADO_NOVO",
+                AtivoPush = false,
+                AtivoEmail = true,
+                DataAtualizacao = DateTime.UtcNow,
+            },
+            new PessoaPreferenciaNotificacao
+            {
+                IdPessoa = 42,
+                CodigoTipo = "CHAMADO_FINALIZADO",
+                AtivoPush = true,
+                AtivoEmail = false,
+                DataAtualizacao = DateTime.UtcNow,
+            });
+        await ctx.Db.SaveChangesAsync();
+
+        var service = new PreferenciaNotificacaoService(ctx.Db);
+        var lista = await service.ListarAsync(42);
+        var unificada = Assert.Single(lista, i => i.CodigoTipo == NotificacaoTipoCatalogo.PreferenciaChamadoUnificada);
+        Assert.True(unificada.AtivoPush);
+        Assert.True(unificada.AtivoEmail);
+
+        Assert.DoesNotContain(lista, i => i.CodigoTipo == "CHAMADO_NOVO");
+        Assert.False(await ctx.Db.PessoaPreferenciaNotificacao.AnyAsync(p =>
+            p.IdPessoa == 42 && NotificacaoTipoCatalogo.PreferenciasChamadoLegadas.Contains(p.CodigoTipo)));
+        Assert.True(await service.CanalAtivoAsync(42, "CHAMADO_CANCELADO", NotificacaoCanal.Push));
+    }
+
+    [Fact]
+    public async Task Codigo_evento_chamado_nao_pode_ser_gravado_como_preferencia()
+    {
+        await using var ctx = await CriarContextoAsync();
+        var service = new PreferenciaNotificacaoService(ctx.Db);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.SalvarAsync(42, [new PreferenciaNotificacaoAtualizacaoDto("CHAMADO_NOVO", true, true)]));
     }
 
     [Fact]

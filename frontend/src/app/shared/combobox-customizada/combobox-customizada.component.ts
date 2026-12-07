@@ -22,6 +22,11 @@ import {
 import { Observable, of, Subscription } from 'rxjs';
 import { catchError, finalize } from 'rxjs/operators';
 import { COMBO_DEPENDENTE_ROTULOS } from './combobox-dependente.util';
+import {
+  HybridRemoteSearchSession,
+  hybridSearchTextMatches,
+  normalizeHybridSearchText,
+} from './hybrid-remote-search.util';
 
 export interface ComboboxOption {
   value: number | string;
@@ -182,10 +187,18 @@ export class ComboboxCustomizadaComponent implements ControlValueAccessor, OnCha
   @Input() displayLabel: string | null | undefined;
   @Input() fetchItems: ((query: string) => Observable<ComboboxItem[]>) | null = null;
   @Input() pageSize = 15;
-  /** Quando true, não filtra localmente; `options` vêm do pai (ex.: busca na API). */
+  /**
+   * Busca remota (pai via `searchChange`/`options` ou `fetchItems`).
+   * Com lote completo, a combo refina localmente sem novo remoto (pesquisa híbrida).
+   */
   @Input() remoteSearch = false;
   /** Com `remoteSearch`, só exibe a lista após esta quantidade de caracteres digitados. */
   @Input() minSearchLength = 0;
+  /**
+   * Total de registros da última resposta remota (`PagedResult.totalCount`).
+   * Se omitido ao atualizar `options`, assume-se lote completo (`options.length`).
+   */
+  @Input() remoteTotalCount: number | null = null;
   /** Busca remota em andamento (resposta da API pendente). */
   @Input() remoteLoading = false;
   /** Falha na última busca remota. */
@@ -254,6 +267,12 @@ export class ComboboxCustomizadaComponent implements ControlValueAccessor, OnCha
   /** Controle de respostas fora de ordem / cancelamento lógico. */
   private remoteFetchSeq = 0;
   private readonly cacheResultadosRemotos = new Map<string, ComboboxOption[]>();
+  /** Sessão híbrida (remoto + local) isolada por `remoteContextKey`. */
+  private readonly hybridSession = new HybridRemoteSearchSession<ComboboxOption>();
+  /** Último termo emitido em `searchChange` (modo pai). */
+  private lastRemoteEmittedQuery = '';
+  /** Seq da sessão ao emitir remoto para o pai. */
+  private pendingParentRemoteSeq: number | null = null;
   private posicionarPainelAgendado = false;
   private cvaOnChange: (v: number | string | null) => void = () => undefined;
   private cvaOnTouched: () => void = () => undefined;
@@ -423,9 +442,19 @@ export class ComboboxCustomizadaComponent implements ControlValueAccessor, OnCha
     if (changes['minChars']) {
       this.minSearchLength = this.minChars;
     }
-    if (changes['options']) {
-      this.atualizarRotuloDaSelecao();
-      this.aplicarFiltroOpcoes();
+    if (changes['remoteContextKey']) {
+      this.hybridSession.setContext(this.remoteContextKey);
+    }
+    if (changes['options'] || changes['remoteTotalCount'] || changes['remoteLoading']) {
+      this.aceitarLoteRemotoDoPai();
+      if (changes['options'] || changes['remoteTotalCount']) {
+        this.atualizarRotuloDaSelecao();
+        this.aplicarFiltroOpcoes();
+        this.garantirPainelAbertoNaBuscaRemota();
+      } else if (changes['remoteLoading'] && !this.remoteLoading) {
+        this.aplicarFiltroOpcoes();
+        this.garantirPainelAbertoNaBuscaRemota();
+      }
     }
     if (
       changes['remoteLoading'] ||
@@ -542,9 +571,16 @@ export class ComboboxCustomizadaComponent implements ControlValueAccessor, OnCha
     this.enterAvancar.emit();
   }
 
-  /** Recolhe ao clicar na área de texto com o painel já aberto (mousedown antes do foco abrir de novo). */
+  /** Recolhe ao clicar na área de texto com o painel já aberto (combo local). Em busca remota com mínimo atingido, mantém o painel para não ocultar resultados durante a digitação. */
   aoMouseDownInput(event: MouseEvent): void {
     if (this.interacaoDesabilitada) return;
+    if (
+      this.open &&
+      this.buscaRemotaAtiva &&
+      this.search.trim().length >= this.minBuscaEfetivo
+    ) {
+      return;
+    }
     if (this.open) {
       event.preventDefault();
       this.fechar();
@@ -624,12 +660,15 @@ export class ComboboxCustomizadaComponent implements ControlValueAccessor, OnCha
     this.filtrarPorTexto = true;
     if (this.fetchItems) {
       this.aplicarFiltroHibridoRemoto();
+    } else if (this.remoteSearch) {
+      this.aplicarFiltroHibridoPai();
     } else {
       this.aplicarFiltroOpcoes();
     }
 
     if (this.buscaRemotaAtiva) {
       this.agendarBuscaRemota();
+      this.garantirPainelAbertoNaBuscaRemota();
     } else {
       this.searchChange.emit(this.search);
     }
@@ -881,26 +920,34 @@ export class ComboboxCustomizadaComponent implements ControlValueAccessor, OnCha
     if (this.fetchItems) {
       const q = this.search.trim();
       const modoInicial = min <= 0 ? q.length === 0 : q.length < min;
-      const modoRefinado = min <= 0 ? q.length > 0 : q.length >= min;
 
       if (modoInicial) {
-        if (q.length > 0) {
-          this.remotePending = false;
-          this.fetchErroInterno = false;
-          this.searchChange.emit(this.search);
-          this.cd.markForCheck();
-          return;
-        }
-        if (this.opcoesIniciaisRemotas.length > 0) {
-          this.remotePending = false;
-          this.fetchErroInterno = false;
-          this.searchChange.emit(this.search);
-          this.cd.markForCheck();
-          return;
-        }
-      } else if (!modoRefinado) {
+        this.cancelarFetchRemotoPendente();
         this.remotePending = false;
+        this.fetchErroInterno = false;
         this.searchChange.emit(this.search);
+        this.aplicarFiltroHibridoRemoto();
+        if (q.length === 0 && this.opcoesIniciaisRemotas.length === 0) {
+          this.remotePending = true;
+          this.cd.markForCheck();
+          const runInit = () => {
+            this.remotePending = false;
+            this.executarFetchInterno(true, '');
+            this.cd.markForCheck();
+          };
+          if (debounceMs <= 0) runInit();
+          else this.debounceSearchTimer = setTimeout(runInit, debounceMs);
+          return;
+        }
+        this.cd.markForCheck();
+        return;
+      }
+
+      const decisao = this.hybridSession.decide(q, min);
+      if (decisao === 'local') {
+        this.cancelarFetchRemotoPendente();
+        this.remotePending = false;
+        this.aplicarFiltroHibridoRemoto();
         this.cd.markForCheck();
         return;
       }
@@ -910,9 +957,13 @@ export class ComboboxCustomizadaComponent implements ControlValueAccessor, OnCha
       const run = () => {
         this.remotePending = false;
         const qAtual = this.search.trim();
+        if (this.hybridSession.decide(qAtual, min) !== 'remote') {
+          this.aplicarFiltroHibridoRemoto();
+          this.cd.markForCheck();
+          return;
+        }
         this.searchChange.emit(this.search);
-        const refinada = min <= 0 ? qAtual.length > 0 : qAtual.length >= min;
-        this.executarFetchInterno(!refinada, refinada ? qAtual : '');
+        this.executarFetchInterno(false, qAtual);
         this.cd.markForCheck();
       };
       if (debounceMs <= 0) {
@@ -923,18 +974,40 @@ export class ComboboxCustomizadaComponent implements ControlValueAccessor, OnCha
       return;
     }
 
+    // remoteSearch com options/searchChange do pai
     const q = this.search.trim();
+    const decisaoPai = this.hybridSession.decide(q, min);
 
-    if (q.length < min) {
+    if (decisaoPai === 'clear') {
+      this.hybridSession.cancelPendingRemote();
+      this.pendingParentRemoteSeq = null;
       this.remotePending = false;
       this.searchChange.emit(this.search);
       this.cd.markForCheck();
       return;
     }
+
+    if (decisaoPai === 'local') {
+      this.hybridSession.cancelPendingRemote();
+      this.pendingParentRemoteSeq = null;
+      this.remotePending = false;
+      this.aplicarFiltroHibridoPai();
+      this.cd.markForCheck();
+      return;
+    }
+
     this.remotePending = true;
     this.cd.markForCheck();
     const runRemoto = () => {
       this.remotePending = false;
+      const qAtual = this.search.trim();
+      if (this.hybridSession.decide(qAtual, min) !== 'remote') {
+        this.aplicarFiltroHibridoPai();
+        this.cd.markForCheck();
+        return;
+      }
+      this.lastRemoteEmittedQuery = qAtual;
+      this.pendingParentRemoteSeq = this.hybridSession.beginRemote(qAtual);
       this.searchChange.emit(this.search);
       this.cd.markForCheck();
     };
@@ -943,6 +1016,14 @@ export class ComboboxCustomizadaComponent implements ControlValueAccessor, OnCha
       return;
     }
     this.debounceSearchTimer = setTimeout(runRemoto, debounceMs);
+  }
+
+  private cancelarFetchRemotoPendente(): void {
+    this.hybridSession.cancelPendingRemote();
+    this.remoteFetchSeq++;
+    this.fetchSub?.unsubscribe();
+    this.buscaRemotaEmAndamento = false;
+    this.remoteLoading = false;
   }
 
   private executarFetchInterno(cargaInicial: boolean, consultaEfetiva?: string): void {
@@ -954,7 +1035,11 @@ export class ComboboxCustomizadaComponent implements ControlValueAccessor, OnCha
     const cacheKey = this.chaveCacheRemoto(cargaInicial, q);
     const emCache = this.cacheResultadosRemotos.get(cacheKey);
     if (emCache) {
-      this.aplicarOpcoesRemotas(emCache, cargaInicial);
+      let hybridSeq: number | undefined;
+      if (!cargaInicial) {
+        hybridSeq = this.hybridSession.beginRemote(q);
+      }
+      this.aplicarOpcoesRemotas(emCache, cargaInicial, q, emCache.length, hybridSeq);
       this.buscaRemotaConcluida = true;
       this.remotePending = false;
       this.remoteLoading = false;
@@ -964,7 +1049,8 @@ export class ComboboxCustomizadaComponent implements ControlValueAccessor, OnCha
     }
 
     this.remoteFetchSeq++;
-    const seq = this.remoteFetchSeq;
+    const fetchSeq = this.remoteFetchSeq;
+    const hybridSeq = cargaInicial ? undefined : this.hybridSession.beginRemote(q);
     this.remoteLoading = true;
     this.buscaRemotaEmAndamento = true;
     this.fetchErroInterno = false;
@@ -975,51 +1061,134 @@ export class ComboboxCustomizadaComponent implements ControlValueAccessor, OnCha
         return of([] as ComboboxItem[]);
       }),
       finalize(() => {
-        if (seq !== this.remoteFetchSeq) return;
+        if (fetchSeq !== this.remoteFetchSeq) return;
         this.remoteLoading = false;
         this.buscaRemotaEmAndamento = false;
         this.buscaRemotaConcluida = true;
         this.cd.markForCheck();
       })
     ).subscribe(items => {
-      if (seq !== this.remoteFetchSeq) return;
+      if (fetchSeq !== this.remoteFetchSeq) return;
       const qAtual = cargaInicial ? '' : this.search.trim();
-      if (!cargaInicial && qAtual !== q) return;
+      if (!cargaInicial && normalizeHybridSearchText(qAtual) !== normalizeHybridSearchText(q)) return;
 
       const mapped = this.mapearItensRemotos(items);
       this.registrarCacheRemoto(cacheKey, mapped);
-      this.aplicarOpcoesRemotas(mapped, cargaInicial);
+      // Sem totalCount no contrato fetchItems: lote tratado como completo.
+      this.aplicarOpcoesRemotas(mapped, cargaInicial, q, mapped.length, hybridSeq);
       this.atualizarRotuloDaSelecao();
+      this.garantirPainelAbertoNaBuscaRemota();
     });
   }
 
-  private aplicarOpcoesRemotas(mapped: ComboboxOption[], cargaInicial: boolean): void {
+  private aplicarOpcoesRemotas(
+    mapped: ComboboxOption[],
+    cargaInicial: boolean,
+    query = '',
+    totalCount = mapped.length,
+    hybridSeq?: number,
+  ): void {
     if (cargaInicial) {
       this.opcoesIniciaisRemotas = mapped;
       this.ultimoFetchRefinado = null;
     } else {
-      const termo = this.search.trim();
+      const termo = query.trim() || this.search.trim();
       this.ultimoFetchRefinado = { termo, opcoes: mapped };
+      if (hybridSeq != null) {
+        this.hybridSession.acceptRemote(hybridSeq, termo, mapped, totalCount);
+      }
     }
     this.options = mapped;
     this.reconstruirPoolRemoto();
     this.aplicarFiltroHibridoRemoto();
+    this.cd.markForCheck();
+  }
+
+  private aceitarLoteRemotoDoPai(): void {
+    if (!this.remoteSearch || this.fetchItems) return;
+    // Evita gravar o clear intermediário do pai (`options=[]` com loading).
+    if (this.remoteLoading || this.remotePending) return;
+    if (this.search.trim().length < this.minBuscaEfetivo) return;
+    const seq = this.pendingParentRemoteSeq;
+    if (seq == null) return;
+    const q = this.lastRemoteEmittedQuery.trim();
+    if (!q) return;
+    const total =
+      this.remoteTotalCount != null && Number.isFinite(this.remoteTotalCount)
+        ? this.remoteTotalCount
+        : this.options.length;
+    if (this.hybridSession.acceptRemote(seq, q, this.options, total)) {
+      this.pendingParentRemoteSeq = null;
+    }
+  }
+
+  private textoBuscaOpcao(opcao: ComboboxOption): string {
+    return `${opcao.label} ${String(opcao.value ?? '')}`;
+  }
+
+  private aplicarFiltroHibridoPai(): void {
+    const q = this.search.trim();
+    const min = this.minBuscaEfetivo;
+    if (q.length < min) {
+      this.filtered = [];
+      this.page = 1;
+      if (this.open) this.reiniciarDestaque();
+      return;
+    }
+    if (this.hybridSession.getLoaded()) {
+      this.filtered = this.hybridSession.filterLoaded(q, o => this.textoBuscaOpcao(o));
+    } else {
+      this.filtered = this.filtrarOpcoesPorTexto(this.options, q);
+    }
+    this.page = 1;
+    if (this.open) this.reiniciarDestaque();
+  }
+
+  private inputBuscaTemFoco(): boolean {
+    const input = this.display?.nativeElement?.querySelector('input') as HTMLInputElement | null;
+    return !!input && input === document.activeElement;
+  }
+
+  /** Com input focado e termo válido, exibe o painel (loading/resultados) sem exigir novo clique. */
+  private garantirPainelAbertoNaBuscaRemota(): void {
+    if (!this.buscaRemotaAtiva || this.interacaoDesabilitada) return;
+    if (this.search.trim().length < this.minBuscaEfetivo) return;
+    if (!this.inputBuscaTemFoco()) return;
+
+    if (!this.open) {
+      this.open = true;
+      this.filtrarPorTexto = false;
+      this.destaqueAlteradoPeloTeclado = false;
+      this.aplicarFiltroOpcoes();
+      this.reiniciarDestaque();
+      this.ligarReposicaoViewport();
+      this.posicionarPainel();
+    } else {
+      this.aplicarFiltroOpcoes();
+      this.agendarReposicaoPainel();
+    }
+    this.cd.markForCheck();
   }
 
   private aplicarFiltroHibridoRemoto(): void {
     const q = this.search.trim();
     const min = this.minBuscaEfetivo;
     this.reconstruirPoolRemoto();
-    const base =
-      !q
-        ? this.opcoesIniciaisRemotas
-        : min > 0 && q.length < min
-          ? this.opcoesIniciaisRemotas
-          : this.poolOpcoesRemotas;
-    if (!q) {
-      this.filtered = [...this.opcoesIniciaisRemotas];
+
+    if (!q || (min > 0 && q.length < min)) {
+      this.filtered = q
+        ? this.filtrarOpcoesPorTexto(this.opcoesIniciaisRemotas, q)
+        : [...this.opcoesIniciaisRemotas];
+      this.page = 1;
+      if (this.open) this.reiniciarDestaque();
+      return;
+    }
+
+    const loaded = this.hybridSession.getLoaded();
+    if (loaded && this.hybridSession.decide(q, min) === 'local') {
+      this.filtered = this.hybridSession.filterLoaded(q, o => this.textoBuscaOpcao(o));
     } else {
-      const locais = this.filtrarOpcoesPorTexto(base, q);
+      const locais = this.filtrarOpcoesPorTexto(this.poolOpcoesRemotas, q);
       const remotos = this.opcoesRespostaRemotaParaTermo(q);
       this.filtered = this.unirOpcoesSemDuplicata(locais, remotos);
     }
@@ -1079,19 +1248,8 @@ export class ComboboxCustomizadaComponent implements ControlValueAccessor, OnCha
     }
   }
 
-  private normalizarTextoBusca(texto: string): string {
-    return texto
-      .normalize('NFD')
-      .replace(/\p{M}/gu, '')
-      .toLowerCase();
-  }
-
   private opcaoCorrespondeBusca(opcao: ComboboxOption, texto: string): boolean {
-    const q = this.normalizarTextoBusca(texto.trim());
-    if (!q) return true;
-    const label = this.normalizarTextoBusca(opcao.label);
-    const val = this.normalizarTextoBusca(String(opcao.value ?? ''));
-    return label.includes(q) || val.includes(q);
+    return hybridSearchTextMatches(this.textoBuscaOpcao(opcao), texto);
   }
 
   private chaveCacheRemoto(cargaInicial: boolean, q: string): string {
@@ -1107,6 +1265,9 @@ export class ComboboxCustomizadaComponent implements ControlValueAccessor, OnCha
     this.fetchErroInterno = false;
     this.cacheResultadosRemotos.clear();
     this.remoteFetchSeq++;
+    this.hybridSession.reset();
+    this.pendingParentRemoteSeq = null;
+    this.lastRemoteEmittedQuery = '';
     this.fetchSub?.unsubscribe();
     this.options = [];
     this.filtered = [];
@@ -1143,22 +1304,19 @@ export class ComboboxCustomizadaComponent implements ControlValueAccessor, OnCha
 
   private aplicarFiltroOpcoes(): void {
     const q = this.search.trim();
-    const qLower = q.toLowerCase();
     const min = this.minBuscaEfetivo;
     if (this.fetchItems) {
       this.aplicarFiltroHibridoRemoto();
       return;
     }
-    if (this.remoteSearch && min > 0 && q.length < min) {
-      this.filtered = [];
-    } else if (this.buscaRemotaAtiva) {
-      this.filtered = [...this.options];
-    } else if (!this.filtrarPorTexto) {
+    if (this.remoteSearch) {
+      this.aplicarFiltroHibridoPai();
+      return;
+    }
+    if (!this.filtrarPorTexto) {
       this.filtered = [...this.options];
     } else {
-      this.filtered = !q
-        ? [...this.options]
-        : this.options.filter(o => o.label.toLowerCase().includes(qLower));
+      this.filtered = !q ? [...this.options] : this.filtrarOpcoesPorTexto(this.options, q);
     }
     this.page = 1;
     if (this.open) {

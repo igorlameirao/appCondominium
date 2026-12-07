@@ -62,8 +62,8 @@ abstract final class HomeDemoData {
       ),
       HomeShortcutItem(
         id: 'ocorrencias',
-        label: 'Ocorrências',
-        icon: Icons.warning_amber_rounded,
+        label: 'Chamados',
+        icon: Icons.support_agent_outlined,
       ),
       HomeShortcutItem(
         id: 'financeiro',
@@ -187,6 +187,16 @@ abstract final class HomeDemoData {
           icon: Icons.local_shipping_outlined,
         ),
         HomeDrawerNavItem(
+          id: 'chamados',
+          label: 'Chamados',
+          icon: Icons.support_agent_outlined,
+        ),
+        HomeDrawerNavItem(
+          id: 'chamados-portaria',
+          label: 'Chamados — operação',
+          icon: Icons.engineering_outlined,
+        ),
+        HomeDrawerNavItem(
           id: 'visitantes',
           label: 'Visitantes e Acessos',
           icon: Icons.people_outline_rounded,
@@ -195,11 +205,6 @@ abstract final class HomeDemoData {
           id: 'autorizacoes',
           label: 'Autorizações',
           icon: Icons.badge_outlined,
-        ),
-        HomeDrawerNavItem(
-          id: 'ocorrencias',
-          label: 'Ocorrências e Solicitações',
-          icon: Icons.warning_amber_rounded,
         ),
       ],
     ),
@@ -233,8 +238,8 @@ abstract final class HomeDemoData {
     ),
     HomeBottomNavItem(
       destination: HomeBottomNavDestination.ocorrencias,
-      label: 'Ocorrências',
-      icon: Icons.warning_amber_rounded,
+      label: 'Chamados',
+      icon: Icons.support_agent_outlined,
     ),
     HomeBottomNavItem(
       destination: HomeBottomNavDestination.financeiro,

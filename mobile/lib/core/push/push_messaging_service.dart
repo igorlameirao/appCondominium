@@ -7,6 +7,9 @@ import '../../features/auth/application/auth_session_notifier.dart';
 import 'instalacao_id_store.dart';
 import 'push_conta_repository.dart';
 import 'push_deep_link_notifier.dart';
+import '../../features/chamados/application/chamado_admin_providers.dart';
+import '../../features/chamados/application/chamado_morador_providers.dart';
+import 'chamado_foreground_push_suppression.dart';
 import 'push_foreground_banner.dart';
 import 'push_payload.dart';
 
@@ -16,6 +19,11 @@ final pushMessagingServiceProvider = Provider<PushMessagingService>((ref) {
 
 final pushForegroundBannerProvider =
     StateProvider<PushForegroundBanner?>((ref) => null);
+
+final chamadoForegroundPushSuppressionProvider =
+    Provider<ChamadoForegroundPushSuppression>(
+  (ref) => ChamadoForegroundPushSuppression(),
+);
 
 class PushMessagingService {
   PushMessagingService(this._ref);
@@ -92,8 +100,18 @@ class PushMessagingService {
   }
 
   void _onForegroundMessage(RemoteMessage message) {
-    final payload = EncomendaPushPayload.fromData(message.data);
-    final titulo = message.notification?.title ?? 'Encomenda';
+    final payload = parseAppPushPayload(message.data);
+    if (payload is ChamadoPushPayload) {
+      if (_ref
+          .read(chamadoForegroundPushSuppressionProvider)
+          .deveSuprimir(payload.idChamado)) {
+        return;
+      }
+      _ref.invalidate(chamadoDetalheMoradorProvider(payload.idChamado));
+      _ref.invalidate(chamadoDetalheAdminProvider(payload.idChamado));
+    }
+    final titulo = message.notification?.title ??
+        (payload is ChamadoPushPayload ? 'Chamado' : 'Encomenda');
     final corpo =
         message.notification?.body ?? 'Toque para abrir.';
     _ref.read(pushForegroundBannerProvider.notifier).state =
@@ -104,7 +122,7 @@ class PushMessagingService {
   }
 
   void _onNotificationAberta(RemoteMessage message) {
-    final payload = EncomendaPushPayload.fromData(message.data);
+    final payload = parseAppPushPayload(message.data);
     if (payload == null) return;
     _ref.read(pushDeepLinkProvider.notifier).enfileirar(payload);
   }

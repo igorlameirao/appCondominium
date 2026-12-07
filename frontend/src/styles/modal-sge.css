@@ -220,7 +220,7 @@
   color: var(--color-text-label, #334155);
 }
 
-.confirm-modal.modal-sge-form .form-group input:not([type="checkbox"]):not([type="radio"]) {
+.confirm-modal.modal-sge-form .form-group input:not([type="checkbox"]):not([type="radio"]):not(.combo-input) {
   box-sizing: border-box;
   width: 100%;
   height: var(--cad-campo-altura);
@@ -229,23 +229,61 @@
   font-size: 13px;
   color: #0f172a;
   background: #fff;
-  border: 1px solid var(--cad-campo-borda, #cbd5e1);
   border-radius: var(--cad-campo-raio, 6px);
-  box-shadow: none;
 }
 
-.confirm-modal.modal-sge-form .form-group input:not([type="checkbox"]):not([type="radio"]):focus {
+/* Neutraliza styles-sco (#000 / sombra em opcionais); obrigatório vazio/preenchido fica no SCO. */
+.confirm-modal.modal-sge-form .form-group input:not([required]):not([type="checkbox"]):not([type="radio"]):not(.combo-input):not([disabled]),
+.confirm-modal.modal-sge-form .form-group textarea:not([required]):not([disabled]) {
+  border: 1px solid var(--cad-campo-borda, #cbd5e1) !important;
+  box-shadow: none !important;
+}
+
+.confirm-modal.modal-sge-form .form-group input:not([type="checkbox"]):not([type="radio"]):not(.combo-input):focus,
+.confirm-modal.modal-sge-form .form-group textarea:focus {
   outline: none;
-  border-color: var(--cad-primary);
-  box-shadow: var(--cad-focus-ring);
+  border-color: var(--cad-primary) !important;
+  box-shadow: var(--cad-focus-ring) !important;
 }
 
 .confirm-modal.modal-sge-form .form-group input.modal-sge-form__campo--vazio:not(:focus) {
-  border: 1px solid var(--cad-campo-erro, #dc3545);
+  border: 1px solid var(--cad-campo-erro, #dc3545) !important;
 }
 
 .confirm-modal.modal-sge-form .form-group input.modal-sge-form__campo--invalido:not(:focus) {
-  border: 2px solid var(--cad-campo-erro, #dc3545);
+  border: 2px solid var(--cad-campo-erro, #dc3545) !important;
+}
+
+.confirm-modal.modal-sge-form .form-group textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 6.5rem;
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #0f172a;
+  background: #fff;
+  border-radius: var(--cad-campo-raio, 6px);
+  resize: vertical;
+}
+
+/* Combobox em modal — mesma casca do cad-card (SCO pinta .combo-input opcional de preto). */
+.confirm-modal.modal-sge-form .form-group .combo:not(.desabilitado) .combo-input {
+  border: 1px solid var(--cad-campo-borda, #cbd5e1) !important;
+  box-shadow: none !important;
+  background-color: #fff !important;
+  color: #0f172a;
+}
+
+.confirm-modal.modal-sge-form .form-group .combo:not(.desabilitado) .combo-display:focus-within .combo-input {
+  outline: none;
+  border-color: var(--cad-primary) !important;
+  box-shadow: var(--cad-focus-ring) !important;
+}
+
+.confirm-modal.modal-sge-form .form-group .combo.combo--invalido .combo-input {
+  border: 1px solid var(--cad-campo-erro, #dc3545) !important;
+  box-shadow: none !important;
 }
 
 .confirm-modal.modal-sge-form .form-group .field-error {

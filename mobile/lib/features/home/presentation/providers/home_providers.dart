@@ -1,26 +1,38 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../auth/application/auth_session_notifier.dart';
+import '../../../chamados/presentation/chamado_home_mapper.dart';
 import '../../../encomendas/application/encomenda_morador_providers.dart';
 import '../../../encomendas/presentation/encomenda_home_mapper.dart';
+import '../../../notifications/application/chamado_notificacao_providers.dart';
 import '../../../units/application/selected_unit_notifier.dart';
 import '../../data/home_demo_data.dart';
 import '../../domain/models/home_models.dart';
 
-List<HomeShortcutItem> _atalhosComBadgeEncomendas(
-  List<HomeShortcutItem> base,
-  int pendentes,
-) {
+List<HomeShortcutItem> _atalhosComBadges(
+  List<HomeShortcutItem> base, {
+  required int encomendasPendentes,
+  required int ocorrenciasNaoLidas,
+}) {
   return base
       .map(
-        (item) => item.id == 'correspondencias'
-            ? HomeShortcutItem(
-                id: item.id,
-                label: item.label,
-                icon: item.icon,
-                badgeCount: pendentes > 0 ? pendentes : null,
-              )
-            : item,
+        (item) => switch (item.id) {
+          'correspondencias' => HomeShortcutItem(
+              id: item.id,
+              label: item.label,
+              icon: item.icon,
+              badgeCount:
+                  encomendasPendentes > 0 ? encomendasPendentes : null,
+            ),
+          'ocorrencias' => HomeShortcutItem(
+              id: item.id,
+              label: item.label,
+              icon: item.icon,
+              badgeCount:
+                  ocorrenciasNaoLidas > 0 ? ocorrenciasNaoLidas : null,
+            ),
+          _ => item,
+        },
       )
       .toList();
 }
@@ -35,10 +47,25 @@ final homePendingItemsAsyncProvider =
 
   ref.watch(tenantContextGenerationProvider);
 
-  return ref.watch(encomendasMoradorPendentesProvider).whenData(
-        (lista) =>
-            lista.map(encomendaParaPendenciaHome).toList(growable: false),
-      );
+  final encomendas = ref.watch(encomendasMoradorPendentesProvider);
+  final chamados = ref.watch(chamadoMoradorPendenciasEfetivasProvider);
+
+  if (encomendas.isLoading && !encomendas.hasValue) {
+    return const AsyncLoading();
+  }
+  if (encomendas.hasError && !encomendas.hasValue) {
+    return AsyncError(
+      encomendas.error!,
+      encomendas.stackTrace ?? StackTrace.empty,
+    );
+  }
+
+  final enc = encomendas.valueOrNull ?? const [];
+  final cham = chamados.valueOrNull ?? const [];
+  return AsyncData([
+    ...enc.map(encomendaParaPendenciaHome),
+    ...cham.map(chamadoParaPendenciaHome),
+  ]);
 });
 
 final homeScreenDataProvider = Provider<HomeScreenData>((ref) {
@@ -51,8 +78,13 @@ final homeScreenDataProvider = Provider<HomeScreenData>((ref) {
       ref.watch(homePendingItemsAsyncProvider).valueOrNull ?? <HomePendingItem>[];
 
   final pendentesCount = ref.watch(encomendasPendentesCountProvider);
-  final mainShortcuts =
-      _atalhosComBadgeEncomendas(demo.mainShortcuts, pendentesCount);
+  final ocorrenciasNaoLidas =
+      ref.watch(homeNotificationChamadosContributionProvider);
+  final mainShortcuts = _atalhosComBadges(
+    demo.mainShortcuts,
+    encomendasPendentes: pendentesCount,
+    ocorrenciasNaoLidas: ocorrenciasNaoLidas,
+  );
 
   if (!auth.isAuthenticated) {
     return HomeScreenData(
