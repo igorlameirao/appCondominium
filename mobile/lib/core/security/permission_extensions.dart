@@ -12,4 +12,10 @@ extension AuthSessionPermissions on AuthSession {
   bool get podeIncluirGuardaEncomenda => can('GUARDAENCOMENDA', 'Incluir');
 
   bool get podeAlterarGuardaEncomenda => can('GUARDAENCOMENDA', 'Alterar');
+
+  bool get podeVerChamado => can('CHAMADO', 'Visualizar');
+
+  bool get podeIncluirChamado => can('CHAMADO', 'Incluir');
+
+  bool get podeAlterarChamado => can('CHAMADO', 'Alterar');
 }

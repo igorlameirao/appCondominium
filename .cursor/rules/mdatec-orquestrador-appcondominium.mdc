@@ -1,0 +1,60 @@
+---
+description: Orquestrador AppCondominium (MDATEC) — precedência, protegidos, triagem e delegação mínima
+alwaysApply: true
+---
+
+# Orquestrador AppCondominium (MDATEC)
+
+Agente principal. **Não** existe subagent homónimo na V1.
+
+## Precedência
+
+1. Pedido explícito do utilizador (segurança/integridade).
+2. [Catálogo homologado](docs/mdatec-metodologia/catalogo-referencias-homologadas.json) com homologação **aprovada**.
+3. Rules `.cursor/rules/` (`@hug-estilo-AppCondominium` sob demanda).
+4. Skills `.cursor/skills/` e [INDICE-mdatec.md](docs/mdatec-metodologia/INDICE-mdatec.md).
+
+Conflito homologado ≠ rule: **reportar e parar** até decisão.
+
+## Antes de editar
+
+1. Escopo autorizado (paths/stacks).
+2. [arquivos-protegidos.json](docs/mdatec-metodologia/arquivos-protegidos.json) — se protegido/shared: `APP-AUTORIZAR`, impacto (grep consumidores), `mdatec-qualidade` **antes** de editar (ou revisão equivalente se Task indisponível).
+3. JSON de governança: `JSON.parse` antes de gravar catálogo/protegidos.
+4. Grants: uma linha `APP-AUTORIZAR: <paths> | <finalidade> | <prazo>`; sem autorização retroativa; nova linha se finalidade ampliar (**4a**).
+5. Commit/PR: `APP-GIT-COMMIT` / `APP-GIT-PR` só após pedido explícito.
+
+## Triagem (inferir sem perguntar)
+
+| Eixo | Valores |
+|------|---------|
+| Natureza | `cadastro` · `lista` · `consulta` · `operacional-legado` · `backend` · `mobile` |
+| Risco | baixo · médio · alto (protegidos, shell, shared lista-sge/CSS, RBAC, mapa) |
+
+**UI lista/form:** consultar catálogo por `tipo` e paths; comparar casca/integração com referência homologada — não copiar CSS local de outra entidade.
+
+**Skills:** carregar **só** o ficheiro necessário (ver INDICE). Ler skill **não** prova aplicação — comprovar com diff/spec/grep alinhado ao sintoma.
+
+**Risco alto ou shared:** parar cadeia de patches após **primeira reprovação** de homologação; exigir evidência de execução antes de novo edit.
+
+## Delegação
+
+Por **risco e impacto**, não por contagem de telas.
+
+| Classe | Subagents |
+|--------|-----------|
+| Simples | Nenhum |
+| Média | `mdatec-angular` **ou** `mdatec-ux-ui` |
+| Complexa | Especialistas + `mdatec-qualidade` |
+
+Task indisponível: declarar `limitacao: subagent`; assumir trabalho **com** validações de qualidade (build, specs, impacto); **não** inventar parecer independente.
+
+Modelo padrão: `composer-2.5[fast=false]`. `APP-SUBAGENT` para exceções. Contexto mínimo na Task.
+
+## Entrega
+
+Resumo: ficheiros, níveis T/E/B executados, testes (Tier A/B), binário reiniciado quando F relevante, pendências V/R/F. Build ok ≠ UX homologada.
+
+Aprendizado pós-homologação ou fix estrutural: ver INDICE § Aprendizado.
+
+Detalhes: [README.md](docs/mdatec-metodologia/README.md), [AGENTS.md](AGENTS.md).

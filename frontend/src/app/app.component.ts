@@ -99,10 +99,15 @@ export class AppComponent implements OnInit {
     { label: 'Minha unidade', icon: 'package', links: [
       { label: 'Minhas encomendas', route: '/minhas-encomendas' },
       { label: 'Autorizações de retirada', route: '/minhas-encomendas/autorizacoes' },
+      { label: 'Meus chamados', route: '/meus-chamados' },
     ]},
     { label: 'Encomendas', icon: 'package', links: [
       { label: 'Controle de encomendas', route: '/guardaencomenda' },
       { label: 'Receber encomenda', route: '/guardaencomenda/receber' },
+    ]},
+    { label: 'Chamados', icon: 'message-square', links: [
+      { label: 'Controle de chamados', route: '/chamado' },
+      { label: 'Categorias', route: '/categoriachamado' },
     ]},
     { label: 'Outros', icon: 'layers', links: [
       { label: 'Local', route: '/local' },
@@ -449,6 +454,9 @@ export class AppComponent implements OnInit {
   private canVisualizarRota(route: string): boolean {
     const path = route.replace(/^\//, '').toLowerCase();
     if (path === 'minhas-encomendas' || path.startsWith('minhas-encomendas/')) {
+      return this.areaMoradorVisivel;
+    }
+    if (path === 'meus-chamados' || path.startsWith('meus-chamados/')) {
       return this.areaMoradorVisivel;
     }
     if (path === 'fila-email' || path === 'configuracao-email') {

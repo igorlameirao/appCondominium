@@ -13,7 +13,8 @@ public sealed class EmailQueueConsultaService : IEmailQueueConsultaService
 {
     private static readonly HashSet<string> StatusValidos = new(StringComparer.OrdinalIgnoreCase)
     {
-        EmailQueueStatus.Pendente, EmailQueueStatus.Enviando, EmailQueueStatus.Enviado, EmailQueueStatus.Erro
+        EmailQueueStatus.Pendente, EmailQueueStatus.Enviando, EmailQueueStatus.Enviado, EmailQueueStatus.Erro,
+        EmailQueueStatus.Cancelado
     };
 
     private readonly AppDbContext _db;
@@ -70,6 +71,8 @@ public sealed class EmailQueueConsultaService : IEmailQueueConsultaService
             return new() { Ok = false, Mensagem = "E-mail não encontrado na fila." };
         if (row.Status == EmailQueueStatus.Enviado)
             return new() { Ok = false, Mensagem = "Este e-mail já foi enviado.", Item = ToListItem(row) };
+        if (row.Status == EmailQueueStatus.Cancelado)
+            return new() { Ok = false, Mensagem = "Este e-mail foi cancelado.", Item = ToListItem(row) };
 
         row.Status = EmailQueueStatus.Pendente;
         row.MensagemErro = null;

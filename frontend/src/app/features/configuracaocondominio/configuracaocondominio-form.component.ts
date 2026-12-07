@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Icone } from '../../shared/icone';
 import { ListLoadingModalComponent } from '../../shared/list-loading-modal/list-loading-modal.component';
@@ -20,6 +20,7 @@ import { LookupService } from '../../core/services/lookup.service';
 import { HugImageUploadComponent } from '../../shared/hug-image-upload/hug-image-upload.component';
 import { HugColorPickerComponent } from '../../shared/hug-color-picker/hug-color-picker.component';
 import { forkJoin, Observable, of, Subscription, switchMap, map } from 'rxjs';
+import { ChamadoNotificacaoDestinatariosComponent } from '../chamados/chamado-notificacao-destinatarios.component';
 
 type TipoImagem = 'imagem-login' | 'imagem-icone';
 
@@ -34,6 +35,7 @@ type TipoImagem = 'imagem-login' | 'imagem-icone';
     FormsModule,
     HugImageUploadComponent,
     HugColorPickerComponent,
+    ChamadoNotificacaoDestinatariosComponent,
   ],
   host: { class: 'form-page' },
   template: `
@@ -72,6 +74,16 @@ type TipoImagem = 'imagem-login' | 'imagem-icone';
               [attr.aria-selected]="abaCad === 'retencao'">
               <app-icone nome="clock" [tamanho]="16" />
               <span>Retenção de Dados</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="cad-aba"
+              [class.cad-aba--ativa]="abaCad === 'chamados'"
+              (click)="abaCad = 'chamados'"
+              [attr.aria-selected]="abaCad === 'chamados'">
+              <app-icone nome="message-square" [tamanho]="16" />
+              <span>Chamados</span>
             </button>
           </div>
           <div class="form-scroll cad-form-scroll">
@@ -143,6 +155,20 @@ type TipoImagem = 'imagem-login' | 'imagem-icone';
                     </div>
                   </div>
                 </div>
+              </div>
+
+              <div class="cad-conteudo" role="tabpanel" [hidden]="abaCad !== 'chamados'">
+                <div class="cad-secao">
+                  <app-icone class="cad-secao__icone" nome="message-square" [tamanho]="26" />
+                  <div>
+                    <h2 class="cad-secao__titulo">Notificações de chamados</h2>
+                    <p class="cad-secao__texto">
+                      Destinatários avisados por e-mail sobre eventos de chamados no condomínio (conforme preferência de
+                      notificação de cada pessoa).
+                    </p>
+                  </div>
+                </div>
+                <app-chamado-notificacao-destinatarios #destinatariosChamado [podeEditar]="canEdit" />
               </div>
 
               <div class="cad-conteudo" role="tabpanel" [hidden]="abaCad !== 'retencao'">
@@ -222,8 +248,10 @@ type TipoImagem = 'imagem-login' | 'imagem-icone';
   `,
 })
 export class ConfiguracaoCondominioFormComponent implements OnInit, OnDestroy {
+  @ViewChild('destinatariosChamado') destinatariosChamado?: ChamadoNotificacaoDestinatariosComponent;
+
   model: ConfiguracaoCondominio = { idCondominio: 0, idConfiguracao: 0 };
-  abaCad: 'dados' | 'retencao' = 'dados';
+  abaCad: 'dados' | 'retencao' | 'chamados' = 'dados';
   retencaoHistoricoSelecao = RETENCAO_PADRAO_SISTEMA;
   retencaoFotosSelecao = RETENCAO_PADRAO_SISTEMA;
   readonly sentinelaPadrao = RETENCAO_PADRAO_SISTEMA;
@@ -563,7 +591,8 @@ export class ConfiguracaoCondominioFormComponent implements OnInit, OnDestroy {
             this.isEdit = true;
           }
           return this.aplicarPendenciasImagem();
-        })
+        }),
+        switchMap(() => this.destinatariosChamado?.salvar$() ?? of(void 0)),
       )
       .subscribe({
         next: () => {

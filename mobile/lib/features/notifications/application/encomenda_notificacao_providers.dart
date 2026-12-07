@@ -52,4 +52,19 @@ class EncomendaNotificacoesVisualizadasNotifier extends Notifier<Set<int>> {
     );
     state = {...state, idGuardaEncomenda};
   }
+
+  Future<void> marcarTodas(Iterable<int> idsGuardaEncomenda) async {
+    final ctx = _contextoAtual();
+    if (ctx == null) return;
+    final store = ref.read(encomendaNotificacaoVisualizadaStoreProvider);
+    await store.marcarTodas(
+      idPessoa: ctx.$1,
+      idCondominio: ctx.$2,
+      idsGuardaEncomenda: idsGuardaEncomenda,
+    );
+    state = store.readVisualizadas(
+      idPessoa: ctx.$1,
+      idCondominio: ctx.$2,
+    );
+  }
 }

@@ -237,6 +237,7 @@ import { catchError, forkJoin, map, of, Subscription, switchMap } from 'rxjs';
                       <app-combobox-customizada
                         inputId="pessoaAutorizadaMor"
                         [options]="fkPessoasAutorizacao"
+                        [remoteTotalCount]="pessoaBuscaTotalCount"
                         [(value)]="idPessoaTerceiro"
                         (valueChange)="aoSelecionarPessoaAutorizada($event)"
                         (searchChange)="aoPesquisarPessoaAutorizada($event)"
@@ -370,6 +371,7 @@ export class MoradorEncomendaAutorizacaoFormComponent implements OnInit {
   pessoaPermanente?: PessoaAutorizacaoRetiradaLookup;
   idPessoaTerceiro: number | null = null;
   fkPessoasAutorizacao: ComboboxOption[] = [];
+  pessoaBuscaTotalCount: number | null = null;
   pessoaBuscaCarregando = false;
   pessoaBuscaErro = false;
   modoValidadePermanente: ModoValidadeAutorizacaoPermanente = 'indefinida';
@@ -559,12 +561,14 @@ export class MoradorEncomendaAutorizacaoFormComponent implements OnInit {
       this.pessoaBuscaCarregando = false;
       this.pessoaBuscaErro = false;
       this.fkPessoasAutorizacao = [];
+      this.pessoaBuscaTotalCount = null;
       return;
     }
     const seq = ++this.buscaPessoaAutSeq;
     this.pessoaBuscaCarregando = true;
     this.pessoaBuscaErro = false;
     this.fkPessoasAutorizacao = [];
+    this.pessoaBuscaTotalCount = null;
     this.buscaPessoaAutSub = this.buscarPessoas(f).subscribe({
       next: items => {
         if (seq !== this.buscaPessoaAutSeq) return;
@@ -575,12 +579,15 @@ export class MoradorEncomendaAutorizacaoFormComponent implements OnInit {
           this.pessoasAutorizacaoPorId.set(p.idPessoa, p);
           return { value: p.idPessoa, label: this.rotuloPessoaAutorizacao(p) };
         });
+        // API devolve lista completa do filtro → lote completo para híbrido.
+        this.pessoaBuscaTotalCount = this.fkPessoasAutorizacao.length;
       },
       error: () => {
         if (seq !== this.buscaPessoaAutSeq) return;
         this.pessoaBuscaCarregando = false;
         this.pessoaBuscaErro = true;
         this.fkPessoasAutorizacao = [];
+        this.pessoaBuscaTotalCount = null;
       },
     });
   }
@@ -605,6 +612,7 @@ export class MoradorEncomendaAutorizacaoFormComponent implements OnInit {
     this.pessoaPermanente = undefined;
     this.idPessoaTerceiro = null;
     this.fkPessoasAutorizacao = [];
+    this.pessoaBuscaTotalCount = null;
     this.pessoasAutorizacaoPorId.clear();
     this.pessoaBuscaCarregando = false;
     this.pessoaBuscaErro = false;

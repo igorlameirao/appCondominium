@@ -592,6 +592,11 @@
             "Regra": "RT - Configuracao Condominio 04",
             "Tipo": "Regra de Tela",
             "Descricao": "Na tela de Configuração do Condomínio, apresentar aba Retenção de Dados com seletores para prazo em meses ou Tempo indeterminado, textos orientativos sobre finalidade (histórico operacional/auditoria de encomendas e armazenamento de fotos no S3) e aviso informativo de privacidade/LGPD sem conteúdo jurídico. A aba Dados de Configuração mantém cor e imagens do tema."
+          },
+          {
+            "Regra": "RT-CONFIGURACAOCONDOMINIO 03",
+            "Tipo": "Regra de Tela",
+            "Descricao": "Destinatários de notificação de Chamados (perfis e pessoas avisados por e-mail, conforme preferência CHAMADO_ATUALIZACOES) são configurados em Configuração do Condomínio > aba Chamados > seção Notificações de chamados (rota /configuracaocondominio/:idConfiguracao, componente app-chamado-notificacao-destinatarios; API GET/PUT /api/chamado/config/notificacao-destinatarios). Layout homologado: cards lado a lado (Perfis em duas colunas com seleção visual; Pessoas com combobox pesquisável e chips removíveis), resumo com contadores e um único Salvar do rodapé do cadastro (persistência via salvar$ do componente filho, sem botão/ toast isolado de destinatários). GET devolve idPerfis, idPessoas e pessoas (nomes) para reconstrução fiel; perfis vêm de /Permissao/opcoes-perfil. Exige CONFIGURACAOCONDOMINIO/Alterar para gravar o cadastro e CHAMADO/Alterar para editar destinatários."
           }
         ],
         "EscopoTenant": "Condominio"
@@ -3902,7 +3907,7 @@
             "TipoDado": "INT - Unsigned - Auto incremental",
             "Obrigatorio": "Sim",
             "Indice": "Primary Key"
-           },
+          },
           {
             "Campo": "IdPessoa",
             "RotuloCampo": "Pessoa",
@@ -3948,7 +3953,7 @@
             "Enum": [
               "Funcionário",
               "Terceirizado"
-            ],            
+            ],
             "Indice": ""
           },
           {
@@ -3965,7 +3970,8 @@
             "Regra": "RN - Colaborador 01",
             "Tipo": "Regra de Negócio",
             "Descricao": "Ao cadastrar uma pessoa física como colaborador o sistema deverá verificar se já existe um cadastro com data de desligamento nula, caso haja o sistema deverá emitir a mensagem: 'Colaborador(a) já cadastrado(a)', caso contrário, se já existir um cadastro com data de desligamento preenchida ou se não existir um cadastro o sistema deverá cadastrar o colaborado e emitir a mensagem: 'Colaborador(a) cadastrado(a) com sucesso.'."
-          },{
+          },
+          {
             "Regra": "RN - Colaborador 02",
             "Tipo": "Regra de Negócio",
             "Descricao": "O Colaborador é a especialização de uma pessoa física."
@@ -5209,17 +5215,17 @@
           {
             "Regra": "RN - PessoaPreferenciaNotificacao 02",
             "Tipo": "Regra de Negócio",
-            "Descricao": "O catálogo de tipos de notificação será definido no código .NET, sem tabela ou entidade adicional. CodigoTipo identifica uma categoria desse catálogo e não é Foreign Key. As categorias iniciais são ENCOMENDA_RECEBIDA (Encomenda recebida) e ENCOMENDA_RETIRADA (Encomenda retirada), ambas opcionais. Somente códigos existentes no catálogo podem ser gravados."
+            "Descricao": "O catálogo de tipos de notificação é definido em NotificacaoTipoCatalogo no código .NET, sem tabela ou entidade adicional. CodigoTipo identifica um item desse catálogo e não é Foreign Key. As categorias exibidas e graváveis em preferência (ExibirNaPreferencia) são ENCOMENDA_RECEBIDA (Encomenda recebida), ENCOMENDA_RETIRADA (Encomenda retirada) e CHAMADO_ATUALIZACOES (Novo chamado / Atualizações). Os códigos de evento CHAMADO_NOVO, CHAMADO_RECEBIMENTO_CONFIRMADO, CHAMADO_ATUALIZACAO_ADMIN, CHAMADO_SITUACAO_ALTERADA, CHAMADO_COMPLEMENTO_AUTOR, CHAMADO_FINALIZADO, CHAMADO_REABERTURA_SOLICITADA, CHAMADO_REABERTURA_DECISAO e CHAMADO_CANCELADO permanecem no catálogo para mensagens, destinatários, outbox e idempotência, mas não são graváveis como preferência; cada um consulta CHAMADO_ATUALIZACOES via CodigoPreferencia. Preferências opcionais. Somente códigos com ExibirNaPreferencia podem ser gravados em PessoaPreferenciaNotificacao."
           },
           {
             "Regra": "RN - PessoaPreferenciaNotificacao 03",
             "Tipo": "Regra de Negócio",
-            "Descricao": "Para notificações opcionais, AtivoPush e AtivoEmail são ativados por padrão. Quando não existir registro para o par IdPessoa e CodigoTipo, a preferência efetiva será AtivoPush=true e AtivoEmail=true. Valores explicitamente gravados como false devem ser respeitados."
+            "Descricao": "Para notificações opcionais, AtivoPush e AtivoEmail são ativados por padrão. Quando não existir registro para o par IdPessoa e CodigoTipo da categoria de preferência, a preferência efetiva será AtivoPush=true e AtivoEmail=true. Valores explicitamente gravados como false devem ser respeitados."
           },
           {
             "Regra": "RN - PessoaPreferenciaNotificacao 04",
             "Tipo": "Regra de Negócio",
-            "Descricao": "AtivoPush e AtivoEmail são controles independentes por categoria. A pessoa pode ativar ambos os canais, somente Push, somente E-mail ou nenhum. Alterar um canal não altera automaticamente o outro e não é obrigatório manter algum canal ativo."
+            "Descricao": "AtivoPush e AtivoEmail são controles independentes por categoria de preferência. A pessoa pode ativar ambos os canais, somente Push, somente E-mail ou nenhum. Alterar um canal não altera automaticamente o outro e não é obrigatório manter algum canal ativo. Em Chamados, Push e E-mail de CHAMADO_ATUALIZACOES permanecem independentes e valem para todos os eventos CHAMADO_*."
           },
           {
             "Regra": "RN - PessoaPreferenciaNotificacao 05",
@@ -5229,7 +5235,7 @@
           {
             "Regra": "RN - PessoaPreferenciaNotificacao 06",
             "Tipo": "Regra de Negócio",
-            "Descricao": "GET /api/conta/preferencias-notificacao retorna as categorias do catálogo .NET e os valores efetivos de AtivoPush e AtivoEmail para a pessoa autenticada, incluindo os padrões das categorias que ainda não possuem registro. PUT /api/conta/preferencias-notificacao grava os dois controles das categorias informadas, incluindo o registro quando o par IdPessoa e CodigoTipo ainda não existir e atualizando-o quando já existir, sem duplicar a chave composta."
+            "Descricao": "GET /api/conta/preferencias-notificacao retorna apenas as categorias com ExibirNaPreferencia e os valores efetivos de AtivoPush e AtivoEmail para a pessoa autenticada, incluindo os padrões das categorias que ainda não possuem registro. PUT /api/conta/preferencias-notificacao grava os dois controles das categorias informadas (somente ExibirNaPreferencia), incluindo o registro quando o par IdPessoa e CodigoTipo ainda não existir e atualizando-o quando já existir, sem duplicar a chave composta. Códigos de evento CHAMADO_* legados são rejeitados na gravação."
           },
           {
             "Regra": "RN - PessoaPreferenciaNotificacao 07",
@@ -5244,20 +5250,1008 @@
           {
             "Regra": "RN - PessoaPreferenciaNotificacao 09",
             "Tipo": "Regra de Negócio",
-            "Descricao": "No envio futuro, a preferência global deverá ser consultada por pessoa, categoria e canal, respeitando os vínculos vigentes e as permissões da pessoa no condomínio de origem do evento. Ativar Push ou E-mail não concede acesso a outro condomínio nem amplia permissões; a preferência somente controla os canais das notificações opcionais para as quais a pessoa já é destinatária autorizada."
+            "Descricao": "No envio, a preferência global é consultada por pessoa, CodigoPreferencia do evento e canal, respeitando os vínculos vigentes e as permissões da pessoa no condomínio de origem do evento. Ativar Push ou E-mail não concede acesso a outro condomínio nem amplia permissões; a preferência somente controla os canais das notificações opcionais para as quais a pessoa já é destinatária autorizada. Em Chamados, qualquer evento CHAMADO_* consulta CHAMADO_ATUALIZACOES, preservando mensagens específicas, regras de destinatários, permissões e idempotência do código do evento."
           },
           {
             "Regra": "RN - PessoaPreferenciaNotificacao 10",
             "Tipo": "Regra de Negócio",
-            "Descricao": "Nesta etapa, o escopo é o gerenciamento das preferências, com sua persistência, catálogo em código .NET, APIs e interfaces Angular e Flutter. Não implementar notificações reais nem disparar Push ou E-mail ao consultar ou alterar preferências ou ao receber ou retirar encomendas. A regra de envio fica especificada para integração futura."
+            "Descricao": "As nove preferências legadas de Chamados (CHAMADO_NOVO, CHAMADO_RECEBIMENTO_CONFIRMADO, CHAMADO_ATUALIZACAO_ADMIN, CHAMADO_SITUACAO_ALTERADA, CHAMADO_COMPLEMENTO_AUTOR, CHAMADO_FINALIZADO, CHAMADO_REABERTURA_SOLICITADA, CHAMADO_REABERTURA_DECISAO e CHAMADO_CANCELADO) são consolidadas em CHAMADO_ATUALIZACOES sem perda silenciosa: por canal, o valor unificado fica ativo se qualquer preferência efetiva legada estiver ativa (registro existente ou padrão do catálogo). Se CHAMADO_ATUALIZACOES já existir, não é sobrescrito; em seguida os códigos legados são removidos. A consolidação ocorre sob demanda em Listar, Salvar e CanalAtivo, e também pelo script database/migrations/20261206_chamado_preferencia_notificacao_unificada.sql."
           },
           {
             "Regra": "RT - PessoaPreferenciaNotificacao 11",
             "Tipo": "Regra de Tela",
-            "Descricao": "No Angular e no Flutter, as preferências serão gerenciadas em Minha Conta > Notificações. Cada categoria deverá apresentar dois controles independentes, Push e E-mail, carregados e gravados pelas APIs GET/PUT /api/conta/preferencias-notificacao. A interface deve permitir as quatro combinações dos canais, apresentar ambos ativados por padrão quando não houver preferência gravada e não oferecer seleção de pessoa ou condomínio."
+            "Descricao": "No Angular e no Flutter, as preferências serão gerenciadas em Minha Conta > Notificações. Cada categoria deverá apresentar dois controles independentes, Push e E-mail, carregados e gravados pelas APIs GET/PUT /api/conta/preferencias-notificacao. Chamados exibe uma única categoria CHAMADO_ATUALIZACOES com rótulo Novo chamado / Atualizações e descrição Avisos sobre abertura, andamento e demais movimentações dos chamados. A interface deve permitir as quatro combinações dos canais, apresentar ambos ativados por padrão quando não houver preferência gravada e não oferecer seleção de pessoa ou condomínio."
+          }
+        ]
+      },
+      {
+        "Entidade": "CategoriaChamado",
+        "RotuloEntidade": "Categoria de Chamado",
+        "Gerar CRUD": "Sim",
+        "PerfisAcesso": [
+          "Administrador"
+        ],
+        "EscopoTenant": "Condominio",
+        "Campos": [
+          {
+            "Campo": "IdCategoriaChamado",
+            "RotuloCampo": "Id Categoria de Chamado",
+            "TipoDado": "INT - Unsigned - Auto incremental",
+            "Obrigatorio": "Sim",
+            "Indice": "Primary Key"
+          },
+          {
+            "Campo": "IdCondominio",
+            "RotuloCampo": "Condomínio",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Condominio"
+          },
+          {
+            "Campo": "Nome",
+            "RotuloCampo": "Nome",
+            "TipoDado": "VARCHAR(120)",
+            "Filtro": "Sim",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "Ordem",
+            "RotuloCampo": "Ordem",
+            "TipoDado": "SMALLINT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "Ativo",
+            "RotuloCampo": "Ativo",
+            "TipoDado": "BOOLEAN",
+            "Filtro": "Sim",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          }
+        ],
+        "Regras": [
+          {
+            "Regra": "RN-CHAMADO-CATEGORIA 01",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "O CRUD em /api/categoriachamado usa o condomínio ativo e a PermissionKey CATEGORIACHAMADO (Visualizar, Incluir, Alterar e Excluir). A listagem ordena por Ordem, Nome e IdCategoriaChamado."
+          },
+          {
+            "Regra": "RN-CHAMADO-CATEGORIA 02",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Novos chamados só podem usar categoria ativa do condomínio. Categoria referenciada por chamado não pode ser excluída; deve ser desativada para impedir novas aberturas sem afetar os chamados existentes."
+          }
+        ]
+      },
+      {
+        "Entidade": "Chamado",
+        "RotuloEntidade": "Chamado",
+        "Gerar CRUD": "Não",
+        "PerfisAcesso": [
+          "Administrador"
+        ],
+        "EscopoTenant": "Condominio",
+        "Campos": [
+          {
+            "Campo": "IdChamado",
+            "RotuloCampo": "Id Chamado",
+            "TipoDado": "BIGINT - Unsigned - Auto incremental",
+            "Obrigatorio": "Sim",
+            "Indice": "Primary Key"
+          },
+          {
+            "Campo": "IdCondominio",
+            "RotuloCampo": "Condomínio",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Condominio"
+          },
+          {
+            "Campo": "IdCategoriaChamado",
+            "RotuloCampo": "Categoria",
+            "TipoDado": "INT - Unsigned",
+            "Filtro": "Sim",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "CategoriaChamado"
+          },
+          {
+            "Campo": "Assunto",
+            "RotuloCampo": "Assunto",
+            "TipoDado": "VARCHAR(200)",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "Descricao",
+            "RotuloCampo": "Descrição",
+            "TipoDado": "TEXT",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "LocalProblema",
+            "RotuloCampo": "Local do Problema",
+            "TipoDado": "VARCHAR(300)",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "Visibilidade",
+            "RotuloCampo": "Visibilidade",
+            "TipoDado": "TINYINT - Unsigned",
+            "Filtro": "Sim",
+            "Obrigatorio": "Sim",
+            "Enum": [
+              "Privado",
+              "Público por Bloco",
+              "Público no Condomínio"
+            ],
+            "Indice": ""
+          },
+          {
+            "Campo": "Situacao",
+            "RotuloCampo": "Situação",
+            "TipoDado": "TINYINT - Unsigned",
+            "Filtro": "Sim",
+            "Obrigatorio": "Sim",
+            "Enum": [
+              "Aberto",
+              "Recebido",
+              "Em Atendimento",
+              "Finalizado",
+              "Cancelado"
+            ],
+            "Indice": ""
+          },
+          {
+            "Campo": "DataHoraAbertura",
+            "RotuloCampo": "Data/Hora de Abertura",
+            "TipoDado": "DATETIME(3)",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "IdPessoaAutor",
+            "RotuloCampo": "Autor",
+            "TipoDado": "INT - Unsigned",
+            "Filtro": "Sim",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Pessoa"
+          },
+          {
+            "Campo": "IdVinculoAutor",
+            "RotuloCampo": "Vínculo do Autor",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "PessoaVinculo"
+          },
+          {
+            "Campo": "IdUnidade",
+            "RotuloCampo": "Unidade",
+            "TipoDado": "INT - Unsigned",
+            "Filtro": "Sim",
+            "Obrigatorio": "Não",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Unidade"
+          },
+          {
+            "Campo": "IdBloco",
+            "RotuloCampo": "Bloco",
+            "TipoDado": "INT - Unsigned",
+            "Filtro": "Sim",
+            "Obrigatorio": "Não",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Bloco"
+          },
+          {
+            "Campo": "AbertoPelaAdministracao",
+            "RotuloCampo": "Aberto pela Administração",
+            "TipoDado": "BOOLEAN",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "IdChamadoHistoricoReaberturaPendente",
+            "RotuloCampo": "Solicitação de Reabertura Pendente",
+            "TipoDado": "BIGINT - Unsigned",
+            "Obrigatorio": "Não",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "ChamadoHistorico"
+          },
+          {
+            "Campo": "DataHoraUltimaMovimentacao",
+            "RotuloCampo": "Data/Hora da Última Movimentação",
+            "TipoDado": "DATETIME(3)",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          }
+        ],
+        "IndicesEspeciais": [
+          {
+            "Indice": "uq_Chamado_IdCondominio",
+            "Tipo": "Unique Key",
+            "Campos": [
+              "IdChamado",
+              "IdCondominio"
+            ]
+          }
+        ],
+        "Regras": [
+          {
+            "Regra": "RN-CHAMADO 01",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "A abertura exige vínculo ativo do autor no condomínio e categoria ativa. No fluxo do morador, unidade e bloco são obtidos do vínculo; na abertura administrativa, unidade e bloco informados devem pertencer ao condomínio e ser compatíveis. O protocolo é calculado no servidor no formato CHAM-{Id}, em que Id é IdChamado, sem coluna própria."
+          },
+          {
+            "Regra": "RN-CHAMADO 02",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Visibilidade: 0 = Privado, restrito ao autor e à administração com CHAMADO/Visualizar; 1 = Público por Bloco, acessível também a moradores com vínculo ativo no mesmo bloco e permitido apenas quando o chamado possui bloco; 2 = Público no Condomínio, acessível também a moradores com vínculo ativo no condomínio. Nenhuma visibilidade permite acesso fora do condomínio ativo."
+          },
+          {
+            "Regra": "RN-CHAMADO 03",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Em chamados públicos, outros moradores não recebem a identificação do autor, nomes dos atores, identificação da unidade ou do bloco nem o conteúdo das justificativas de cancelamento, solicitação de reabertura e rejeição. A leitura de anexos exige a mesma autorização do chamado e histórico publicado. E-mail e Push informam a movimentação sem incluir o assunto, o texto ou os anexos do chamado."
+          },
+          {
+            "Regra": "RN-CHAMADO 04",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Situação: 0 = Aberto, 1 = Recebido, 2 = Em Atendimento, 3 = Finalizado, 4 = Cancelado. A confirmação administrativa muda Aberto para Recebido e a primeira atualização muda Recebido para Em Atendimento. O autor pode complementar em atendimento ou cancelar enquanto Aberto; a administração pode finalizar em atendimento ou cancelar um chamado ativo com justificativa. Somente o autor pode solicitar reabertura de chamado finalizado sem solicitação pendente. Se aprovada, volta a Em Atendimento; se rejeitada, permanece Finalizado."
+          },
+          {
+            "Regra": "RN-CHAMADO 05",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Chamados só aparecem nas consultas após a publicação do histórico de abertura. O serviço de publicação registra a movimentação no histórico e aplica seus efeitos de negócio e as entregas de notificação na transação final. Não há CRUD administrativo genérico nem exclusão física de chamado publicado."
+          },
+          {
+            "Regra": "RN-CHAMADO 06",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "A API administrativa /api/chamado usa CHAMADO/Visualizar para consulta, CHAMADO/Incluir para abertura e CHAMADO/Alterar para tratativas e configuração de destinatários. Não há ação CHAMADO/Excluir. A API /api/morador/chamados usa as regras de autoria, vínculo e visibilidade do módulo, sem exigir as permissões administrativas de CHAMADO ou CATEGORIACHAMADO."
+          },
+          {
+            "Regra": "RN-CHAMADO 07",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Na abertura administrativa, o solicitante é único e elegível conforme ChamadoSolicitanteElegibilidade: moradores com vínculo em unidade (papéis Proprietário, Morador, Locatário ou Dependente de unidade) ou integrantes da administração (Síndico, Subsíndico, Conselheiro, Administradora, Funcionário, Terceirizado ou Prestador do condomínio) com permissão CHAMADO/Incluir. A listagem pesquisável expõe GET /api/chamado/solicitantes-elegiveis com filtro de nome de pelo menos 3 caracteres e paginação (page, pageSize até 100). No chamado publicado, IdPessoaAutor e IdVinculoAutor referem-se ao solicitante selecionado; no histórico de abertura, IdPessoaAtor é quem registrou (usuário autenticado)."
+          },
+          {
+            "Regra": "RN-CHAMADO 08",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Local do problema é opcional na API e nos formulários (admin e morador). Quando omitido ou em branco, persiste string vazia em LocalProblema (coluna NOT NULL). Limite de 300 caracteres."
+          },
+          {
+            "Regra": "RN-CHAMADO 09",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Na entrega CHAMADO_NOVO, além do fluxo ParaAdministracao inalterado, o solicitante morador só recebe notificação quando outra pessoa registrou o chamado em seu nome (IdPessoaAtor da abertura distinto de IdPessoaAutor). Abertura direta pelo próprio morador não dispara CHAMADO_NOVO ao solicitante."
+          },
+          {
+            "Regra": "RT-CHAMADO 07",
+            "Tipo": "Regra de Tela",
+            "Descricao": "No Angular, Meus chamados oferece ao morador listagens nas abas Meus, Públicos e Acompanhando, abertura com imagens opcionais, detalhe com complemento, cancelamento, seguir, solicitação de reabertura com imagens, histórico e anexos autenticados; Controle de chamados oferece à administração listagem com lstSgeViewport (mesmo padrão de capacidade de página que demais listagens SGE), abertura com combobox única pesquisável de Solicitante (remoteSearch, mínimo 3 caracteres), detalhe com recebimento, providências (iniciar atendimento), finalização com mensagem e imagens opcionais, visibilidade com avisos de privacidade, cancelamento, decisão de reabertura, histórico e anexos. Categorias e destinatários de notificação permanecem apenas na web. No Flutter, Chamados reproduz a mesma paridade operacional para morador; Portaria > Chamados oferece listagem, abertura administrativa com campo único pesquisável de Solicitante, categoria, visibilidade, câmera e galeria, e detalhe com as mesmas tratativas administrativas, conforme RBAC."
+          },
+          {
+            "Regra": "RT-CHAMADO 08",
+            "Tipo": "Regra de Tela",
+            "Descricao": "Movimentações com imagens opcionais usam multipart/form-data nos endpoints de abertura, atualização administrativa, complemento do autor, finalização administrativa e solicitação de reabertura do morador, com cabeçalho Idempotency-Key quando aplicável. As interfaces Angular (hug-file-upload) e Flutter (câmera e galeria) devem expor essa capacidade ao usuário, não apenas os services."
+          },
+          {
+            "Regra": "RT-CHAMADO 09",
+            "Tipo": "Regra de Tela",
+            "Descricao": "No Flutter, antes do envio as imagens dos fluxos de Chamados (abertura morador e administrativa, diálogos de mensagem com imagens) exibem miniatura removível; após publicação, o histórico mostra miniatura amplável no lugar de rótulos genéricos (ex.: Anexo 1). O padrão reutiliza chamadoMiniaturasPendentes e ChamadoAnexoMiniatura."
+          },
+          {
+            "Regra": "RT-CHAMADO 10",
+            "Tipo": "Regra de Tela",
+            "Descricao": "Nas abas Públicos e Acompanhando da listagem Flutter de Chamados, cards cujo API indica ehAutor ou seguindo exibem distintivo visual Meu chamado (azul) ou Acompanhando (verde), com contraste adequado nos temas claro e escuro."
+          },
+          {
+            "Regra": "RT-CHAMADO 11",
+            "Tipo": "Regra de Tela",
+            "Descricao": "No Flutter, Chamados integra o sino e a central Notificações (/home/central-notificacoes): o badge do sino soma atualizações não lidas (última movimentação vista por dispositivo), distinto das pendências efetivas na Home (chamados ativos do autor, reabertura ou acompanhamento, além de encomendas). Na Home, atalhos e barra inferior exibem o rótulo Chamados (mesmo destino da listagem); o menu latéral mantém um único item Chamados. O contador de não lidas segue o padrão de Encomendas. Na central, cada funcionalidade (Encomendas e Chamados) expõe Marcar como lidas com persistência local e atualização imediata dos contadores; seções iniciam recolhidas. Ver todas em Minhas pendências abre a mesma central do sino. No detalhe do chamado, cancelamento pelo morador, solicitação de reabertura e decisão administrativa de reabertura exibem confirmação via SnackBar global (scaffoldMessengerKey) somente após sucesso efetivo, com as mensagens: Chamado cancelado com sucesso.; Solicitação de reabertura enviada com sucesso.; Reabertura aprovada com sucesso.; Solicitação de reabertura rejeitada com sucesso. O banner de push em primeiro plano é suprimido por até 15 s após ação local no mesmo chamado, preservando Push/E-mail e evitando duplicidade com a confirmação. Seguir e deixar de acompanhar bloqueiam acionamentos duplicados, informam processamento e exibem feedback via SnackBar no mesmo padrão. No detalhe administrativo Flutter, todas as acoes (recebimento, atualizacao, visibilidade, finalizacao, cancelamento, decisao de reabertura) exibem ChamadoFeedbackSucesso via showAppSnackBar apos refresh aguardado."
+          },
+          {
+            "Regra": "RT-CHAMADO 12",
+            "Tipo": "Regra de Tela",
+            "Descricao": "Na coluna ou área Situação das listagens e detalhes de Chamados (Angular e Flutter), o badge reflete a situação persistida (ex.: Finalizado); quando reaberturaPendente, a indicação complementar Reabertura pendente aparece logo abaixo do badge, com destaque moderado, sem repetir no Assunto. Após aprovação da reabertura o badge passa a Em atendimento; após rejeição permanece Finalizado. O histórico publicado não é alterado. No Angular, confirmações de cancelamento e reabertura usam ToastService.showSuccess (push-toast) com CHAMADO_FEEDBACK_SUCESSO, no mesmo canal de acompanhar/deixar de acompanhar."
+          },
+          {
+            "Regra": "RN-CHAMADO 10",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "E-mail de notificação de Chamados usa a mesma normalização de Pessoafisica.email que Encomendas (trim + minúsculas, presença de @). A validação antiga que exigia igualdade exata com MailAddress.Address não se aplica. Eventos de Chamados respeitam a preferência unificada CHAMADO_ATUALIZACOES. Diferente de Encomendas (enfileiramento direto em EmailQueue), Chamados registra ChamadoNotificacaoEntrega e só grava EmailQueue no reprocessamento. A resposta HTTP da publicação não aguarda o reprocessamento; este ocorre em background e via EmailQueueWorker. O reprocessamento bloqueia a entrega pela chave primária e pelo IdCondominio da própria linha (não pelo tenant HTTP), alinhado ao worker sem contexto de requisição. A sincronização pós-envio entre entrega Enfileirado e EmailQueue reconcilia apenas por IdEmailQueue (sem JOIN SQL em ChaveIdempotencia entre tabelas com collations distintas no MySQL); a compatibilidade das chaves é validada em C# com StringComparison.Ordinal e, se divergir, registra erro e não sincroniza a entrega. Falha isolada em SincronizarFilaAsync não interrompe o reprocessamento das entregas pendentes no mesmo ciclo do worker. Todos os eventos CHAMADO_* com e-mail disponível usam ChamadoEmailTemplate e TransactionalEmailLayout (cabeçalho, logotipo, tipografia e rodapé padronizados), com CorpoHtml na fila e texto simples equivalente gerado pelo mesmo template."
+          },
+          {
+            "Regra": "RT-CHAMADO 13",
+            "Tipo": "Regra de Tela",
+            "Descricao": "No Flutter, após qualquer ação no detalhe morador ou administrativo, a tela aguarda ref.refresh do FutureProvider de detalhe (refreshChamadoDetalheMorador / refreshChamadoDetalheAdmin), invalidando também as listagens relacionadas. O detalhe morador usa ChamadoMoradorDetalheView com pull-to-refresh (RefreshIndicator) e skipLoadingOnReload. Push em primeiro plano para o mesmo idChamado invalida os providers de detalhe, exceto quando suprimido após ação local. O histórico usa chave por dataHoraUltimaMovimentacao para reconstruir o ExpansionTile após reabertura aprovada/rejeitada. Modais de movimentação (solicitarTextoDialog e solicitarMensagemComImagensDialog) usam AlertDialog com scrollable: true, title/content/actions padrão Material, sem padding manual de viewInsets (o showDialog já ajusta o diálogo ao teclado); rolagem interna quando o conteúdo excede o espaço; ações sempre após o conteúdo."
+          },
+          {
+            "Regra": "RT-CHAMADO 14",
+            "Tipo": "Regra de Tela",
+            "Descricao": "Instants de Chamados (abertura, última movimentação, histórico) são persistidos em UTC no backend (DateTime.UtcNow). A API serializa DateTime com sufixo Z (UtcDateTimeJsonConverter em Program.cs). No Flutter, parseInstanteApiUtc em core/datetime mantém o instante UTC no modelo e formatarDataHoraLocal aplica uma única conversão toLocal na exibição (padrão Encomendas). No Angular, listagens e detalhes homologados usam o pipe apiUtcDate antes do date para normalizar ISO com ou sem Z. Proibido offset manual (−3 h) e conversão duplicada (ex.: toLocal no parse e de novo na formatação)."
+          },
+          {
+            "Regra": "RT-CHAMADO 15",
+            "Tipo": "Regra de Tela",
+            "Descricao": "No Controle de chamados (listagem administrativa), o filtro Solicitante reutiliza o rótulo em duas linhas de Novo chamado (nome + linha secundária com perfil/bloco/unidade quando houver), via rotuloComboboxSolicitanteChamado e listarSolicitantesParaFiltro alinhado aos elegíveis; mantém pesquisa híbrida (mín. 3 caracteres) e filtro por idPessoaAutor sem alterar o componente shared da combobox."
+          },
+          {
+            "Regra": "RN-CHAMADO 11",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Destinatários administrativos de eventos CHAMADO_* (ParaAdministracao) vêm exclusivamente da configuração em ChamadoNotificacaoDestinatario: união de pessoas com vínculo ativo cujo IdPerfil está entre os perfis marcados ou cujo IdPessoa está na lista explícita. Configuração vazia após salvar não reativa fallback para todos os vínculos ativos. Sem linhas na tabela, nenhum destinatário administrativo é incluído até a primeira gravação na aba Chamados. Solicitante, seguidores, preferências CHAMADO_ATUALIZACOES e deduplicação por pessoa/canal permanecem nas regras existentes."
+          },
+          {
+            "Regra": "RT-CHAMADO 16",
+            "Tipo": "Regra de Tela",
+            "Descricao": "Na configuração de destinatários, a combo de pessoas segue o mesmo contrato de Novo chamado: remoteSearch + options preenchidas pelo pai, selectionChange para inclusão (sem reconsulta por id no nome), rótulo em duas linhas (rotuloComboboxSolicitanteChamado + CSS combo-item) e campo limpo após cada inclusão para nova pesquisa."
+          },
+          {
+            "Regra": "RT-CHAMADO 17",
+            "Tipo": "Regra de Tela",
+            "Descricao": "Na configuração de destinatários, abaixo do resumo exibir aviso informativo (fundo âmbar) quando não houver perfis nem pessoas selecionados: «Nenhum destinatário selecionado. A administração não receberá notificações de novos chamados enquanto não houver destinatários configurados.» O aviso não bloqueia Salvar. Após GET /config/notificacao-destinatarios, reconstruir chips exclusivamente com o array pessoas devolvido pela API (nomes alinhados a idPessoas). Proibido hidratar nomes por busca de candidatos passando id como termo."
+          },
+          {
+            "Regra": "RN-CHAMADO 12",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "MontarCandidatosNotificacao e BuscarCandidatosDestinatario escolhem o vínculo ativo com maior contexto (unidade, papel, perfil) para montar linhaSecundaria, alinhado aos solicitantes elegíveis. PodeReceberAsync em tipos ParaAdministracao exige destinatário explícito em ChamadoNotificacaoDestinatario (perfil ou pessoa) além de CHAMADO/Visualizar; configuração vazia não concede notificação administrativa por permissão isolada."
+          },
+          {
+            "Regra": "RN-CHAMADO 13",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Abertura de chamado no app mobile mantém a mesma Idempotency-Key até sucesso. Em falha de transporte ou HTTP 5xx, uma retentativa com a mesma chave e o mesmo payload deve recuperar o chamado já publicado (sem novo IdChamado). Timeout estendido em multipart é apenas mitigação auxiliar, não substituto da idempotência. Históricos não publicados não entram em listagens; a retentativa com chave reutilizada conclui ou referencia a publicação existente conforme ChamadoPublicacaoService."
+          },
+          {
+            "Regra": "RT-CHAMADO 18",
+            "Tipo": "Regra de Tela",
+            "Descricao": "Homologação funcional formal (MDATEC): correções piloto de Chamados de dezembro/2026 aprovadas pelo responsável em 19/19 verificações sem reprovação (catálogo `chamado-correcoes-piloto-202612`). Preserva UX homologada de destinatários, filtro/listagem solicitante, combos em duas linhas e fluxos mobile de abertura com idempotência documentada em RN-CHAMADO 13."
+          }
+        ]
+      },
+      {
+        "Entidade": "ChamadoHistorico",
+        "RotuloEntidade": "Histórico de Chamado",
+        "Gerar CRUD": "Não",
+        "PerfisAcesso": [],
+        "EscopoTenant": "Condominio",
+        "Campos": [
+          {
+            "Campo": "IdChamadoHistorico",
+            "RotuloCampo": "Id Histórico de Chamado",
+            "TipoDado": "BIGINT - Unsigned - Auto incremental",
+            "Obrigatorio": "Sim",
+            "Indice": "Primary Key"
+          },
+          {
+            "Campo": "IdChamado",
+            "RotuloCampo": "Chamado",
+            "TipoDado": "BIGINT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Chamado"
+          },
+          {
+            "Campo": "IdCondominio",
+            "RotuloCampo": "Condomínio",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "TipoHistorico",
+            "RotuloCampo": "Tipo de Histórico",
+            "TipoDado": "VARCHAR(40)",
+            "Obrigatorio": "Sim",
+            "Enum": [
+              "ABERTURA",
+              "RECEBIMENTO_CONFIRMADO",
+              "ATUALIZACAO_ADMIN",
+              "COMPLEMENTO_AUTOR",
+              "SITUACAO_ALTERADA",
+              "VISIBILIDADE_ALTERADA",
+              "FINALIZACAO",
+              "CANCELAMENTO",
+              "REABERTURA_SOLICITADA",
+              "REABERTURA_APROVADA",
+              "REABERTURA_REJEITADA"
+            ],
+            "Indice": ""
+          },
+          {
+            "Campo": "DataHora",
+            "RotuloCampo": "Data/Hora",
+            "TipoDado": "DATETIME(3)",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "IdPessoaAtor",
+            "RotuloCampo": "Pessoa Responsável",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Não",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Pessoa"
+          },
+          {
+            "Campo": "IdVinculoAtor",
+            "RotuloCampo": "Vínculo da Pessoa Responsável",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Não",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "PessoaVinculo"
+          },
+          {
+            "Campo": "Conteudo",
+            "RotuloCampo": "Conteúdo",
+            "TipoDado": "TEXT",
+            "Obrigatorio": "Não",
+            "Indice": ""
+          },
+          {
+            "Campo": "SituacaoAnterior",
+            "RotuloCampo": "Situação Anterior",
+            "TipoDado": "TINYINT - Unsigned",
+            "Obrigatorio": "Não",
+            "Indice": ""
+          },
+          {
+            "Campo": "SituacaoNova",
+            "RotuloCampo": "Nova Situação",
+            "TipoDado": "TINYINT - Unsigned",
+            "Obrigatorio": "Não",
+            "Indice": ""
+          },
+          {
+            "Campo": "VisibilidadeAnterior",
+            "RotuloCampo": "Visibilidade Anterior",
+            "TipoDado": "TINYINT - Unsigned",
+            "Obrigatorio": "Não",
+            "Indice": ""
+          },
+          {
+            "Campo": "VisibilidadeNova",
+            "RotuloCampo": "Nova Visibilidade",
+            "TipoDado": "TINYINT - Unsigned",
+            "Obrigatorio": "Não",
+            "Indice": ""
+          },
+          {
+            "Campo": "IdChamadoHistoricoReferencia",
+            "RotuloCampo": "Histórico de Referência",
+            "TipoDado": "BIGINT - Unsigned",
+            "Obrigatorio": "Não",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "ChamadoHistorico"
+          },
+          {
+            "Campo": "Publicado",
+            "RotuloCampo": "Publicado",
+            "TipoDado": "BOOLEAN",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "ChavePublicacao",
+            "RotuloCampo": "Chave da Publicação",
+            "TipoDado": "VARCHAR(64)",
+            "Obrigatorio": "Não",
+            "Indice": ""
+          }
+        ],
+        "IndicesEspeciais": [
+          {
+            "Indice": "uq_ChamadoHistorico_IdCondominio",
+            "Tipo": "Unique Key",
+            "Campos": [
+              "IdChamadoHistorico",
+              "IdCondominio"
+            ]
+          },
+          {
+            "Indice": "uq_ChamadoHistorico_ChavePublicacao",
+            "Tipo": "Unique Key",
+            "Campos": [
+              "IdChamado",
+              "ChavePublicacao"
+            ]
+          }
+        ],
+        "Regras": [
+          {
+            "Regra": "RN-CHAMADO-PUBLICACAO 01",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "ChamadoHistorico referencia Chamado por IdChamado e IdCondominio. A primeira transação grava o rascunho com Publicado=0. O envio de imagens ao S3 ocorre fora da transação do banco. A transação final registra ArquivoArmazenado e ChamadoHistoricoArquivo, marca Publicado=1, atualiza o chamado e grava as entregas de notificação cabíveis. A API só expõe históricos publicados."
+          },
+          {
+            "Regra": "RN-CHAMADO-PUBLICACAO 02",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "ChavePublicacao permite repetir a mesma operação sem duplicar o histórico ou seus efeitos. Em falha de upload, o serviço tenta compensar os objetos enviados; se o resultado da transação final for incerto, os objetos ficam para reconciliação. O worker de manutenção remove rascunhos com mais de 24 horas e objetos órfãos, sem excluir histórico publicado ou arquivos referenciados."
+          }
+        ]
+      },
+      {
+        "Entidade": "ArquivoArmazenado",
+        "RotuloEntidade": "Arquivo Armazenado",
+        "Gerar CRUD": "Não",
+        "PerfisAcesso": [],
+        "EscopoTenant": "Condominio",
+        "Campos": [
+          {
+            "Campo": "IdArquivoArmazenado",
+            "RotuloCampo": "Id Arquivo Armazenado",
+            "TipoDado": "BIGINT - Unsigned - Auto incremental",
+            "Obrigatorio": "Sim",
+            "Indice": "Primary Key"
+          },
+          {
+            "Campo": "IdCondominio",
+            "RotuloCampo": "Condomínio",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Não",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Condominio"
+          },
+          {
+            "Campo": "ChaveArmazenamento",
+            "RotuloCampo": "Chave de Armazenamento",
+            "TipoDado": "VARCHAR(512)",
+            "Obrigatorio": "Sim",
+            "Indice": "Unique Key"
+          },
+          {
+            "Campo": "ContentType",
+            "RotuloCampo": "Tipo de Conteúdo",
+            "TipoDado": "VARCHAR(127)",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "TamanhoBytes",
+            "RotuloCampo": "Tamanho em Bytes",
+            "TipoDado": "BIGINT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "IdPessoaInclusao",
+            "RotuloCampo": "Pessoa que Incluiu",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Pessoa"
+          },
+          {
+            "Campo": "DataHoraInclusao",
+            "RotuloCampo": "Data/Hora da Inclusão",
+            "TipoDado": "DATETIME(3)",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          }
+        ],
+        "IndicesEspeciais": [
+          {
+            "Indice": "uq_ArquivoArmazenado_IdCondominio",
+            "Tipo": "Unique Key",
+            "Campos": [
+              "IdArquivoArmazenado",
+              "IdCondominio"
+            ]
+          }
+        ],
+        "Regras": [
+          {
+            "Regra": "RN-CHAMADO-ARMAZENAMENTO 01",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "ArquivoArmazenado guarda metadados; o conteúdo fica no S3. IdCondominio pode ser NULL para futuros artefatos de plataforma, mas é obrigatório em Chamados e deve coincidir com o condomínio do vínculo tipado. NULL não torna o arquivo público. A autorização de leitura é responsabilidade do módulo de origem."
+          },
+          {
+            "Regra": "RN-CHAMADO-ARMAZENAMENTO 02",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Em Chamados, StorageObjectKeyBuilder.ChamadoHistoricoArquivo gera a chave base {Sistema}/{EnvironmentPrefix}/funcionalidades/chamados/condominios/{idCondominio}/{idChamado}/historico/{idChamadoHistorico}/{guid}. Não publicar URL permanente, alterar chaves legadas nem mover objetos existentes. Referência: .cursor/rules/arquitetura-armazenamento-appcondominium.mdc."
+          }
+        ]
+      },
+      {
+        "Entidade": "ChamadoHistoricoArquivo",
+        "RotuloEntidade": "Arquivo do Histórico de Chamado",
+        "Gerar CRUD": "Não",
+        "PerfisAcesso": [],
+        "EscopoTenant": "Condominio",
+        "Campos": [
+          {
+            "Campo": "IdChamadoHistoricoArquivo",
+            "RotuloCampo": "Id Arquivo do Histórico",
+            "TipoDado": "BIGINT - Unsigned - Auto incremental",
+            "Obrigatorio": "Sim",
+            "Indice": "Primary Key"
+          },
+          {
+            "Campo": "IdChamadoHistorico",
+            "RotuloCampo": "Histórico de Chamado",
+            "TipoDado": "BIGINT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "ChamadoHistorico"
+          },
+          {
+            "Campo": "IdArquivoArmazenado",
+            "RotuloCampo": "Arquivo Armazenado",
+            "TipoDado": "BIGINT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "ArquivoArmazenado"
+          },
+          {
+            "Campo": "IdCondominio",
+            "RotuloCampo": "Condomínio",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "Ordem",
+            "RotuloCampo": "Ordem",
+            "TipoDado": "SMALLINT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          }
+        ],
+        "IndicesEspeciais": [
+          {
+            "Indice": "uq_ChamadoHistArq_Arquivo",
+            "Tipo": "Unique Key",
+            "Campos": [
+              "IdArquivoArmazenado"
+            ]
+          },
+          {
+            "Indice": "uq_ChamadoHistArq_Hist_Ordem",
+            "Tipo": "Unique Key",
+            "Campos": [
+              "IdChamadoHistorico",
+              "Ordem"
+            ]
+          }
+        ],
+        "Regras": [
+          {
+            "Regra": "RN-CHAMADO-ARQUIVO 01",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "O vínculo tipado usa FKs compostas com IdCondominio para o histórico e o arquivo. São permitidas até cinco imagens JPEG, PNG ou WebP de até 5 MB por publicação, na abertura, na atualização administrativa ou no complemento do autor. A ordem é atribuída na publicação; histórico já publicado não recebe novos anexos."
+          }
+        ]
+      },
+      {
+        "Entidade": "ChamadoSeguidor",
+        "RotuloEntidade": "Seguidor de Chamado",
+        "Gerar CRUD": "Não",
+        "PerfisAcesso": [],
+        "EscopoTenant": "Condominio",
+        "Campos": [
+          {
+            "Campo": "IdChamadoSeguidor",
+            "RotuloCampo": "Id Seguidor de Chamado",
+            "TipoDado": "BIGINT - Unsigned - Auto incremental",
+            "Obrigatorio": "Sim",
+            "Indice": "Primary Key"
+          },
+          {
+            "Campo": "IdChamado",
+            "RotuloCampo": "Chamado",
+            "TipoDado": "BIGINT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Chamado"
+          },
+          {
+            "Campo": "IdCondominio",
+            "RotuloCampo": "Condomínio",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "IdVinculo",
+            "RotuloCampo": "Vínculo",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "PessoaVinculo"
+          },
+          {
+            "Campo": "IdPessoa",
+            "RotuloCampo": "Pessoa",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Pessoa"
+          },
+          {
+            "Campo": "DataHoraInclusao",
+            "RotuloCampo": "Data/Hora da Inclusão",
+            "TipoDado": "DATETIME(3)",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          }
+        ],
+        "IndicesEspeciais": [
+          {
+            "Indice": "uq_ChamadoSeguidor_Chamado_Vinculo",
+            "Tipo": "Unique Key",
+            "Campos": [
+              "IdChamado",
+              "IdVinculo"
+            ]
+          }
+        ],
+        "Regras": [
+          {
+            "Regra": "RN-CHAMADO-SEGUIDOR 01",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "O autor passa a seguir o chamado na publicação da abertura. O morador pode seguir ou deixar de seguir um chamado que pode visualizar usando seu vínculo ativo. Seguir não concede acesso: a mudança de visibilidade remove seguidores que perderam acesso, e notificações de seguidores exigem acesso vigente."
+          }
+        ]
+      },
+      {
+        "Entidade": "ChamadoNotificacaoDestinatario",
+        "RotuloEntidade": "Destinatário de Notificação de Chamado",
+        "Gerar CRUD": "Não",
+        "PerfisAcesso": [
+          "Administrador"
+        ],
+        "EscopoTenant": "Condominio",
+        "Campos": [
+          {
+            "Campo": "IdChamadoNotificacaoDestinatario",
+            "RotuloCampo": "Id Destinatário de Notificação",
+            "TipoDado": "BIGINT - Unsigned - Auto incremental",
+            "Obrigatorio": "Sim",
+            "Indice": "Primary Key"
+          },
+          {
+            "Campo": "IdCondominio",
+            "RotuloCampo": "Condomínio",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Condominio"
+          },
+          {
+            "Campo": "IdPerfil",
+            "RotuloCampo": "Perfil de Acesso",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Não",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "PerfilAcesso"
+          },
+          {
+            "Campo": "IdPessoa",
+            "RotuloCampo": "Pessoa",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Não",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Pessoa"
+          }
+        ],
+        "IndicesEspeciais": [
+          {
+            "Indice": "uq_ChamadoNotifDest_Cond_Perfil",
+            "Tipo": "Unique Key",
+            "Campos": [
+              "IdCondominio",
+              "IdPerfil"
+            ]
+          },
+          {
+            "Indice": "uq_ChamadoNotifDest_Cond_Pessoa",
+            "Tipo": "Unique Key",
+            "Campos": [
+              "IdCondominio",
+              "IdPessoa"
+            ]
+          }
+        ],
+        "Regras": [
+          {
+            "Regra": "RN-CHAMADO-DESTINATARIO 01",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Cada registro configura exatamente um destinatário por perfil ou por pessoa, nunca ambos. A seleção de pessoa exige vínculo ativo no condomínio. Nos eventos destinados à administração, a configuração seleciona candidatos, mas o envio exige vínculo ativo, CHAMADO/Visualizar e preferência ativa no canal. Sem configuração, são considerados os usuários vinculados que possuam CHAMADO/Visualizar."
+          }
+        ]
+      },
+      {
+        "Entidade": "ChamadoNotificacaoEntrega",
+        "RotuloEntidade": "Entrega de Notificação de Chamado (outbox)",
+        "Gerar CRUD": "Não",
+        "PerfisAcesso": [],
+        "EscopoTenant": "Condominio",
+        "Campos": [
+          {
+            "Campo": "IdChamadoNotificacaoEntrega",
+            "RotuloCampo": "Id Entrega de Notificação",
+            "TipoDado": "BIGINT - Unsigned - Auto incremental",
+            "Obrigatorio": "Sim",
+            "Indice": "Primary Key"
+          },
+          {
+            "Campo": "IdCondominio",
+            "RotuloCampo": "Condomínio",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "IdChamado",
+            "RotuloCampo": "Chamado",
+            "TipoDado": "BIGINT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Chamado"
+          },
+          {
+            "Campo": "IdChamadoHistorico",
+            "RotuloCampo": "Histórico de Chamado",
+            "TipoDado": "BIGINT - Unsigned",
+            "Obrigatorio": "Não",
+            "Indice": ""
+          },
+          {
+            "Campo": "CodigoTipo",
+            "RotuloCampo": "Tipo de Notificação",
+            "TipoDado": "VARCHAR(60)",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "Canal",
+            "RotuloCampo": "Canal",
+            "TipoDado": "VARCHAR(10)",
+            "Obrigatorio": "Sim",
+            "Enum": [
+              "Email",
+              "Push"
+            ],
+            "Indice": ""
+          },
+          {
+            "Campo": "IdPessoa",
+            "RotuloCampo": "Pessoa Destinatária",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Pessoa"
+          },
+          {
+            "Campo": "ChaveIdempotencia",
+            "RotuloCampo": "Chave de Idempotência",
+            "TipoDado": "VARCHAR(80)",
+            "Obrigatorio": "Sim",
+            "Indice": "Unique Key"
+          },
+          {
+            "Campo": "Situacao",
+            "RotuloCampo": "Situação da Entrega",
+            "TipoDado": "VARCHAR(30)",
+            "Obrigatorio": "Sim",
+            "Enum": [
+              "Pendente",
+              "Ignorado",
+              "Enfileirado",
+              "Concluido",
+              "Falha"
+            ],
+            "Indice": ""
+          },
+          {
+            "Campo": "Tentativas",
+            "RotuloCampo": "Tentativas",
+            "TipoDado": "SMALLINT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "ProximaTentativaEm",
+            "RotuloCampo": "Próxima Tentativa",
+            "TipoDado": "DATETIME(3)",
+            "Obrigatorio": "Não",
+            "Indice": ""
+          },
+          {
+            "Campo": "UltimoErro",
+            "RotuloCampo": "Último Erro",
+            "TipoDado": "VARCHAR(500)",
+            "Obrigatorio": "Não",
+            "Indice": ""
+          },
+          {
+            "Campo": "IdEmailQueue",
+            "RotuloCampo": "Fila de E-mail",
+            "TipoDado": "BIGINT",
+            "Obrigatorio": "Não",
+            "Indice": ""
+          },
+          {
+            "Campo": "EstadoEnvioPush",
+            "RotuloCampo": "Estado do Envio Push",
+            "TipoDado": "JSON",
+            "Obrigatorio": "Não",
+            "Indice": ""
+          },
+          {
+            "Campo": "DataCriacao",
+            "RotuloCampo": "Data de Criação",
+            "TipoDado": "DATETIME(3)",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "DataUltimaTentativa",
+            "RotuloCampo": "Data da Última Tentativa",
+            "TipoDado": "DATETIME(3)",
+            "Obrigatorio": "Não",
+            "Indice": ""
+          }
+        ],
+        "IndicesEspeciais": [
+          {
+            "Indice": "idx_ChamadoNotifEntrega_Situacao",
+            "Tipo": "Index",
+            "Campos": [
+              "Situacao",
+              "ProximaTentativaEm",
+              "DataCriacao"
+            ]
+          }
+        ],
+        "Regras": [
+          {
+            "Regra": "RN-CHAMADO-NOTIFICACAO 01",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "O outbox registra entregas por histórico publicado, código de evento CHAMADO_* do NotificacaoTipoCatalogo, pessoa e canal. A consulta de PessoaPreferenciaNotificacao usa CodigoPreferencia (CHAMADO_ATUALIZACOES) e canais independentes. Mensagens, destinatários, permissões e a chave de idempotência permanecem vinculadas ao código do evento. Falha de entrega não reverte a publicação."
+          },
+          {
+            "Regra": "RN-CHAMADO-NOTIFICACAO 02",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Antes do enfileiramento do e-mail são revalidados acesso, preferência do canal (via CHAMADO_ATUALIZACOES) e endereço. No worker de EmailQueue, ChamadoEmailEnvioPreValidador (IEmailEnvioPreValidador) revalida o destinatário no condomínio de origem imediatamente antes do envio e cancela a mensagem se a autorização ou a preferência deixou de ser válida ou se o endereço mudou. O corpo enfileirado usa o layout transacional compartilhado (TransactionalEmailLayout), com CorpoHtml=true e HTML institucional alinhado a Encomendas e recuperação de senha; o template ChamadoEmailTemplate gera também versão em texto simples para paridade de conteúdo. Por privacidade, o e-mail informa protocolo, condomínio e tipo de evento, sem assunto, descrição ou demais detalhes sensíveis do chamado. Registros legados na emailqueue (texto simples ou CorpoHtml=false) com a mesma ChaveIdempotencia são regravados com o template atual ao reenfileirar ou imediatamente antes do envio, enquanto Pendente ou Erro; mensagens já Enviadas não são alteradas."
+          },
+          {
+            "Regra": "RN-CHAMADO-NOTIFICACAO 03",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "O envio Push via FCM revalida acesso e preferência (via CHAMADO_ATUALIZACOES) antes do envio, mantendo título e payload específicos do código do evento. EstadoEnvioPush é JSON indexado por IdPessoaDispositivoPush, com situação, identificador da mensagem FCM, código de retorno e tentativas por dispositivo. Retentativas não reenviam para dispositivos já concluídos ou com falha definitiva; tokens inválidos são inativados."
           }
         ]
       }
-    ]
+    ],
+    "MetodologiaCursorMDATEC": {
+      "VersaoMaterializada": "1.0.1",
+      "FonteOficial": "Repositório MDATEC-Metodologia (vendor-lock; sem dependência runtime do SCO)",
+      "OrquestradorRule": "mdatec-orquestrador-appcondominium.mdc",
+      "Agents": [
+        "mdatec-angular",
+        "mdatec-ux-ui",
+        "mdatec-qualidade"
+      ],
+      "GovernancaLocal": "docs/mdatec-metodologia/",
+      "AutorizacaoProtegidos": "APP-AUTORIZAR (linha única do utilizador; repoKey por projeto)",
+      "Regras": [
+        {
+          "Regra": "RN-MDATEC 01",
+          "Tipo": "Governança de desenvolvimento",
+          "Descricao": "O agente principal segue o orquestrador MDATEC (alwaysApply). Homologação visual de telas só após confirmação explícita do utilizador; entradas no catálogo docs/mdatec-metodologia/catalogo-referencias-homologadas.json permanecem candidatas até essa confirmação."
+        },
+        {
+          "Regra": "RN-MDATEC 02",
+          "Tipo": "Governança de desenvolvimento",
+          "Descricao": "Paths em docs/mdatec-metodologia/arquivos-protegidos.json exigem APP-AUTORIZAR, análise de impacto e mdatec-qualidade antes de editar shared, shell ou governança. Build ok não substitui homologação visual."
+        },
+        {
+          "Regra": "RN-MDATEC 03",
+          "Tipo": "Governança de desenvolvimento",
+          "Descricao": "Atualização da metodologia central: materializar com node scripts/mdatec-materialize.mjs no clone MDATEC-Metodologia; validar mdatec-selftest.mjs e diff-lock; só então restaurar .cursor/hooks.json. Referência de cadastro Hug: condominio-form.component.ts salvo homologação formal no catálogo."
+        }
+      ]
+    }
   }
 }

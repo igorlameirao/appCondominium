@@ -1,0 +1,47 @@
+---
+description: Arquitetura de armazenamento de arquivos (S3, ArquivoArmazenado, órfãos, legado)
+globs:
+  - WebApi/**/Storage/**
+  - WebApi/**/Chamado/**
+  - database/migrations/*chamado*
+  - database/migrations/*arquivo*
+---
+
+# Arquitetura de armazenamento — AppCondominium
+
+## Princípios
+
+1. **Novas funcionalidades com múltiplos arquivos** devem usar a tabela genérica `ArquivoArmazenado` e **relacionamento tipado** (ex.: `ChamadoHistoricoArquivo`), com FKs compostas incluindo `IdCondominio` quando o arquivo pertencer a um condomínio.
+2. **`IdCondominio` em `ArquivoArmazenado` pode ser NULL** para artefatos de plataforma futuros; módulos de condomínio (ex.: Chamados) **exigem** `IdCondominio` preenchido e consistente com o vínculo tipado.
+3. **Autorização de leitura/download** é responsabilidade do **módulo de origem** (serviço de negócio), não da tabela genérica isolada.
+4. **Não alterar** métodos legados de `StorageObjectKeyBuilder` nem **migrar/mover/renomear** objetos S3 existentes sem autorização explícita.
+5. **Sem URLs públicas permanentes**; usar fluxo existente (`IArquivoStorage` / URLs assinadas ou proxy da API conforme padrão da funcionalidade).
+
+## Organização S3
+
+| Padrão | Prefixo |
+|--------|---------|
+| **Legado (manter)** | `{Sistema}/{EnvironmentPrefix}/condominios/{idCondominio}/funcionalidades/...` ou `.../plataforma/funcionalidades/...` |
+| **Novo (a partir de Chamados v3)** | `{Sistema}/{EnvironmentPrefix}/funcionalidades/{funcionalidade}/condominios/{idCondominio}/...` |
+
+Chamados: `.../funcionalidades/chamados/condominios/{idCondominio}/{idChamado}/historico/{idChamadoHistorico}/{guid}` via `StorageObjectKeyBuilder.ChamadoHistoricoArquivo`.
+
+Separação por **ambiente** via `EnvironmentPrefix` em `StorageOptions` (inalterado).
+
+## Publicação e consistência DB × S3
+
+- Não manter transação de banco aberta durante PUT/DELETE no S3.
+- Histórico/evento com anexos: criar registro com `Publicado = 0`, upload S3 fora da TX, depois TX curta que grava `ArquivoArmazenado`, junction, `Publicado = 1` e efeitos de negócio (notificações, etc.).
+- Falha após upload: compensar objetos enviados; **não** expor na API nem enfileirar notificações.
+- **Nunca** apagar silenciosamente histórico já publicado.
+
+## Órfãos e limpeza
+
+- Worker de manutenção (Chamados): remove históricos **não publicados** após TTL (ex.: 24h) e objetos S3 sem junction publicada, respeitando publicações em andamento (idade mínima / lock lógico).
+- Não excluir arquivos vinculados a históricos com `Publicado = 1`.
+
+## Referência de implementação
+
+- Entidades: `WebApi/AppCondominium.Domain/Entities/Chamados.cs`
+- Publicação: `ChamadoPublicacaoService`
+- Migration: `database/migrations/20261204_chamados_v3.sql`

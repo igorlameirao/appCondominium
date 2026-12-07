@@ -68,6 +68,8 @@ builder.Services.AddControllers(options =>
 {
     o.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
     o.JsonSerializerOptions.PropertyNameCaseInsensitive = true;
+    o.JsonSerializerOptions.Converters.Add(new AppCondominium.API.Serialization.UtcDateTimeJsonConverter());
+    o.JsonSerializerOptions.Converters.Add(new AppCondominium.API.Serialization.NullableUtcDateTimeJsonConverter());
 });
 
 builder.Services.AddEndpointsApiExplorer();

@@ -28,7 +28,7 @@ export type { HugImageLayout };
       [class.hug-img-upload--invalido]="invalido"
       [class.hug-img-upload--arrastando]="arrastando"
       [class.hug-img-upload--compacta]="compacta">
-      <span class="hug-img-upload__rotulo" [id]="rotuloId">
+      <span class="hug-img-upload__rotulo" *ngIf="label" [id]="rotuloId">
         {{ label }}<span class="hug-img-upload__obrigatorio" *ngIf="obrigatorio" aria-hidden="true"> *</span>
       </span>
       <div
@@ -58,7 +58,7 @@ export type { HugImageLayout };
           [compacta]="compacta"
           [idFocoQuadroVazio]="idFocoQuadroVazio"
           [suprimirTabQuadroVazio]="suprimirTabQuadroVazio"
-          [attr.aria-labelledby]="rotuloId"
+          [attr.aria-labelledby]="label ? rotuloId : null"
           (acaoSubstituir)="abrirSeletor()"
           (acaoVisualizar)="abrirVisualizacao()"
           (acaoBaixar)="solicitarBaixar()"
@@ -88,6 +88,10 @@ export type { HugImageLayout };
 })
 export class HugFileUploadComponent {
   @Input() label = 'Arquivo';
+  /**
+   * Prévia controlada pelo pai. Sem este binding o componente só emite `arquivoSelecionado`
+   * (padrão acumulador multi-arquivo: o pai exibe galeria própria).
+   */
   @Input() previewUrl: string | null = null;
   /** MIME do arquivo em prévia (local ou vindo da API). */
   @Input() previewMime: string | null = null;

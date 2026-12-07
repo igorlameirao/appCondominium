@@ -41,22 +41,36 @@ public sealed class EmailQueueWorker : BackgroundService
                 var pushProcessados = await encomendaNotificacoesPush.ReprocessarPendentesAsync(20, stoppingToken);
                 var notifMs = swNotif.ElapsedMilliseconds;
 
+                var chamadosProcessados = 0;
+                try
+                {
+                    using var scopeChamados = _scopeFactory.CreateScope();
+                    var chamados = scopeChamados.ServiceProvider.GetRequiredService<IChamadoNotificacaoEntregaService>();
+                    chamadosProcessados = await chamados.ReprocessarPendentesAsync(20, stoppingToken);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    _logger.LogError(ex, "Falha ao reprocessar entregas de Chamados.");
+                }
+
                 var email = scope.ServiceProvider.GetRequiredService<IEmailService>();
                 var swEmail = Stopwatch.StartNew();
                 var emailsEnviados = await email.ProcessarFilaAsync(20, stoppingToken);
                 var emailMs = swEmail.ElapsedMilliseconds;
 
-                if (notifProcessadas > 0 || pushProcessados > 0 || emailsEnviados > 0)
+                if (notifProcessadas > 0 || pushProcessados > 0 || chamadosProcessados > 0 || emailsEnviados > 0)
                 {
                     _logger.LogInformation(
-                        "EmailQueueWorker: {EmailsEnviados} e-mail(s) enviado(s).", emailsEnviados);
+                        "EmailQueueWorker: encomendaNotif={EncomendaNotif} pushEncomenda={PushEncomenda} chamadosEntregas={ChamadosEntregas} emailsEnviados={EmailsEnviados}.",
+                        notifProcessadas, pushProcessados, chamadosProcessados, emailsEnviados);
                 }
 
-                if (notifProcessadas > 0 || pushProcessados > 0 || emailsEnviados > 0 || ciclo.ElapsedMilliseconds >= 200)
+                if (notifProcessadas > 0 || pushProcessados > 0 || chamadosProcessados > 0 || emailsEnviados > 0
+                    || ciclo.ElapsedMilliseconds >= 200)
                 {
                     _logger.LogDebug(
-                        "EmailQueueWorker diagnóstico cicloMs={CicloMs} notifMs={NotifMs} notifCount={NotifCount} pushCount={PushCount} emailMs={EmailMs} emailCount={EmailCount}",
-                        ciclo.ElapsedMilliseconds, notifMs, notifProcessadas, pushProcessados, emailMs, emailsEnviados);
+                        "EmailQueueWorker diagnóstico cicloMs={CicloMs} notifMs={NotifMs} notifCount={NotifCount} pushCount={PushCount} chamadosCount={ChamadosCount} emailMs={EmailMs} emailCount={EmailCount}",
+                        ciclo.ElapsedMilliseconds, notifMs, notifProcessadas, pushProcessados, chamadosProcessados, emailMs, emailsEnviados);
                 }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }

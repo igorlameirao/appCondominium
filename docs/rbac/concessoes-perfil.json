@@ -13,6 +13,22 @@
   ],
   "grants": [
     {
+      "perfil": "Administrador",
+      "permissionKey": "CHAMADO",
+      "visualizar": true,
+      "incluir": true,
+      "alterar": true,
+      "excluir": false
+    },
+    {
+      "perfil": "Administrador",
+      "permissionKey": "CATEGORIACHAMADO",
+      "visualizar": true,
+      "incluir": true,
+      "alterar": true,
+      "excluir": true
+    },
+    {
       "perfil": "Síndico",
       "permissionKey": "HOME",
       "visualizar": true,

@@ -1,0 +1,195 @@
+{
+  "schemaVersion": 1,
+  "metodologiaVersion": "1.0.5",
+  "managedPaths": [
+    {
+      "src": "packages/core/hooks/mdatec-policy.mjs",
+      "dest": ".cursor/hooks/mdatec-policy.mjs"
+    },
+    {
+      "src": "packages/core/hooks/mdatec-selftest.mjs",
+      "dest": ".cursor/hooks/mdatec-selftest.mjs"
+    },
+    {
+      "src": "packages/core/hooks/lib/auth.mjs",
+      "dest": ".cursor/hooks/lib/auth.mjs"
+    },
+    {
+      "src": "packages/core/hooks/lib/audit.mjs",
+      "dest": ".cursor/hooks/lib/audit.mjs"
+    },
+    {
+      "src": "packages/core/hooks/lib/catalog-integrity.mjs",
+      "dest": ".cursor/hooks/lib/catalog-integrity.mjs"
+    },
+    {
+      "src": "packages/core/hooks/lib/config.mjs",
+      "dest": ".cursor/hooks/lib/config.mjs"
+    },
+    {
+      "src": "packages/core/hooks/lib/git-grants.mjs",
+      "dest": ".cursor/hooks/lib/git-grants.mjs"
+    },
+    {
+      "src": "packages/core/hooks/lib/git-shell.mjs",
+      "dest": ".cursor/hooks/lib/git-shell.mjs"
+    },
+    {
+      "src": "packages/core/hooks/lib/git.mjs",
+      "dest": ".cursor/hooks/lib/git.mjs"
+    },
+    {
+      "src": "packages/core/hooks/lib/grants-store.mjs",
+      "dest": ".cursor/hooks/lib/grants-store.mjs"
+    },
+    {
+      "src": "packages/core/hooks/lib/paths.mjs",
+      "dest": ".cursor/hooks/lib/paths.mjs"
+    },
+    {
+      "src": "packages/core/hooks/lib/project-profile.mjs",
+      "dest": ".cursor/hooks/lib/project-profile.mjs"
+    },
+    {
+      "src": "packages/core/hooks/lib/prompt-auth.mjs",
+      "dest": ".cursor/hooks/lib/prompt-auth.mjs"
+    },
+    {
+      "src": "packages/core/hooks/lib/protected.mjs",
+      "dest": ".cursor/hooks/lib/protected.mjs"
+    },
+    {
+      "src": "packages/core/hooks/lib/repo-identity.mjs",
+      "dest": ".cursor/hooks/lib/repo-identity.mjs"
+    },
+    {
+      "src": "packages/core/hooks/lib/repo-root.mjs",
+      "dest": ".cursor/hooks/lib/repo-root.mjs"
+    },
+    {
+      "src": "packages/core/hooks/lib/subagent-model.mjs",
+      "dest": ".cursor/hooks/lib/subagent-model.mjs"
+    },
+    {
+      "src": "packages/core/hooks/lib/tool-paths.mjs",
+      "dest": ".cursor/hooks/lib/tool-paths.mjs"
+    },
+    {
+      "src": "packages/core/mdatec/hooks-config.template.json",
+      "dest": ".cursor/mdatec/hooks-config.json"
+    },
+    {
+      "src": "packages/core/mdatec/README-hooks.md",
+      "dest": ".cursor/mdatec/README-hooks.md"
+    },
+    {
+      "src": "packages/core/mdatec/autorizacoes.local.example.json",
+      "dest": ".cursor/mdatec/autorizacoes.local.example.json"
+    },
+    {
+      "src": "packages/core/agents/mdatec-angular.md",
+      "dest": ".cursor/agents/mdatec-angular.md"
+    },
+    {
+      "src": "packages/core/agents/mdatec-ux-ui.md",
+      "dest": ".cursor/agents/mdatec-ux-ui.md"
+    },
+    {
+      "src": "packages/core/agents/mdatec-qualidade.md",
+      "dest": ".cursor/agents/mdatec-qualidade.md"
+    },
+    {
+      "src": "packages/core/skills/campos-obrigatorios/SKILL.md",
+      "dest": ".cursor/skills/campos-obrigatorios/SKILL.md"
+    },
+    {
+      "src": "packages/core/skills/combobox-personalizada/SKILL.md",
+      "dest": ".cursor/skills/combobox-personalizada/SKILL.md"
+    },
+    {
+      "src": "packages/core/skills/combobox-personalizada/references/hybrid-remote-search.angular.ts",
+      "dest": ".cursor/skills/combobox-personalizada/references/hybrid-remote-search.angular.ts"
+    },
+    {
+      "src": "packages/core/skills/combobox-personalizada/references/hybrid-remote-search.flutter.dart",
+      "dest": ".cursor/skills/combobox-personalizada/references/hybrid-remote-search.flutter.dart"
+    },
+    {
+      "src": "packages/core/skills/padronizacao-formularios/SKILL.md",
+      "dest": ".cursor/skills/padronizacao-formularios/SKILL.md"
+    },
+    {
+      "src": "packages/core/skills/prevencao-regressoes/SKILL.md",
+      "dest": ".cursor/skills/prevencao-regressoes/SKILL.md"
+    },
+    {
+      "src": "packages/core/skills/validacao-visual-ux/SKILL.md",
+      "dest": ".cursor/skills/validacao-visual-ux/SKILL.md"
+    },
+    {
+      "src": "packages/templates/projeto/AGENTS.md.template",
+      "dest": "AGENTS.md"
+    },
+    {
+      "src": "packages/templates/projeto/rules/mdatec-orquestrador-appcondominium.mdc",
+      "dest": ".cursor/rules/mdatec-orquestrador-appcondominium.mdc"
+    },
+    {
+      "src": "packages/core/skills/listagens-sge-viewport/SKILL.md",
+      "dest": ".cursor/skills/listagens-sge-viewport/SKILL.md"
+    },
+    {
+      "src": "packages/templates/projeto/docs/INDICE-mdatec.md",
+      "dest": "docs/mdatec-metodologia/INDICE-mdatec.md"
+    },
+    {
+      "src": "packages/core/skills/listagens-sge-viewport/SKILL.md",
+      "dest": ".cursor/skills/listagens-sge-viewport/SKILL.md"
+    },
+    {
+      "src": "packages/templates/projeto/docs/INDICE-mdatec.md",
+      "dest": "docs/mdatec-metodologia/INDICE-mdatec.md"
+    }
+  ],
+  "copies": [
+    ".cursor/hooks/mdatec-policy.mjs",
+    ".cursor/hooks/mdatec-selftest.mjs",
+    ".cursor/hooks/lib/auth.mjs",
+    ".cursor/hooks/lib/audit.mjs",
+    ".cursor/hooks/lib/catalog-integrity.mjs",
+    ".cursor/hooks/lib/config.mjs",
+    ".cursor/hooks/lib/git-grants.mjs",
+    ".cursor/hooks/lib/git-shell.mjs",
+    ".cursor/hooks/lib/git.mjs",
+    ".cursor/hooks/lib/grants-store.mjs",
+    ".cursor/hooks/lib/paths.mjs",
+    ".cursor/hooks/lib/project-profile.mjs",
+    ".cursor/hooks/lib/prompt-auth.mjs",
+    ".cursor/hooks/lib/protected.mjs",
+    ".cursor/hooks/lib/repo-identity.mjs",
+    ".cursor/hooks/lib/repo-root.mjs",
+    ".cursor/hooks/lib/subagent-model.mjs",
+    ".cursor/hooks/lib/tool-paths.mjs",
+    ".cursor/mdatec/hooks-config.json",
+    ".cursor/mdatec/README-hooks.md",
+    ".cursor/mdatec/autorizacoes.local.example.json",
+    ".cursor/agents/mdatec-angular.md",
+    ".cursor/agents/mdatec-ux-ui.md",
+    ".cursor/agents/mdatec-qualidade.md",
+    ".cursor/skills/campos-obrigatorios/SKILL.md",
+    ".cursor/skills/combobox-personalizada/SKILL.md",
+    ".cursor/skills/combobox-personalizada/references/hybrid-remote-search.angular.ts",
+    ".cursor/skills/combobox-personalizada/references/hybrid-remote-search.flutter.dart",
+    ".cursor/skills/padronizacao-formularios/SKILL.md",
+    ".cursor/skills/prevencao-regressoes/SKILL.md",
+    ".cursor/skills/validacao-visual-ux/SKILL.md",
+    "AGENTS.md",
+    ".cursor/rules/mdatec-orquestrador-appcondominium.mdc",
+    ".cursor/skills/listagens-sge-viewport/SKILL.md",
+    "docs/mdatec-metodologia/INDICE-mdatec.md",
+    ".cursor/skills/listagens-sge-viewport/SKILL.md",
+    "docs/mdatec-metodologia/INDICE-mdatec.md"
+  ],
+  "target": "c:\\Users\\danil\\source\\repos\\appCondominium",
+  "materializedAt": "2026-12-06T19:15:06.855Z"
+}

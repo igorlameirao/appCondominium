@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "systemId": "app-condominium",
+  "displayName": "AppCondominium",
+  "repoRootMarkers": ["frontend/src/app", ".mdatec/project.json"],
+  "orchestratorRule": "mdatec-orquestrador-appcondominium",
+  "governanceDir": "docs/mdatec-metodologia",
+  "commandPrefix": "APP",
+  "forbiddenExternalRoots": ["SCO", "sco-controle"]
+}

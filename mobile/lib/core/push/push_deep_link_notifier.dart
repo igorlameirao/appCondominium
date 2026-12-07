@@ -3,15 +3,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'push_payload.dart';
 
 final pushDeepLinkProvider =
-    NotifierProvider<PushDeepLinkNotifier, EncomendaPushPayload?>(
+    NotifierProvider<PushDeepLinkNotifier, AppPushPayload?>(
   PushDeepLinkNotifier.new,
 );
 
-class PushDeepLinkNotifier extends Notifier<EncomendaPushPayload?> {
+class PushDeepLinkNotifier extends Notifier<AppPushPayload?> {
   @override
-  EncomendaPushPayload? build() => null;
+  AppPushPayload? build() => null;
 
-  void enfileirar(EncomendaPushPayload payload) => state = payload;
+  void enfileirar(AppPushPayload payload) => state = payload;
 
   void consumir() => state = null;
 }

@@ -42,6 +42,16 @@ public sealed class StorageObjectKeyBuilder
     public string CtpsColaboradorDocumentosPrefix(uint idCondominio, uint idPessoa) =>
         $"{Condominio(idCondominio)}/funcionalidades/colaboradores/{idPessoa}/ctps-documentos/";
 
+    /// <summary>Legado cancelado — não usar em novos fluxos. Mantido sem alteração de assinatura.</summary>
+    public string ChamadoAnexo(uint idCondominio, ulong idChamado, ulong idChamadoHistorico, string identificadorArquivo) =>
+        $"{Condominio(idCondominio)}/funcionalidades/chamados/{idChamado}/historico/{idChamadoHistorico}/{identificadorArquivo}";
+
+    /// <summary>Novo padrão: funcionalidade → condomínio (Chamados v3).</summary>
+    public string ChamadoHistoricoArquivo(uint idCondominio, ulong idChamado, ulong idChamadoHistorico, string identificadorArquivo) =>
+        $"{ChamadoHistoricoArquivoPrefixo()}{idCondominio}/{idChamado}/historico/{idChamadoHistorico}/{identificadorArquivo}";
+
+    public string ChamadoHistoricoArquivoPrefixo() => $"{Root()}/funcionalidades/chamados/condominios/";
+
     private string Root() => $"{Segmento(_options.Sistema)}/{Segmento(_options.EnvironmentPrefix)}";
 
     private string Plataforma() => $"{Root()}/plataforma";

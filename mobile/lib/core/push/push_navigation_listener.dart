@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/router.dart';
+import '../../core/security/permission_extensions.dart';
 import '../../features/auth/application/auth_session.dart';
 import '../../features/auth/application/auth_session_notifier.dart';
 import '../../features/context/application/tenant_context_actions.dart';
@@ -31,7 +32,7 @@ class _PushNavigationListenerState extends ConsumerState<PushNavigationListener>
     });
   }
 
-  void _agendarResolucao(EncomendaPushPayload payload) {
+  void _agendarResolucao(AppPushPayload payload) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _resolverNavegacao(payload);
     });
@@ -110,15 +111,28 @@ class _PushNavigationListenerState extends ConsumerState<PushNavigationListener>
     _agendarResolucao(payload);
   }
 
-  String _chaveNavegacao(EncomendaPushPayload payload) =>
-      '${payload.idCondominio}:${payload.idGuardaEncomenda}';
+  String _chaveNavegacao(AppPushPayload payload) => switch (payload) {
+        EncomendaPushPayload(:final idCondominio, :final idGuardaEncomenda) =>
+          'enc:$idCondominio:$idGuardaEncomenda',
+        ChamadoPushPayload(:final idCondominio, :final idChamado) =>
+          'cham:$idCondominio:$idChamado',
+      };
 
-  Future<void> _resolverNavegacao(EncomendaPushPayload payload) async {
+  String _destinoPara(AppPushPayload payload, AuthSession auth) =>
+      switch (payload) {
+        EncomendaPushPayload(:final idGuardaEncomenda) =>
+          AppRoute.encomendasLista.listaComExpansaoFor(idGuardaEncomenda),
+        ChamadoPushPayload(:final idChamado) =>
+          auth.podeVerChamado
+              ? AppRoute.chamadoAdminDetalhe.chamadoAdminFor(idChamado)
+              : AppRoute.chamadoDetalhe.chamadoMoradorFor(idChamado),
+      };
+
+  Future<void> _resolverNavegacao(AppPushPayload payload) async {
     final auth = ref.read(authSessionProvider);
     final bootstrap = ref.read(authBootstrapProvider);
     final router = ref.read(appRouterProvider);
-    final destino =
-        AppRoute.encomendasLista.listaComExpansaoFor(payload.idGuardaEncomenda);
+    final destino = _destinoPara(payload, auth);
     final chave = _chaveNavegacao(payload);
 
     if (router.state.uri.toString() == destino) {

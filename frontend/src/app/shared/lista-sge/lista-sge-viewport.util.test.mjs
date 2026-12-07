@@ -30,4 +30,11 @@ assert.ok(espacoColuna > 200, `esperado espaço amplo na coluna, obteve ${espaco
 const espacoAntigoUmaLinha = 100 + 66 - 100;
 assert.ok(espacoColuna > espacoAntigoUmaLinha);
 
+const alturasDez = Array(10).fill(32);
+assert.equal(
+  calcularAlturaScrollMax(34, 32, 10, 7, 500, alturasDez),
+  34 + 10 * 32,
+  'deve caber as 10 linhas renderizadas apesar de capacidade 7',
+);
+
 console.log('lista-sge-viewport.util.test.mjs OK');

@@ -1,0 +1,19 @@
+name: MDATEC governance
+
+on:
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Hooks selftest
+        run: node .cursor/hooks/mdatec-selftest.mjs
+      - name: Governance JSON
+        run: node scripts/mdatec-validate-governance.mjs .
+      - name: Catalog references
+        run: node scripts/mdatec-validate-catalog.mjs .

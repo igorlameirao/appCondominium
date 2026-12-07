@@ -22,6 +22,12 @@ import '../features/encomendas/presentation/portaria/portaria_encomenda_detalhe_
 import '../features/encomendas/presentation/portaria/portaria_encomenda_receber_page.dart';
 import '../features/encomendas/presentation/portaria/portaria_encomenda_retirar_page.dart';
 import '../features/encomendas/presentation/portaria/portaria_encomendas_list_page.dart';
+import '../features/chamados/presentation/chamado_detalhe_page.dart';
+import '../features/chamados/presentation/chamado_novo_page.dart';
+import '../features/chamados/presentation/chamados_list_page.dart';
+import '../features/chamados/presentation/admin/chamado_admin_detalhe_page.dart';
+import '../features/chamados/presentation/admin/chamados_admin_list_page.dart';
+import '../features/chamados/presentation/admin/chamado_admin_novo_page.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -45,7 +51,13 @@ enum AppRoute {
   portariaEncomendasLista('/home/portaria/encomendas'),
   portariaEncomendaReceber('/home/portaria/encomendas/receber'),
   portariaEncomendaDetalhe('/home/portaria/encomendas/:id'),
-  portariaEncomendasRetirar('/home/portaria/encomendas/retirar');
+  portariaEncomendasRetirar('/home/portaria/encomendas/retirar'),
+  chamadosLista('/home/chamados'),
+  chamadoNovo('/home/chamados/novo'),
+  chamadoDetalhe('/home/chamados/:id'),
+  chamadosAdminLista('/home/portaria/chamados'),
+  chamadoAdminNovo('/home/portaria/chamados/novo'),
+  chamadoAdminDetalhe('/home/portaria/chamados/:id');
 
   const AppRoute(this.path);
   final String path;
@@ -64,6 +76,11 @@ enum AppRoute {
 
   String portariaRetirarFor(int idGuardaEncomenda) =>
       '/home/portaria/encomendas/retirar/$idGuardaEncomenda';
+
+  String chamadoMoradorFor(int idChamado) => '/home/chamados/$idChamado';
+
+  String chamadoAdminFor(int idChamado) =>
+      '/home/portaria/chamados/$idChamado';
 }
 
 final _routerRefreshListenableProvider = Provider<ValueNotifier<int>>((ref) {
@@ -273,6 +290,48 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                   final raw = state.pathParameters['id'] ?? '';
                   final id = int.tryParse(raw) ?? 0;
                   return PortariaEncomendaDetalhePage(idGuardaEncomenda: id);
+                },
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'chamados',
+            name: AppRoute.chamadosLista.name,
+            builder: (context, state) => const ChamadosListPage(),
+            routes: [
+              GoRoute(
+                path: 'novo',
+                name: AppRoute.chamadoNovo.name,
+                builder: (context, state) => const ChamadoNovoPage(),
+              ),
+              GoRoute(
+                path: ':id',
+                name: AppRoute.chamadoDetalhe.name,
+                builder: (context, state) {
+                  final raw = state.pathParameters['id'] ?? '';
+                  final id = int.tryParse(raw) ?? 0;
+                  return ChamadoDetalhePage(idChamado: id);
+                },
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'portaria/chamados',
+            name: AppRoute.chamadosAdminLista.name,
+            builder: (context, state) => const ChamadosAdminListPage(),
+            routes: [
+              GoRoute(
+                path: 'novo',
+                name: AppRoute.chamadoAdminNovo.name,
+                builder: (context, state) => const ChamadoAdminNovoPage(),
+              ),
+              GoRoute(
+                path: ':id',
+                name: AppRoute.chamadoAdminDetalhe.name,
+                builder: (context, state) {
+                  final raw = state.pathParameters['id'] ?? '';
+                  final id = int.tryParse(raw) ?? 0;
+                  return ChamadoAdminDetalhePage(idChamado: id);
                 },
               ),
             ],

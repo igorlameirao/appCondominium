@@ -4,6 +4,8 @@ public static class StorageMedia
 {
     public static readonly string[] ImagensPerfil = ["image/jpeg", "image/png"];
     public static readonly string[] ImagensTema = ["image/jpeg", "image/png", "image/webp"];
+    /// <summary>Formatos aceitos em anexos de Chamados (abertura, providência, complemento, finalização, reabertura).</summary>
+    public static readonly string[] ImagensChamado = ["image/jpeg", "image/png", "image/webp"];
     public static readonly string[] Documentos = ["application/pdf", "image/jpeg", "image/png"];
 
     public const long FotoPerfilMaxBytes = 2 * 1024 * 1024;
@@ -11,6 +13,8 @@ public static class StorageMedia
     public const long ImagemIconeMaxBytes = 2 * 1024 * 1024;
     public const long ImagemPlantaMaxBytes = 5 * 1024 * 1024;
     public const long ImagemEncomendaMaxBytes = 5 * 1024 * 1024;
+    public const long ImagemChamadoMaxBytes = 5 * 1024 * 1024;
+    public const int ImagemChamadoMaxPorPublicacao = 5;
     public const long DocumentoMaxBytes = 8 * 1024 * 1024;
 
     public static string ExtensionFor(string contentType) => contentType.ToLowerInvariant() switch
@@ -43,8 +47,15 @@ public static class StorageMedia
         {
             "jpg" or "jpeg" => "image/jpeg",
             "png" => "image/png",
+            "webp" => "image/webp",
             "pdf" => "application/pdf",
             _ => null
         };
+    }
+
+    public static string NormalizarContentType(string? contentType)
+    {
+        var tipo = (contentType ?? string.Empty).Trim().ToLowerInvariant();
+        return tipo is "image/jpg" ? "image/jpeg" : tipo;
     }
 }

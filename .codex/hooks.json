@@ -1,0 +1,48 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node 'c:\\Users\\danil\\source\\repos\\appCondominium\\.codex\\hooks\\mdatec-policy.mjs' sessionStart",
+            "timeout": 8
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node 'c:\\Users\\danil\\source\\repos\\appCondominium\\.codex\\hooks\\mdatec-policy.mjs' beforeSubmitPrompt",
+            "timeout": 12
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node 'c:\\Users\\danil\\source\\repos\\appCondominium\\.codex\\hooks\\mdatec-policy.mjs' preToolUse",
+            "timeout": 12
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node 'c:\\Users\\danil\\source\\repos\\appCondominium\\.codex\\hooks\\mdatec-policy.mjs' postToolUse",
+            "timeout": 6
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -53,6 +53,14 @@ class HomeDrawer extends ConsumerWidget {
         Navigator.of(context).pop();
         context.push(AppRoute.portariaEncomendasLista.path);
         return;
+      case 'chamados':
+        Navigator.of(context).pop();
+        context.push(AppRoute.chamadosLista.path);
+        return;
+      case 'chamados-portaria':
+        Navigator.of(context).pop();
+        context.push(AppRoute.chamadosAdminLista.path);
+        return;
       default:
         Navigator.of(context).pop();
         showComingSoonMessage(context);
@@ -67,6 +75,9 @@ class HomeDrawer extends ConsumerWidget {
       final items = group.items.where((item) {
         if (item.id == 'encomendas-portaria') {
           return auth.podeVerGuardaEncomenda;
+        }
+        if (item.id == 'chamados-portaria') {
+          return auth.podeVerChamado;
         }
         return true;
       }).toList();

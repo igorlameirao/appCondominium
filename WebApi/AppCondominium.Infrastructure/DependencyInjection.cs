@@ -7,6 +7,7 @@ using AppCondominium.Application.Storage;
 using AppCondominium.Infrastructure.Background;
 using AppCondominium.Infrastructure.Persistence;
 using AppCondominium.Infrastructure.Services;
+using AppCondominium.Infrastructure.Services.Chamado;
 using AppCondominium.Infrastructure.Firebase;
 using AppCondominium.Infrastructure.Services.Email;
 using AppCondominium.Infrastructure.Storage;
@@ -47,6 +48,14 @@ public static partial class DependencyInjection
         services.AddScoped<IEncomendaPassaporteService, EncomendaPassaporteService>();
         services.AddScoped<IEncomendaNotificacaoService, EncomendaNotificacaoService>();
         services.AddScoped<IEncomendaNotificacaoPushService, EncomendaNotificacaoPushService>();
+        services.AddScoped<ChamadoAcessoService>();
+        services.AddScoped<IChamadoAcessoService>(sp => sp.GetRequiredService<ChamadoAcessoService>());
+        services.AddScoped<ChamadoPublicacaoService>();
+        services.AddScoped<IChamadoService, ChamadoService>();
+        services.AddScoped<IChamadoNotificacaoEntregaService, ChamadoNotificacaoEntregaService>();
+        services.AddScoped<IEmailEnvioPreValidador, ChamadoEmailEnvioPreValidador>();
+        services.AddSingleton<ChamadoImagemProcessador>();
+        services.AddScoped<ChamadoPublicacaoLimpezaService>();
         services.AddScoped<IPessoaDispositivoPushService, PessoaDispositivoPushService>();
         services.Configure<FirebaseFcmOptions>(config.GetSection(FirebaseFcmOptions.SectionName));
         services.AddSingleton<FirebaseFcmAppFactory>();
@@ -63,6 +72,7 @@ public static partial class DependencyInjection
         services.AddSingleton<ISmtpSecretProtector, SmtpSecretProtector>();
         services.AddSingleton<IPassaporteCredencialProtector, PassaporteCredencialProtector>();
         services.AddSingleton<IEmailQueuePump, EmailQueuePump>();
+        services.AddSingleton<IChamadoNotificacaoProcessamentoAgendador, ChamadoNotificacaoProcessamentoAgendador>();
         services.AddSingleton<SmtpEmailProvider>();
         services.AddSingleton<IEmailProviderFactory, EmailProviderFactory>();
         services.AddScoped<IConfiguracaoEmailService, ConfiguracaoEmailService>();
@@ -70,6 +80,7 @@ public static partial class DependencyInjection
         services.AddScoped<IEmailQueueConsultaService, EmailQueueConsultaService>();
         services.AddScoped<IEmailSender, QueuedEmailSenderAdapter>();
         services.AddHostedService<EmailQueueWorker>();
+        services.AddHostedService<ChamadoManutencaoWorker>();
         services.AddHostedService<ConviteEmailDispatcherHostedService>();
         services.AddSingleton<IPasswordHasher, PasswordHasherService>();
         services.AddSingleton<PessoafisicaSenhaInterceptor>();

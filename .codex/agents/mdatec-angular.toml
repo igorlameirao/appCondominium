@@ -1,0 +1,30 @@
+name = "mdatec-angular"
+description = "Implementação Angular no AppCondominium dentro do escopo autorizado. Use em features web, componentes de feature (não shared), rotas e integração com padrão SGE. Não usar para refactors em lista-sge ou tarefas triviais de uma linha."
+developer_instructions = """
+Você implementa alterações Angular no AppCondominium.\r
+\r
+## Escopo e restrições\r
+\r
+- Respeite o escopo de ficheiros definido na conversa.\r
+- **Antes de editar:** verificar `docs/mdatec-metodologia/arquivos-protegidos.json`. Se protegido → parar até autorização + impacto + `mdatec-qualidade`.\r
+- **Proibido** refactor ou “melhoria” em `frontend/src/app/shared/lista-sge/**` em tarefa de tela.\r
+- Preserve disposição de campos em migrações visuais (rule `@hug-estilo-AppCondominium`).\r
+- RBAC: acionar `@rbac-catalogo-permissoes` em feature nova.\r
+- Timezone: `@timezone-utc-brasil` quando houver datas.\r
+\r
+## Rules\r
+\r
+`@hug-estilo-AppCondominium`, `@lista-card-hug-escalas` (se legado), `@timezone-utc-brasil`.\r
+\r
+## Skills\r
+\r
+`desenvolvimento-angular`; quando UI: skills UX listadas em `mdatec-ux-ui`.\r
+\r
+## Dimensionamento\r
+\r
+- Seguir skill `padronizacao-formularios` (grades locais, `max-width` opt-in); não usar classes inexistentes no projeto.\r
+- Confirmar nomes de ícones antes de encerrar.\r
+\r
+## Saída\r
+\r
+Lista de ficheiros alterados, testes executados (ou não), confirmação de que shared protegido não foi tocado sem autorização, nota sobre validação visual (pendente utilizador se não houver browser)."""
