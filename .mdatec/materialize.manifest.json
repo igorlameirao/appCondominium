@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "metodologiaVersion": "1.0.5",
+  "metodologiaVersion": "1.1.0",
   "managedPaths": [
     {
       "src": "packages/core/hooks/mdatec-policy.mjs",
@@ -143,53 +143,62 @@
       "dest": "docs/mdatec-metodologia/INDICE-mdatec.md"
     },
     {
-      "src": "packages/core/skills/listagens-sge-viewport/SKILL.md",
-      "dest": ".cursor/skills/listagens-sge-viewport/SKILL.md"
+      "src": "packages/core/hooks/lib/contracts-eval.mjs",
+      "dest": ".cursor/hooks/lib/contracts-eval.mjs"
     },
     {
-      "src": "packages/templates/projeto/docs/INDICE-mdatec.md",
-      "dest": "docs/mdatec-metodologia/INDICE-mdatec.md"
+      "src": "packages/core/hooks/lib/verify-stamp.mjs",
+      "dest": ".cursor/hooks/lib/verify-stamp.mjs"
+    },
+    {
+      "src": "packages/core/hooks/lib/session-homologacao.mjs",
+      "dest": ".cursor/hooks/lib/session-homologacao.mjs"
+    },
+    {
+      "src": "packages/validators/contracts/ui-sge.json",
+      "dest": "scripts/mdatec-validators/contracts/ui-sge.json"
+    },
+    {
+      "src": "packages/validators/lib/engine.mjs",
+      "dest": "scripts/mdatec-validators/lib/engine.mjs"
+    },
+    {
+      "src": "packages/validators/run-contracts.mjs",
+      "dest": "scripts/mdatec-validators/run-contracts.mjs"
+    },
+    {
+      "src": "packages/validators/selftest-fixtures.mjs",
+      "dest": "scripts/mdatec-validators/selftest-fixtures.mjs"
+    },
+    {
+      "src": "packages/templates/projeto/scripts/mdatec-verify.mjs",
+      "dest": "scripts/mdatec-verify.mjs"
+    },
+    {
+      "src": "packages/validators/fixtures/negative/bypass-hooks.ts",
+      "dest": "scripts/mdatec-validators/fixtures/negative/bypass-hooks.ts"
+    },
+    {
+      "src": "packages/validators/fixtures/negative/combo-texto-abaixo.ts",
+      "dest": "scripts/mdatec-validators/fixtures/negative/combo-texto-abaixo.ts"
+    },
+    {
+      "src": "packages/validators/fixtures/negative/data-sem-feedback.ts",
+      "dest": "scripts/mdatec-validators/fixtures/negative/data-sem-feedback.ts"
+    },
+    {
+      "src": "packages/validators/fixtures/negative/lista-fila-regressao-v1.ts",
+      "dest": "scripts/mdatec-validators/fixtures/negative/lista-fila-regressao-v1.ts"
+    },
+    {
+      "src": "packages/validators/fixtures/negative/lista-ngif-table.ts",
+      "dest": "scripts/mdatec-validators/fixtures/negative/lista-ngif-table.ts"
+    },
+    {
+      "src": "packages/validators/fixtures/positive/fila-email-ok.ts",
+      "dest": "scripts/mdatec-validators/fixtures/positive/fila-email-ok.ts"
     }
   ],
-  "copies": [
-    ".cursor/hooks/mdatec-policy.mjs",
-    ".cursor/hooks/mdatec-selftest.mjs",
-    ".cursor/hooks/lib/auth.mjs",
-    ".cursor/hooks/lib/audit.mjs",
-    ".cursor/hooks/lib/catalog-integrity.mjs",
-    ".cursor/hooks/lib/config.mjs",
-    ".cursor/hooks/lib/git-grants.mjs",
-    ".cursor/hooks/lib/git-shell.mjs",
-    ".cursor/hooks/lib/git.mjs",
-    ".cursor/hooks/lib/grants-store.mjs",
-    ".cursor/hooks/lib/paths.mjs",
-    ".cursor/hooks/lib/project-profile.mjs",
-    ".cursor/hooks/lib/prompt-auth.mjs",
-    ".cursor/hooks/lib/protected.mjs",
-    ".cursor/hooks/lib/repo-identity.mjs",
-    ".cursor/hooks/lib/repo-root.mjs",
-    ".cursor/hooks/lib/subagent-model.mjs",
-    ".cursor/hooks/lib/tool-paths.mjs",
-    ".cursor/mdatec/hooks-config.json",
-    ".cursor/mdatec/README-hooks.md",
-    ".cursor/mdatec/autorizacoes.local.example.json",
-    ".cursor/agents/mdatec-angular.md",
-    ".cursor/agents/mdatec-ux-ui.md",
-    ".cursor/agents/mdatec-qualidade.md",
-    ".cursor/skills/campos-obrigatorios/SKILL.md",
-    ".cursor/skills/combobox-personalizada/SKILL.md",
-    ".cursor/skills/combobox-personalizada/references/hybrid-remote-search.angular.ts",
-    ".cursor/skills/combobox-personalizada/references/hybrid-remote-search.flutter.dart",
-    ".cursor/skills/padronizacao-formularios/SKILL.md",
-    ".cursor/skills/prevencao-regressoes/SKILL.md",
-    ".cursor/skills/validacao-visual-ux/SKILL.md",
-    "AGENTS.md",
-    ".cursor/rules/mdatec-orquestrador-appcondominium.mdc",
-    ".cursor/skills/listagens-sge-viewport/SKILL.md",
-    "docs/mdatec-metodologia/INDICE-mdatec.md",
-    ".cursor/skills/listagens-sge-viewport/SKILL.md",
-    "docs/mdatec-metodologia/INDICE-mdatec.md"
-  ],
   "target": "c:\\Users\\danil\\source\\repos\\appCondominium",
-  "materializedAt": "2026-12-06T19:15:06.855Z"
+  "materializedAt": "2026-12-08T01:27:54.429Z"
 }

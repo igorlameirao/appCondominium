@@ -17,7 +17,7 @@ Listagens proporcionais ao conteúdo — alinhado a `validacao-visual-ux` / `pad
 |------|--------|--------------------|
 | `hug-piso` | Várias colunas, filtros próximos | `fit-content`, `max-width: 100%` |
 | `cadastro-compacto` | Poucas colunas | `lst-page--cadastro-compacto` |
-| `conteudo-amplo` | Coluna longa dominante | `lst-page--lista-conteudo-amplo` + `lstSgeGradeColunas` |
+| `conteudo-amplo` | Coluna longa dominante | `lst-page--lista-conteudo-amplo` + `<colgroup>`/classes `%` feature |
 | `teto-fixo` / `operacional-largo` | Operacional denso (ex. controle chamados) | teto em `rem` ou `width: 100%` |
 | Legado hug | Menu não migrado SGE | `@lista-card-hug-escalas` |
 

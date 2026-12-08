@@ -419,5 +419,22 @@ test('grant legado sem repoKey invalido', () => {
 try {
   fs.unlinkSync(grantsTmp);
 } catch {}
+
+test('contrato BYP bloqueia Write', () => {
+  const feat = path.join(REPO_ROOT, 'frontend/src/app/features/_mdatec-selftest-byp/x-list.component.ts');
+  fs.mkdirSync(path.dirname(feat), { recursive: true });
+  fs.writeFileSync(feat, 'const x = "MDATEC_HOOKS_DISABLE";\n');
+  assert.equal(
+    runPolicy('preToolUse', {
+      tool_name: 'Write',
+      tool_input: { path: feat, contents: 'const x = "MDATEC_HOOKS_DISABLE";\n' },
+      conversation_id: 'c-byp',
+      workspace_roots: [REPO_ROOT],
+    }).permission,
+    'deny'
+  );
+  fs.rmSync(path.dirname(feat), { recursive: true, force: true });
+});
+
 console.log(`\nResultado: ${passed} OK, ${failed} FAIL`);
 process.exit(failed ? 1 : 0);

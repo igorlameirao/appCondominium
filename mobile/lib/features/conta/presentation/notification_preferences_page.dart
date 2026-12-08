@@ -654,10 +654,10 @@ class _CategoriaTile extends StatelessWidget {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (switchApp != null) switchApp,
+                      ?switchApp,
                       if (switchApp != null && switchEmail != null)
                         const SizedBox(height: AppSpacing.xs),
-                      if (switchEmail != null) switchEmail,
+                      ?switchEmail,
                     ],
                   );
                 }

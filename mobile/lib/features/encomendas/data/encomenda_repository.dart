@@ -48,8 +48,8 @@ class EncomendaRepository {
       'pageSize': pageSize,
       if (retiradaDe != null) 'retiradaDe': retiradaDe.toUtc().toIso8601String(),
       if (retiradaAte != null) 'retiradaAte': retiradaAte.toUtc().toIso8601String(),
-      if (transportadora != null) 'transportadora': transportadora,
-      if (codigoEncomenda != null) 'codigoEncomenda': codigoEncomenda,
+      'transportadora': ?transportadora,
+      'codigoEncomenda': ?codigoEncomenda,
     };
     final resp = await _dio.get<Map<String, dynamic>>(
       ApiPaths.moradorEncomendas,

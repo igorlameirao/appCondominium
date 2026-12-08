@@ -495,7 +495,6 @@ class _AutorizacaoCard extends ConsumerWidget {
 
   Future<void> _gerarPassaporte(BuildContext context, WidgetRef ref) async {
     final idAuth = auth.idAutorizacaoRetirada;
-    if (idAuth == null) return;
     if (auth.isPontual) {
       await emitirPassaportePontualDialog(context, ref, idsAutorizacao: [idAuth]);
       return;

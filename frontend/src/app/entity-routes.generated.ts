@@ -1,3 +1,10 @@
+/**
+ * Espelho gerado por tools/generate_from_spec.py — rotas efetivas em app.routes.ts.
+ * Mantido como módulo TypeScript válido para o language service do IDE.
+ */
+import type { Routes } from '@angular/router';
+
+export const entityRoutesGenerated: Routes = [
   { path: 'uf', loadComponent: () => import('./features/uf/uf-list.component').then(m => m.UFListComponent) },
   { path: 'uf/novo', loadComponent: () => import('./features/uf/uf-form.component').then(m => m.UFFormComponent) },
   { path: 'uf/{siglaUF}', loadComponent: () => import('./features/uf/uf-form.component').then(m => m.UFFormComponent) },
@@ -110,3 +117,4 @@
   { path: 'entradasaidamaterialconsumo', loadComponent: () => import('./features/entradasaidamaterialconsumo/entradasaidamaterialconsumo-list.component').then(m => m.EntradaSaidaMaterialConsumoListComponent) },
   { path: 'entradasaidamaterialconsumo/novo', loadComponent: () => import('./features/entradasaidamaterialconsumo/entradasaidamaterialconsumo-form.component').then(m => m.EntradaSaidaMaterialConsumoFormComponent) },
   { path: 'entradasaidamaterialconsumo/{idEntradaSaidaMaterialConsumo}', loadComponent: () => import('./features/entradasaidamaterialconsumo/entradasaidamaterialconsumo-form.component').then(m => m.EntradaSaidaMaterialConsumoFormComponent) },
+];

@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "metodologiaVersion": "1.1.0",
+  "rules": [
+    {
+      "id": "LST-01",
+      "severity": "error",
+      "description": "table-layout fixed com lst-col--conteudo sem colgroup nem colunas de largura feature",
+      "surfaces": ["list-component"],
+      "whenAll": [
+        { "pattern": "table-layout\\s*:\\s*fixed", "flags": "i" },
+        { "pattern": "lst-col--conteudo", "flags": "i" }
+      ],
+      "unlessAny": [
+        { "pattern": "<colgroup", "flags": "i" },
+        { "pattern": "lst-col--[a-z0-9]+-[a-z0-9]", "flags": "i" }
+      ]
+    },
+    {
+      "id": "LST-02",
+      "severity": "error",
+      "description": "Tabela condicionada apenas a items.length",
+      "surfaces": ["list-component"],
+      "whenAny": [
+        { "pattern": "<table[^>]*\\*ngIf=\"[^\"]*items\\?\\.length", "flags": "i" },
+        { "pattern": "<table[^>]*\\*ngIf=\"[^\"]*paged\\?\\.items\\?\\.length", "flags": "i" }
+      ]
+    },
+    {
+      "id": "LST-03",
+      "severity": "warn",
+      "description": "Lista SGE sem truncamento em celulas longas",
+      "surfaces": ["list-component"],
+      "requiresAll": [{ "pattern": "lstSgeViewport", "flags": "" }],
+      "unlessAny": [
+        { "pattern": "lst-celula-truncada", "flags": "" },
+        { "pattern": "__celula-truncada", "flags": "" }
+      ]
+    },
+    {
+      "id": "LST-05",
+      "severity": "warn",
+      "description": "Filtros grid fr sem minmax(0",
+      "surfaces": ["list-css"],
+      "whenAll": [{ "pattern": "grid-template-columns:[^;]*\\d+fr", "flags": "i" }],
+      "unlessAny": [{ "pattern": "minmax\\s*\\(\\s*0\\s*,", "flags": "i" }]
+    },
+    {
+      "id": "CBX-01",
+      "severity": "error",
+      "description": "Texto auxiliar sob combo dependente",
+      "surfaces": ["feature-ts"],
+      "whenAll": [
+        { "pattern": "app-combobox-customizada", "flags": "" },
+        { "pattern": "<p[^>]*>\\s*(?:Carregando|Lista não carregada)", "flags": "i" }
+      ]
+    },
+    {
+      "id": "DAT-01",
+      "severity": "error",
+      "description": "app-campo-data em lst-filtros sem feedbackVisual",
+      "surfaces": ["feature-ts"],
+      "whenAll": [{ "pattern": "lst-filtros[\\s\\S]{0,6000}app-campo-data", "flags": "i" }],
+      "unlessAny": [{ "pattern": "\\[feedbackVisual\\]=\"true\"", "flags": "" }]
+    },
+    {
+      "id": "BYP-01",
+      "severity": "error",
+      "description": "Contorno de fiscalizacao MDATEC",
+      "surfaces": ["any"],
+      "whenAny": [
+        { "pattern": "MDATEC_HOOKS_DISABLE", "flags": "" },
+        { "pattern": "contractsPreToolUse\\s*:\\s*false", "flags": "i" }
+      ]
+    }
+  ]
+}

@@ -148,7 +148,7 @@ class _ChamadoAdminNovoPageState extends ConsumerState<ChamadoAdminNovoPage> {
       ),
       body: categorias.when(
         loading: () => const Center(child: AppLoadingIndicator()),
-        error: (_, __) => const Center(child: Text('Não foi possível carregar categorias.')),
+        error: (_, _) => const Center(child: Text('Não foi possível carregar categorias.')),
         data: (lista) {
           if (lista.isEmpty) {
             return const Center(child: Text('Nenhuma categoria disponível.'));
@@ -256,7 +256,7 @@ class _ChamadoAdminNovoPageState extends ConsumerState<ChamadoAdminNovoPage> {
     if (opAsync == null) return const SizedBox.shrink();
     return opAsync.when(
       loading: () => const SizedBox.shrink(),
-      error: (_, __) => const SizedBox.shrink(),
+      error: (_, _) => const SizedBox.shrink(),
       data: (op) {
         final items = <DropdownMenuItem<int>>[];
         if (op.podePrivado) {

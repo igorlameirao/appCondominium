@@ -261,7 +261,7 @@ class _EncomendaAutorizacaoFormPageState
           ),
           const SizedBox(height: AppSpacing.xs),
           DropdownButtonFormField<int>(
-            value: _vinculoSelecionado,
+            initialValue: _vinculoSelecionado,
             decoration: InputDecoration(
               filled: true,
               fillColor: HomeSurface.cardBackground(context),
@@ -485,7 +485,7 @@ class _EncomendaAutorizacaoFormPageState
         ),
         const SizedBox(height: AppSpacing.xs),
         DropdownButtonFormField<int>(
-          value: _vinculoSelecionado,
+          initialValue: _vinculoSelecionado,
           decoration: InputDecoration(
             filled: true,
             fillColor: HomeSurface.cardBackground(context),
@@ -804,38 +804,36 @@ class _EncomendaAutorizacaoFormPageState
           const SnackBar(content: Text('Autorização registrada.')),
         );
         final idAuth = criada.idAutorizacaoRetirada;
-        if (idAuth != null) {
-          final horas = await showDialog<int>(
-            context: context,
-            builder: (ctx) => AlertDialog(
-              title: const Text('Passaporte opcional'),
-              content: const Text(
-                'Gerar QR/código para agilizar retiradas na portaria? '
-                'A autorização permanece válida sem o passaporte.',
-              ),
-              actions: [
-                TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Agora não')),
-                FilledButton(onPressed: () => Navigator.pop(ctx, 24), child: const Text('Gerar (24h)')),
-              ],
+        final horas = await showDialog<int>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Passaporte opcional'),
+            content: const Text(
+              'Gerar QR/código para agilizar retiradas na portaria? '
+              'A autorização permanece válida sem o passaporte.',
             ),
-          );
-          if (horas != null && mounted) {
-            try {
-              final pass = await ref.read(encomendaRepositoryProvider).emitirPassaporte(
-                    EmitirPassaporteRetiradaRequest(idAutorizacao: idAuth, validadeHoras: horas),
-                  );
-              if (!mounted) return;
-              await Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => EncomendaPassaportePage(passaporte: pass),
-                ),
-              );
-            } catch (_) {
-              // Passaporte é opcional; falha não impede fluxo.
-            }
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Agora não')),
+              FilledButton(onPressed: () => Navigator.pop(ctx, 24), child: const Text('Gerar (24h)')),
+            ],
+          ),
+        );
+        if (horas != null && mounted) {
+          try {
+            final pass = await ref.read(encomendaRepositoryProvider).emitirPassaporte(
+                  EmitirPassaporteRetiradaRequest(idAutorizacao: idAuth, validadeHoras: horas),
+                );
+            if (!mounted) return;
+            await Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => EncomendaPassaportePage(passaporte: pass),
+              ),
+            );
+          } catch (_) {
+            // Passaporte é opcional; falha não impede fluxo.
           }
         }
-      }
+            }
       if (mounted) context.pop(true);
     } catch (e) {
       if (!mounted) return;

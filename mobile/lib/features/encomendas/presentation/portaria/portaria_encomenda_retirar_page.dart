@@ -532,7 +532,7 @@ class _PortariaEncomendaRetirarPageState
     }
     return DropdownButtonFormField<int>(
       decoration: const InputDecoration(labelText: 'Autorização *'),
-      value: _idAutorizacao,
+      initialValue: _idAutorizacao,
       isExpanded: true,
       items: _autorizacoes
           .map(

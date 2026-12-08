@@ -7,9 +7,15 @@
       "titulo": "Novo Condomínio (referência rule Hug)",
       "tipo": "cadastro",
       "statusHomologacao": "candidato",
-      "homologacaoVisual": { "status": "pendente" },
-      "homologacaoFuncional": { "status": "pendente" },
-      "arquivos": ["frontend/src/app/features/condominio/condominio-form.component.ts"],
+      "homologacaoVisual": {
+        "status": "pendente"
+      },
+      "homologacaoFuncional": {
+        "status": "pendente"
+      },
+      "arquivos": [
+        "frontend/src/app/features/condominio/condominio-form.component.ts"
+      ],
       "notas": "Rule Hug cita como referência visual; catálogo mantém candidato até homologação formal independente."
     },
     {
@@ -17,21 +23,27 @@
       "titulo": "Município — cadastro simples com grid local",
       "tipo": "cadastro",
       "statusHomologacao": "candidato",
-      "arquivos": ["frontend/src/app/features/municipio/municipio-form.component.ts"]
+      "arquivos": [
+        "frontend/src/app/features/municipio/municipio-form.component.ts"
+      ]
     },
     {
       "id": "lista-banco-situacao",
       "titulo": "Banco — lista com coluna Situação",
       "tipo": "lista",
       "statusHomologacao": "candidato",
-      "arquivos": ["frontend/src/app/features/banco/banco-list.component.ts"]
+      "arquivos": [
+        "frontend/src/app/features/banco/banco-list.component.ts"
+      ]
     },
     {
       "id": "lista-material-filtros",
       "titulo": "Material — filtros padrão lst-filtros",
       "tipo": "lista",
       "statusHomologacao": "candidato",
-      "arquivos": ["frontend/src/app/features/material/material-list.component.ts"]
+      "arquivos": [
+        "frontend/src/app/features/material/material-list.component.ts"
+      ]
     },
     {
       "id": "form-categoriachamado-piloto",
@@ -46,8 +58,13 @@
         "status": "aprovada",
         "escopo": "Inclusão, edição e persistência de categoria de chamado."
       },
-      "homologacaoResponsiva": { "status": "aprovada", "escopo": "Form piloto em redimensionamento." },
-      "arquivos": ["frontend/src/app/features/categoriachamado/categoriachamado-form.component.ts"],
+      "homologacaoResponsiva": {
+        "status": "aprovada",
+        "escopo": "Form piloto em redimensionamento."
+      },
+      "arquivos": [
+        "frontend/src/app/features/categoriachamado/categoriachamado-form.component.ts"
+      ],
       "notas": "Piloto cadastro MDATEC; não generalizar grades para outras entidades."
     },
     {
@@ -67,7 +84,9 @@
         "status": "aprovada",
         "escopo": "Capacidade estável; recálculo ao redimensionar (piloto lista-sge)."
       },
-      "arquivos": ["frontend/src/app/features/categoriachamado/categoriachamado-list.component.ts"],
+      "arquivos": [
+        "frontend/src/app/features/categoriachamado/categoriachamado-list.component.ts"
+      ],
       "notas": "Piloto listagem; infra lista-sge partilhada."
     },
     {
@@ -85,8 +104,13 @@
         "status": "aprovada",
         "escopo": "Pesquisa, filtros combinados, paginação com sequência/coerência, navegação para detalhe e novo."
       },
-      "homologacaoResponsiva": { "status": "aprovada", "escopo": "Viewport lista-sge no modo operacional." },
-      "arquivos": ["frontend/src/app/features/chamados/chamados-list.component.ts"],
+      "homologacaoResponsiva": {
+        "status": "aprovada",
+        "escopo": "Viewport lista-sge no modo operacional."
+      },
+      "arquivos": [
+        "frontend/src/app/features/chamados/chamados-list.component.ts"
+      ],
       "notas": "Registro homologação módulo Chamados MDATEC 1.0.5."
     },
     {
@@ -94,53 +118,99 @@
       "titulo": "Novo chamado — administrador",
       "tipo": "cadastro",
       "statusHomologacao": "homologado",
-      "homologacaoVisual": { "status": "aprovada", "escopo": "Formulário novo chamado gestor: layout chamado-form, campos e anexos." },
-      "homologacaoFuncional": { "status": "aprovada", "escopo": "Abertura, validações, solicitante, categoria, persistência." },
-      "arquivos": ["frontend/src/app/features/chamados/chamado-novo.component.ts"]
+      "homologacaoVisual": {
+        "status": "aprovada",
+        "escopo": "Formulário novo chamado gestor: layout chamado-form, campos e anexos."
+      },
+      "homologacaoFuncional": {
+        "status": "aprovada",
+        "escopo": "Abertura, validações, solicitante, categoria, persistência."
+      },
+      "arquivos": [
+        "frontend/src/app/features/chamados/chamado-novo.component.ts"
+      ]
     },
     {
       "id": "form-chamado-novo-morador",
       "titulo": "Novo chamado — morador",
       "tipo": "cadastro",
       "statusHomologacao": "homologado",
-      "homologacaoVisual": { "status": "aprovada", "escopo": "Fluxo morador: formulário simplificado e anexos." },
-      "homologacaoFuncional": { "status": "aprovada", "escopo": "Abertura pelo morador com regras de elegibilidade." },
-      "arquivos": ["frontend/src/app/features/chamados/morador-chamado-novo.component.ts"]
+      "homologacaoVisual": {
+        "status": "aprovada",
+        "escopo": "Fluxo morador: formulário simplificado e anexos."
+      },
+      "homologacaoFuncional": {
+        "status": "aprovada",
+        "escopo": "Abertura pelo morador com regras de elegibilidade."
+      },
+      "arquivos": [
+        "frontend/src/app/features/chamados/morador-chamado-novo.component.ts"
+      ]
     },
     {
       "id": "detalhe-chamado-admin",
       "titulo": "Detalhe do chamado — gestão",
       "tipo": "consulta",
       "statusHomologacao": "homologado",
-      "homologacaoVisual": { "status": "aprovada", "escopo": "Detalhe com histórico, situação, anexos e ações de gestão." },
-      "homologacaoFuncional": { "status": "aprovada", "escopo": "Consulta, transições de situação, histórico e anexos." },
-      "arquivos": ["frontend/src/app/features/chamados/chamado-detalhe.component.ts"]
+      "homologacaoVisual": {
+        "status": "aprovada",
+        "escopo": "Detalhe com histórico, situação, anexos e ações de gestão."
+      },
+      "homologacaoFuncional": {
+        "status": "aprovada",
+        "escopo": "Consulta, transições de situação, histórico e anexos."
+      },
+      "arquivos": [
+        "frontend/src/app/features/chamados/chamado-detalhe.component.ts"
+      ]
     },
     {
       "id": "detalhe-chamado-morador",
       "titulo": "Detalhe do chamado — morador",
       "tipo": "consulta",
       "statusHomologacao": "homologado",
-      "homologacaoVisual": { "status": "aprovada", "escopo": "Visão morador do detalhe e acompanhamento." },
-      "homologacaoFuncional": { "status": "aprovada", "escopo": "Consulta e interações permitidas ao morador." },
-      "arquivos": ["frontend/src/app/features/chamados/morador-chamado-detalhe.component.ts"]
+      "homologacaoVisual": {
+        "status": "aprovada",
+        "escopo": "Visão morador do detalhe e acompanhamento."
+      },
+      "homologacaoFuncional": {
+        "status": "aprovada",
+        "escopo": "Consulta e interações permitidas ao morador."
+      },
+      "arquivos": [
+        "frontend/src/app/features/chamados/morador-chamado-detalhe.component.ts"
+      ]
     },
     {
       "id": "meus-chamados-morador",
       "titulo": "Meus chamados — acompanhamento morador",
       "tipo": "lista",
       "statusHomologacao": "homologado",
-      "homologacaoVisual": { "status": "aprovada", "escopo": "Lista de acompanhamento do morador." },
-      "homologacaoFuncional": { "status": "aprovada", "escopo": "Listagem e navegação para detalhe." },
-      "arquivos": ["frontend/src/app/features/chamados/meus-chamados.component.ts"]
+      "homologacaoVisual": {
+        "status": "aprovada",
+        "escopo": "Lista de acompanhamento do morador."
+      },
+      "homologacaoFuncional": {
+        "status": "aprovada",
+        "escopo": "Listagem e navegação para detalhe."
+      },
+      "arquivos": [
+        "frontend/src/app/features/chamados/meus-chamados.component.ts"
+      ]
     },
     {
       "id": "chamado-imagens-anexos",
       "titulo": "Chamados — imagens e anexos",
       "tipo": "componente-feature",
       "statusHomologacao": "homologado",
-      "homologacaoVisual": { "status": "aprovada", "escopo": "Galeria, anexo e histórico de imagens no fluxo chamado." },
-      "homologacaoFuncional": { "status": "aprovada", "escopo": "Upload, visualização e vínculo ao chamado/histórico." },
+      "homologacaoVisual": {
+        "status": "aprovada",
+        "escopo": "Galeria, anexo e histórico de imagens no fluxo chamado."
+      },
+      "homologacaoFuncional": {
+        "status": "aprovada",
+        "escopo": "Upload, visualização e vínculo ao chamado/histórico."
+      },
       "arquivos": [
         "frontend/src/app/features/chamados/chamado-imagens-galeria.component.ts",
         "frontend/src/app/features/chamados/chamado-imagens-anexo.component.ts",
@@ -156,7 +226,10 @@
         "status": "aprovada",
         "escopo": "Destinatários de notificação no chamado e preferências na minha conta."
       },
-      "homologacaoVisual": { "status": "aprovada", "escopo": "UI de destinatários e preferências integrada ao fluxo." },
+      "homologacaoVisual": {
+        "status": "aprovada",
+        "escopo": "UI de destinatários e preferências integrada ao fluxo."
+      },
       "arquivos": [
         "frontend/src/app/features/chamados/chamado-notificacao-destinatarios.component.ts",
         "frontend/src/app/features/conta/minha-conta-notificacoes.component.ts"
@@ -170,9 +243,14 @@
       "homologacaoFuncional": {
         "status": "aprovada_com_ressalvas",
         "escopo": "Lista, detalhe, abertura e notificações push; ressalvas manuais pontuais registradas na homologação do módulo.",
-        "ressalvas": ["Validação manual de edge cases de notificação fora do Tier A."]
+        "ressalvas": [
+          "Validação manual de edge cases de notificação fora do Tier A."
+        ]
       },
-      "homologacaoVisual": { "status": "aprovada", "escopo": "Telas chamado mobile alinhadas ao fluxo homologado." },
+      "homologacaoVisual": {
+        "status": "aprovada",
+        "escopo": "Telas chamado mobile alinhadas ao fluxo homologado."
+      },
       "arquivos": [
         "mobile/lib/features/chamados/presentation/chamados_list_page.dart",
         "mobile/lib/features/chamados/presentation/chamado_detalhe_page.dart",
@@ -206,6 +284,27 @@
         ".cursor/skills/combobox-personalizada/references/hybrid-remote-search.flutter.dart"
       ],
       "notas": "MDATEC v1.0.4. Não altera SCO."
+    },
+    {
+      "id": "lista-fila-email",
+      "titulo": "Fila de e-mails — listagem SGE",
+      "tipo": "lista",
+      "statusHomologacao": "candidato",
+      "homologacaoVisual": {
+        "status": "aprovada",
+        "escopo": "Viewport utilizador: grade com colgroup %, sem scroll horizontal indevido; assunto sem lst-col--conteudo isolado."
+      },
+      "homologacaoFuncional": {
+        "status": "pendente"
+      },
+      "homologacaoResponsiva": {
+        "status": "pendente"
+      },
+      "arquivos": [
+        "frontend/src/app/features/fila-email/fila-email-list.component.ts",
+        "frontend/src/app/features/fila-email/fila-email-list.component.css"
+      ],
+      "notas": "MDATEC 1.1.0 — candidato técnico pós-correcção LST-01; homologação formal F/R pendente."
     }
   ]
 }

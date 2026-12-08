@@ -1,12 +1,14 @@
 {
   "schemaVersion": 1,
-  "faseImplementacao": "1.0",
+  "faseImplementacao": "1.1",
   "auditoria": {
     "habilitada": true,
     "diretorioRelativo": ".cursor/mdatec/audit"
   },
   "enforcement": {
     "protegidosPreToolUse": true,
+    "contractsPreToolUse": true,
+    "homologacaoPosReprovacao": false,
     "gitBloqueioDestrutivo": true,
     "gitBloquearNoVerify": true,
     "subagentModeloPreToolUse": true,
@@ -22,6 +24,19 @@
   },
   "autorizacao": {
     "via": "beforeSubmitPrompt",
-    "comandos": ["APP-AUTORIZAR", "APP-GIT-COMMIT", "APP-GIT-PR", "APP-REVOGAR", "APP-SUBAGENT", "APP-HOOKS-PAUSA"]
+    "comandos": [
+      "APP-AUTORIZAR",
+      "APP-GIT-COMMIT",
+      "APP-GIT-PR",
+      "APP-REVOGAR",
+      "APP-SUBAGENT",
+      "APP-HOOKS-PAUSA",
+      "APP-EXCECAO-CONTRATO"
+    ]
+  },
+  "entrega": {
+    "estados": ["IMPLEMENTADO", "VALIDADO_TECNICAMENTE", "HOMOLOGACAO_PENDENTE", "HOMOLOGADO"],
+    "verifyScript": "node scripts/mdatec-verify.mjs",
+    "stampPath": ".cursor/mdatec/verify-stamp.json"
   }
 }

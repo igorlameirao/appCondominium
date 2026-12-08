@@ -37,6 +37,17 @@ import {
 } from './lib/project-profile.mjs';
 import { splitCommandChain, extractGitGhCommands } from './lib/git-shell.mjs';
 
+import {
+  isContractSurface,
+  evaluateMutationContent,
+  featureSlugFromPath,
+} from './lib/contracts-eval.mjs';
+import { invalidatePaths } from './lib/verify-stamp.mjs';
+import {
+  listValidExcecoesContrato,
+  addExcecaoContratoGrant,
+} from './lib/grants-store.mjs';
+
 const event = process.argv[2] ?? 'unknown';
 
 async function readStdinJson() {
@@ -218,6 +229,77 @@ function metodologiaJsonOk(cfg) {
   return validateMetodologiaJson();
 }
 
+
+function violationCoveredByExcecao(violations, relativePath, conv, repoKey) {
+  const grants = listValidExcecoesContrato(conv, repoKey);
+  if (!grants.length || !violations.length) return false;
+  const slug = featureSlugFromPath(relativePath);
+  return violations.every((v) =>
+    grants.some(
+      (g) =>
+        (g.ruleIds ?? []).includes(v.id) &&
+        (!g.featureSlug || !slug || g.featureSlug === slug)
+    )
+  );
+}
+
+function mutationTextForTool(toolName, toolInput, repoRoot, relativePath) {
+  const input = typeof toolInput === 'string' ? JSON.parse(toolInput) : toolInput ?? {};
+  if (toolName === 'Write') return input.contents ?? '';
+  if (toolName === 'StrReplace') {
+    const abs = path.join(repoRoot, relativePath);
+    if (!fs.existsSync(abs)) return input.new_string ?? '';
+    let text = fs.readFileSync(abs, 'utf8');
+    const oldS = input.old_string;
+    const newS = input.new_string ?? '';
+    if (!oldS) return newS;
+    if (input.replace_all) text = text.split(oldS).join(newS);
+    else text = text.includes(oldS) ? text.replace(oldS, newS) : text + newS;
+    return text;
+  }
+  return '';
+}
+
+async function enforceContractGate({ toolName, toolInput, paths, conv, repoKey, cfg, identify }) {
+  if (cfg.enforcement?.contractsPreToolUse === false) return { ok: true };
+  const relRoot = identify.root ?? repoRoot();
+  for (const p of paths) {
+    const rel = p.replace(/\\/g, '/');
+    if (!isContractSurface(rel)) continue;
+    const content = mutationTextForTool(toolName, toolInput, relRoot, rel);
+    if (!content && toolName !== 'Delete') continue;
+    const verdict = await evaluateMutationContent(rel, content, relRoot);
+    if (verdict.skip) continue;
+    const blocking = (verdict.violations ?? []).filter((v) => v.severity === 'error');
+    if (blocking.length && !violationCoveredByExcecao(blocking, rel, conv, repoKey)) {
+      const ids = blocking.map((v) => v.id).join(', ');
+      return {
+        ok: false,
+        user_message: `Contrato UI bloqueado (${ids}) em ${rel}. EXCECAO: linha ${authPrefix()}-EXCECAO-CONTRATO.`,
+        agent_message: blocking.map((v) => `${v.id}: ${v.description}`).join('; '),
+      };
+    }
+  }
+  return { ok: true };
+}
+
+async function handleAfterFileEdit(payload, cfg) {
+  let rel = payload.file_path ?? payload.path ?? null;
+  if (!rel && payload.tool_input?.path) {
+    rel = String(payload.tool_input.path).replace(/\\/g, '/');
+    const roots = payload.workspace_roots ?? [];
+    for (const r of roots) {
+      const prefix = r.replace(/\\/g, '/') + '/';
+      if (rel.startsWith(prefix)) {
+        rel = rel.slice(prefix.length);
+        break;
+      }
+    }
+  }
+  if (rel) invalidatePaths([String(rel).replace(/\\/g, '/')]);
+  await handleAuditOnly(payload);
+}
+
 async function handlePreToolUse(payload, cfg) {
   const toolName = payload.tool_name;
   const roots = payload.workspace_roots ?? [];
@@ -307,6 +389,24 @@ async function handlePreToolUse(payload, cfg) {
       user_message: `Bloqueado (${first.reason}): ${first.path}. Utilizador: enviar linha única ${authPrefix()}-AUTORIZAR (README).`,
       agent_message:
         `Protegido sem concessão. Orquestrador: fornecer comando ${authPrefix()}-AUTORIZAR pronto; utilizador cola como única linha; depois grep + mdatec-qualidade.`,
+    });
+  }
+
+  const contractVerdict = await enforceContractGate({
+    toolName,
+    toolInput: payload.tool_input,
+    paths,
+    conv,
+    repoKey,
+    cfg,
+    identify,
+  });
+  if (!contractVerdict.ok) {
+    writeAudit({ event, decision: 'deny', reason: 'contrato-ui', conversationId: conv });
+    return respondPermission({
+      permission: 'deny',
+      user_message: contractVerdict.user_message,
+      agent_message: contractVerdict.agent_message,
     });
   }
   return respondPermission({ permission: 'allow' });
@@ -421,6 +521,27 @@ async function handleBeforeSubmitPrompt(payload) {
     return;
   }
 
+
+  if (parsed.kind === 'excecao-contrato') {
+    const entry = addExcecaoContratoGrant({
+      conversationId: conv,
+      repoKey,
+      ruleIds: parsed.ruleIds,
+      featureSlug: parsed.featureSlug,
+      finalidade: parsed.finalidade,
+      expiraEm,
+    });
+    writeAudit({ event, decision: 'excecao-contrato', id: entry.id, conversationId: conv });
+    process.stdout.write(
+      JSON.stringify({
+        continue: true,
+        user_message: `Exceção contrato ${entry.id} até ${expiraEm} (regras: ${parsed.ruleIds.join(', ')}).`,
+      })
+    );
+    return;
+  }
+
+
   if (parsed.kind === 'subagent-model') {
     const entry = addSubagentModelGrant({
       conversationId: conv,
@@ -448,7 +569,7 @@ async function handleSessionStart() {
   const pfx = authPrefix();
   const profile = loadProjectProfile();
   const msg =
-    `Hooks MDATEC (${profile.systemId}): protegidos via arquivos-protegidos.json. Autorizar: ${pfx}-AUTORIZAR / ${pfx}-GIT-COMMIT / ${pfx}-GIT-PR / ${pfx}-SUBAGENT. Pausa: ${pfx}-HOOKS-PAUSA. Subagents mdatec-*: Composer 2.5 Standard por defeito.`;
+`Hooks MDATEC 1.1 (${profile.systemId}): protegidos + contratos UI locais. Autorizar: ${pfx}-AUTORIZAR / ${pfx}-EXCECAO-CONTRATO. Verify: node scripts/mdatec-verify.mjs. Pausa: ${pfx}-HOOKS-PAUSA.`;
   process.stdout.write(JSON.stringify({ additional_context: msg, env: { MDATEC_HOOKS_ACTIVE: '1', MDATEC_SYSTEM_ID: profile.systemId } }));
 }
 

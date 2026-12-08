@@ -119,7 +119,7 @@ class _ChamadoNovoPageState extends ConsumerState<ChamadoNovoPage> {
       ),
       body: categorias.when(
         loading: () => const Center(child: AppLoadingIndicator()),
-        error: (_, __) => Center(
+        error: (_, _) => Center(
           child: Text(
             'Não foi possível carregar as categorias.',
             style: TextStyle(color: HomeSurface.secondaryText(context)),
@@ -176,7 +176,7 @@ class _ChamadoNovoPageState extends ConsumerState<ChamadoNovoPage> {
               const SizedBox(height: AppSpacing.md),
               opcoesVis.when(
                 loading: () => const SizedBox.shrink(),
-                error: (_, __) => const SizedBox.shrink(),
+                error: (_, _) => const SizedBox.shrink(),
                 data: (op) => _visibilidadeCampo(op),
               ),
               const SizedBox(height: AppSpacing.md),
