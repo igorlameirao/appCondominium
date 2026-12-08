@@ -104,56 +104,73 @@ import { ToastService } from '../../core/services/toast.service';
           </div>
 
           <div class="lst-tabela__scroll" [class.is-loading]="loading">
-            <table class="lst-grade" *ngIf="paged?.items?.length && !erroCarregamento; else lstEmpty">
-              <thead>
-                <tr>
-                  <th scope="col">Criado em</th>
-                  <th scope="col">Destinatário</th>
-                  <th scope="col" class="lst-col--conteudo">Assunto</th>
-                  <th scope="col" class="lst-col--situacao">Situação</th>
-                  <th scope="col">Tentativas</th>
-                  <th scope="col" class="lst-grade__acoes">Ações</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr *ngFor="let item of paged?.items" class="row-click" (dblclick)="verDetalhes(item)">
-                  <td>{{ item.dataCriacao | date:'short' }}</td>
-                  <td class="lst-col--resumo" [title]="item.destinatario">{{ item.destinatario }}</td>
-                  <td class="lst-col--conteudo" [title]="item.assunto">{{ item.assunto }}</td>
-                  <td class="lst-col--situacao">
-                    <span class="lst-status" [ngClass]="classeStatus(item.status)">
-                      {{ labelStatus(item.status) }}
-                    </span>
-                  </td>
-                  <td>{{ item.tentativas }}</td>
-                  <td class="lst-grade__acoes">
-                    <div class="lst-acoes" role="group" aria-label="Ações do e-mail">
-                      <button type="button" class="lst-acao lst-acao--visualizar" title="Detalhes" aria-label="Detalhes" (click)="verDetalhes(item)">
-                        <app-icone nome="eye" [tamanho]="16" />
-                      </button>
-                      @if (item.status === 'Erro') {
-                        <button type="button" class="lst-acao lst-acao--editar" title="Reenviar" aria-label="Reenviar" (click)="reprocessar(item, $event)">
-                          <app-icone nome="rotate-ccw" [tamanho]="16" />
+            <ng-container *ngIf="!erroCarregamento; else lstErro">
+              <!-- Grade estrutural fixa: largura do card não depende de registros na API (lista homologada chamados). -->
+              <table class="lst-grade">
+                <colgroup>
+                  <col class="lst-col--fila-email-criado" />
+                  <col class="lst-col--fila-email-destinatario" />
+                  <col class="lst-col--fila-email-assunto" />
+                  <col class="lst-col--fila-email-situacao" />
+                  <col class="lst-col--fila-email-tentativas" />
+                  <col class="lst-col--fila-email-acoes" />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th scope="col" class="lst-col--fila-email-criado">Criado em</th>
+                    <th scope="col" class="lst-col--fila-email-destinatario">Destinatário</th>
+                    <th scope="col" class="lst-col--fila-email-assunto">Assunto</th>
+                    <th scope="col" class="lst-col--fila-email-situacao lst-col--situacao">Situação</th>
+                    <th scope="col" class="lst-col--fila-email-tentativas">Tentativas</th>
+                    <th scope="col" class="lst-grade__acoes lst-col--fila-email-acoes">Ações</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let item of paged?.items ?? []" class="row-click" (dblclick)="verDetalhes(item)">
+                    <td class="lst-col--fila-email-criado">
+                      <span class="lst-celula-truncada" [title]="(item.dataCriacao | date:'short') ?? ''">{{ item.dataCriacao | date:'short' }}</span>
+                    </td>
+                    <td class="lst-col--fila-email-destinatario">
+                      <span class="lst-celula-truncada" [title]="item.destinatario">{{ item.destinatario }}</span>
+                    </td>
+                    <td class="lst-col--fila-email-assunto">
+                      <span class="lst-celula-truncada" [title]="item.assunto">{{ item.assunto }}</span>
+                    </td>
+                    <td class="lst-col--fila-email-situacao lst-col--situacao">
+                      <span class="lst-status" [ngClass]="classeStatus(item.status)">
+                        {{ labelStatus(item.status) }}
+                      </span>
+                    </td>
+                    <td class="lst-col--fila-email-tentativas">{{ item.tentativas }}</td>
+                    <td class="lst-grade__acoes lst-col--fila-email-acoes">
+                      <div class="lst-acoes" role="group" aria-label="Ações do e-mail">
+                        <button type="button" class="lst-acao lst-acao--visualizar" title="Detalhes" aria-label="Detalhes" (click)="verDetalhes(item)">
+                          <app-icone nome="eye" [tamanho]="16" />
                         </button>
-                      }
-                    </div>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-            <ng-template #lstEmpty>
-              <p class="lst-vazio" *ngIf="loading">Carregando...</p>
-              <div class="lst-vazio lst-vazio--bloco lst-vazio--erro" *ngIf="!loading && erroCarregamento" role="alert">
-                <app-icone nome="alert-circle" [tamanho]="28" />
-                <p class="lst-vazio__titulo">Falha ao carregar</p>
-                <p class="lst-vazio__texto">{{ erroCarregamento }}</p>
-              </div>
-              <div class="lst-vazio lst-vazio--bloco" *ngIf="!loading && !erroCarregamento">
+                        @if (item.status === 'Erro') {
+                          <button type="button" class="lst-acao lst-acao--editar" title="Reenviar" aria-label="Reenviar" (click)="reprocessar(item, $event)">
+                            <app-icone nome="rotate-ccw" [tamanho]="16" />
+                          </button>
+                        }
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              <p class="lst-vazio" *ngIf="loading && !(paged?.items?.length)">Carregando...</p>
+              <div class="lst-vazio lst-vazio--bloco" *ngIf="!loading && !(paged?.items?.length)">
                 <app-icone nome="mail" [tamanho]="28" />
                 <p class="lst-vazio__titulo">{{ consultaComFiltro ? 'Nenhum e-mail encontrado' : 'Nenhum e-mail na fila' }}</p>
                 <p class="lst-vazio__texto">
                   {{ consultaComFiltro ? 'Ajuste os filtros ou limpe a busca para ver outros envios.' : 'Os envios registrados aparecerão nesta lista.' }}
                 </p>
+              </div>
+            </ng-container>
+            <ng-template #lstErro>
+              <div class="lst-vazio lst-vazio--bloco lst-vazio--erro" role="alert">
+                <app-icone nome="alert-circle" [tamanho]="28" />
+                <p class="lst-vazio__titulo">Falha ao carregar</p>
+                <p class="lst-vazio__texto">{{ erroCarregamento }}</p>
               </div>
             </ng-template>
           </div>

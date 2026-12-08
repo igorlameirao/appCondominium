@@ -126,7 +126,7 @@ class _PortariaEncomendasListPageState
               sliver: SliverToBoxAdapter(
                 child: contagens.when(
                   loading: () => const SizedBox.shrink(),
-                  error: (_, __) => const SizedBox.shrink(),
+                  error: (_, _) => const SizedBox.shrink(),
                   data: (c) => _CardPendentes(count: c.pendentes),
                 ),
               ),
@@ -242,7 +242,7 @@ class _PortariaEncomendasListPageState
           children: [
             DropdownButtonFormField<int?>(
               decoration: const InputDecoration(labelText: 'Situação'),
-              value: _filtroSituacao,
+              initialValue: _filtroSituacao,
               items: const [
                 DropdownMenuItem(value: null, child: Text('Todas')),
                 DropdownMenuItem(
@@ -259,10 +259,10 @@ class _PortariaEncomendasListPageState
             const SizedBox(height: AppSpacing.sm),
             unidades.when(
               loading: () => const LinearProgressIndicator(),
-              error: (_, __) => const SizedBox.shrink(),
+              error: (_, _) => const SizedBox.shrink(),
               data: (lista) => DropdownButtonFormField<int?>(
                 decoration: const InputDecoration(labelText: 'Unidade'),
-                value: _filtroUnidade,
+                initialValue: _filtroUnidade,
                 isExpanded: true,
                 items: [
                   const DropdownMenuItem(value: null, child: Text('Todas')),
@@ -380,10 +380,10 @@ class _DestinatarioFiltro extends ConsumerWidget {
     final moradores = ref.watch(portariaMoradoresUnidadeProvider(idUnidade));
     return moradores.when(
       loading: () => const LinearProgressIndicator(),
-      error: (_, __) => const SizedBox.shrink(),
+      error: (_, _) => const SizedBox.shrink(),
       data: (lista) => DropdownButtonFormField<int?>(
         decoration: const InputDecoration(labelText: 'Destinatário'),
-        value: value,
+        initialValue: value,
         isExpanded: true,
         items: [
           const DropdownMenuItem(value: null, child: Text('Todos')),

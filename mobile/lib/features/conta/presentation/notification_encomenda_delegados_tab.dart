@@ -333,7 +333,7 @@ class _NotificationEncomendaDelegadosTabState
         if (_vinculos.length > 1) ...[
           const SizedBox(height: AppSpacing.sm),
           DropdownButtonFormField<int>(
-            value: _idVinculo,
+            initialValue: _idVinculo,
             decoration: const InputDecoration(labelText: 'Unidade'),
             items: _vinculos
                 .map(
@@ -374,7 +374,7 @@ class _NotificationEncomendaDelegadosTabState
                 : null,
           ),
           isExpanded: true,
-          value: null,
+          initialValue: null,
           hint: Text(
             _hintComboMorador(),
             style: TextStyle(color: HomeSurface.secondaryText(context)),

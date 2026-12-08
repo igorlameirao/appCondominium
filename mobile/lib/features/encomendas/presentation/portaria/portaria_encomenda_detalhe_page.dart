@@ -40,7 +40,7 @@ class PortariaEncomendaDetalhePage extends ConsumerWidget {
       ),
       body: async.when(
         loading: () => const Center(child: AppLoadingIndicator()),
-        error: (_, __) => Center(
+        error: (_, _) => Center(
           child: Text(
             'Não foi possível carregar a encomenda.',
             style: TextStyle(color: HomeSurface.secondaryText(context)),
@@ -84,7 +84,7 @@ class PortariaEncomendaDetalhePage extends ConsumerWidget {
               const SizedBox(height: AppSpacing.md),
               eventos.when(
                 loading: () => const Center(child: AppLoadingIndicator()),
-                error: (_, __) => const SizedBox.shrink(),
+                error: (_, _) => const SizedBox.shrink(),
                 data: (lista) => _historico(context, lista),
               ),
               if (pendente && auth.podeAlterarGuardaEncomenda) ...[
@@ -268,10 +268,12 @@ class _FotoEncomendaState extends ConsumerState<_FotoEncomenda> {
     try {
       final repo = ref.read(encomendaPortariaRepositoryProvider);
       final bytes = await repo.baixarFoto(widget.idGuardaEncomenda);
-      if (mounted) setState(() {
+      if (mounted) {
+        setState(() {
         _bytes = bytes;
         _loading = false;
       });
+      }
     } catch (_) {
       if (mounted) setState(() => _loading = false);
     }

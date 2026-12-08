@@ -1495,7 +1495,15 @@ export class {name}FormComponent implements OnInit {{
 
 
 def gen_angular_routes_file(crud_entities):
-    lines = []
+    lines = [
+        "/**",
+        " * Espelho gerado por tools/generate_from_spec.py — rotas efetivas em app.routes.ts.",
+        " * Mantido como módulo TypeScript válido para o language service do IDE.",
+        " */",
+        "import type { Routes } from '@angular/router';",
+        "",
+        "export const entityRoutesGenerated: Routes = [",
+    ]
     for e in crud_entities:
         folder = e["Entidade"].lower()
         name = pascal(e["Entidade"])
@@ -1503,6 +1511,7 @@ def gen_angular_routes_file(crud_entities):
         lines.append(f"  {{ path: '{folder}', loadComponent: () => import('./features/{folder}/{folder}-list.component').then(m => m.{name}ListComponent) }},")
         lines.append(f"  {{ path: '{folder}/novo', loadComponent: () => import('./features/{folder}/{folder}-form.component').then(m => m.{name}FormComponent) }},")
         lines.append(f"  {{ path: '{folder}/{suffix}', loadComponent: () => import('./features/{folder}/{folder}-form.component').then(m => m.{name}FormComponent) }},")
+    lines.append("];")
     write(FE.parent / "entity-routes.generated.ts", "\n".join(lines))
 
 

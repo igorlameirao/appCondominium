@@ -100,7 +100,7 @@ class _ChamadoAdminDetalhePageState extends ConsumerState<ChamadoAdminDetalhePag
       body: async.when(
         skipLoadingOnReload: true,
         loading: () => const Center(child: AppLoadingIndicator()),
-        error: (_, __) => Center(
+        error: (_, _) => Center(
           child: Text(
             'Não foi possível carregar o chamado.',
             style: TextStyle(color: HomeSurface.secondaryText(context)),

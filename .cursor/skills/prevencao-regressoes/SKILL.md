@@ -18,7 +18,8 @@ Em `catalogo-referencias-homologadas.json` e `arquivos-protegidos.json`:
 1. **Validar sintaxe** do fragmento ou ficheiro completo (`JSON.parse`) **antes** de `Write`/`StrReplace` persistir.
 2. Hooks V1 (`validateMetodologiaJson` em `mdatec-policy.mjs`): JSON inválido → **fail-closed** em mutações de metodologia.
 3. Após editar: `node packages/validators/validate-governance-json.mjs <repo>` e `node packages/validators/validate-catalog-references.mjs <repo>` quando alterar entradas do catálogo.
-4. Encerramento com governança: `node .cursor/hooks/mdatec-selftest.mjs`
+4. Encerramento: `node scripts/mdatec-verify.mjs` (hooks + contratos UI)
+5. Encerramento governança: `node .cursor/hooks/mdatec-selftest.mjs`
 
 ### Referências entre sistemas
 

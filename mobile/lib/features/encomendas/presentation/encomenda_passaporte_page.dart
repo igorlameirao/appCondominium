@@ -205,7 +205,7 @@ Future<void> emitirPassaportePontualDialog(
             const Text('Opcional — agiliza a retirada na portaria com QR/código.'),
             const SizedBox(height: 12),
             DropdownButtonFormField<int>(
-              value: horas,
+              initialValue: horas,
               decoration: const InputDecoration(labelText: 'Validade (horas)'),
               items: horasOpcoes
                   .map((h) => DropdownMenuItem(value: h, child: Text('$h h')))

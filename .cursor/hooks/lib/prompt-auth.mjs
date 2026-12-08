@@ -9,7 +9,10 @@ function commandPrefix() {
 
 function buildCmdRegex() {
   const p = commandPrefix().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp(`^${p}-(AUTORIZAR|GIT-COMMIT|GIT-PR|SUBAGENT|REVOGAR|HOOKS-PAUSA):\\s*(.+)$`, 'i');
+  return new RegExp(
+    `^${p}-(AUTORIZAR|GIT-COMMIT|GIT-PR|SUBAGENT|REVOGAR|HOOKS-PAUSA|EXCECAO-CONTRATO|REGISTRAR-REPROVACAO|LIBERAR-CORRECAO):\\s*(.+)$`,
+    'i'
+  );
 }
 
 export function isExplicitAuthorizationPrompt(prompt) {
@@ -34,7 +37,8 @@ export function parseAuthorizationPrompt(prompt) {
   if (tipo === 'REVOGAR') {
     const t = body.toLowerCase();
     if (t === 'todas' || t === 'tudo') return { kind: 'revogar', target: 'todas' };
-    if (['protegidos', 'git-commit', 'git-pr', 'subagent'].includes(t)) return { kind: 'revogar', target: t };
+    if (['protegidos', 'git-commit', 'git-pr', 'subagent', 'homologacao'].includes(t))
+      return { kind: 'revogar', target: t };
     if (/^[a-f0-9]{8,}$/i.test(t)) return { kind: 'revogar', id: t };
     return null;
   }
@@ -74,6 +78,33 @@ export function parseAuthorizationPrompt(prompt) {
       .map((a) => a.trim().toLowerCase())
       .filter(Boolean);
     return { kind: 'subagent-model', modelo, subagentTypes, finalidade, durationMinutes: duration };
+  }
+
+  if (tipo === 'EXCECAO-CONTRATO') {
+    if (parts.length < 4) return null;
+    const duration = parseDuration(parts[parts.length - 1]);
+    const finalidade = parts[parts.length - 2];
+    const featureSlug = parts[1] || null;
+    const ruleIds = parts[0]
+      .split(',')
+      .map((r) => r.trim())
+      .filter(Boolean);
+    if (!duration || !finalidade || !ruleIds.length) return null;
+    return { kind: 'excecao-contrato', ruleIds, featureSlug, finalidade, durationMinutes: duration };
+  }
+
+  if (tipo === 'REGISTRAR-REPROVACAO' || tipo === 'LIBERAR-CORRECAO') {
+    if (parts.length < 3) return null;
+    const duration = parseDuration(parts[parts.length - 1]);
+    const finalidade = parts.slice(1, -1).join('|').trim() || parts[1];
+    const featureSlug = parts[0].trim();
+    if (!duration || !finalidade || !featureSlug) return null;
+    return {
+      kind: tipo === 'REGISTRAR-REPROVACAO' ? 'registrar-reprovacao' : 'liberar-correcao',
+      featureSlug,
+      finalidade,
+      durationMinutes: duration,
+    };
   }
 
   if (parts.length < 2) return null;

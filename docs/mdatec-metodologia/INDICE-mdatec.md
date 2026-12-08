@@ -2,6 +2,16 @@
 
 Consultar **após** triagem no orquestrador. Não carregar este ficheiro inteiro em tarefas triviais.
 
+
+## Validadores locais (1.1)
+
+| Comando | Uso |
+|---------|-----|
+| `node scripts/mdatec-verify.mjs` | Selftest hooks + contratos + scan `features/` |
+| `node scripts/mdatec-validators/run-contracts.mjs --selftest` | Fixtures +/- apenas |
+
+Estados de entrega: IMPLEMENTADO → VALIDADO_TECNICAMENTE → homologação V/R/F (utilizador).
+
 ## Skills por gatilho
 
 | Gatilho | Skill |

@@ -38,10 +38,9 @@ class EncomendaPortariaRepository {
     final query = <String, dynamic>{
       'page': page,
       'pageSize': pageSize,
-      if (situacao != null) 'situacao': situacao,
-      if (idUnidade != null) 'idUnidade': idUnidade,
-      if (idVinculoDestinatario != null)
-        'idVinculoDestinatario': idVinculoDestinatario,
+      'situacao': ?situacao,
+      'idUnidade': ?idUnidade,
+      'idVinculoDestinatario': ?idVinculoDestinatario,
       if (codigo != null && codigo.trim().isNotEmpty) 'codigo': codigo.trim(),
     };
     final resp = await _dio.get<Map<String, dynamic>>(
@@ -171,8 +170,8 @@ class EncomendaPortariaRepository {
     int? situacao,
   }) async {
     final query = <String, dynamic>{
-      if (idVinculoConcedente != null) 'idVinculoConcedente': idVinculoConcedente,
-      if (situacao != null) 'situacao': situacao,
+      'idVinculoConcedente': ?idVinculoConcedente,
+      'situacao': ?situacao,
     };
     final resp = await _dio.get<List<dynamic>>(
       '${ApiPaths.portariaEncomendas}/autorizacoes',

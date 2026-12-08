@@ -1,0 +1,17 @@
+{
+  "id": "lista-fila-email",
+  "titulo": "Fila de e-mails — listagem SGE",
+  "tipo": "lista",
+  "statusHomologacao": "candidato",
+  "homologacaoVisual": {
+    "status": "aprovada",
+    "escopo": "Viewport utilizador: grade com colgroup %, sem scroll horizontal indevido; assunto sem lst-col--conteudo isolado."
+  },
+  "homologacaoFuncional": { "status": "pendente" },
+  "homologacaoResponsiva": { "status": "pendente" },
+  "arquivos": [
+    "frontend/src/app/features/fila-email/fila-email-list.component.ts",
+    "frontend/src/app/features/fila-email/fila-email-list.component.css"
+  ],
+  "notas": "MDATEC 1.1.0 — candidato técnico pós-correcção LST-01; homologação formal F/R pendente."
+}

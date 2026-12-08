@@ -51,6 +51,14 @@ Task indisponível: declarar `limitacao: subagent`; assumir trabalho **com** val
 
 Modelo padrão: `composer-2.5[fast=false]`. `APP-SUBAGENT` para exceções. Contexto mínimo na Task.
 
+
+## Fiscalização local (1.1)
+
+- Contratos UI: `node scripts/mdatec-verify.mjs` (selftest + scan features). Carimbo: `.cursor/mdatec/verify-stamp.json` — invalida após edição em ficheiros carimbados.
+- Após reprovação visual: orquestrador para patches especulativos; fiscalização técnica via contratos UI (sem comandos extra do utilizador).
+- Exceção pontual de regra: `APP-EXCECAO-CONTRATO` (linha única, opcional).
+
+
 ## Entrega
 
 Resumo: ficheiros, níveis T/E/B executados, testes (Tier A/B), binário reiniciado quando F relevante, pendências V/R/F. Build ok ≠ UX homologada.

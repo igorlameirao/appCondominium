@@ -1,8 +1,100 @@
-/* Estilo Hug AppCondominium — escopo exclusivo da Fila de e-mails */
+/* Fila de e-mails — listagem SGE densa.
+   Largura = área útil do shell (ref. homologada: chamados-list).
+   Truncamento via span interno; grade estrutural sempre no DOM. */
+
+:host {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+:host > .content-wrapper.lst-wrapper {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+}
 
 :host .lst-page--fila-email {
-  width: min(100%, 68rem);
-  min-width: min(100%, 44rem);
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  align-self: stretch;
+  margin-inline: 0;
+}
+
+:host .lst-page--fila-email .lst-cabecalho,
+:host .lst-page--fila-email .lst-painel {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+:host .lst-page--fila-email .lst-tabela__scroll {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Grade: table-layout fixed só com larguras % explícitas em TODAS as colunas (padrão condomínios).
+   Não usar lst-col--conteudo aqui: a regra global width:100% colapsa as demais colunas (width:1px). */
+:host .lst-page--fila-email .lst-grade {
+  table-layout: fixed;
+  width: 100%;
+  min-width: 0;
+}
+
+:host .lst-page--fila-email .lst-grade col.lst-col--fila-email-criado,
+:host .lst-page--fila-email .lst-grade .lst-col--fila-email-criado {
+  width: 13%;
+}
+
+:host .lst-page--fila-email .lst-grade col.lst-col--fila-email-destinatario,
+:host .lst-page--fila-email .lst-grade .lst-col--fila-email-destinatario {
+  width: 22%;
+}
+
+:host .lst-page--fila-email .lst-grade col.lst-col--fila-email-assunto,
+:host .lst-page--fila-email .lst-grade .lst-col--fila-email-assunto {
+  width: 33%;
+}
+
+:host .lst-page--fila-email .lst-grade col.lst-col--fila-email-situacao,
+:host .lst-page--fila-email .lst-grade .lst-col--fila-email-situacao {
+  width: 12%;
+}
+
+:host .lst-page--fila-email .lst-grade col.lst-col--fila-email-tentativas,
+:host .lst-page--fila-email .lst-grade .lst-col--fila-email-tentativas {
+  width: 8%;
+  text-align: center;
+}
+
+:host .lst-page--fila-email .lst-grade col.lst-col--fila-email-acoes,
+:host .lst-page--fila-email .lst-grade .lst-col--fila-email-acoes,
+:host .lst-page--fila-email .lst-grade th.lst-col--fila-email-acoes,
+:host .lst-page--fila-email .lst-grade td.lst-col--fila-email-acoes {
+  width: 12%;
+  min-width: 4.75rem;
+}
+
+:host .lst-page--fila-email .lst-grade th.lst-col--fila-email-tentativas,
+:host .lst-page--fila-email .lst-grade td.lst-col--fila-email-tentativas {
+  text-align: center;
+}
+
+:host .lst-page--fila-email .lst-grade th.lst-col--fila-email-acoes,
+:host .lst-page--fila-email .lst-grade td.lst-col--fila-email-acoes {
+  white-space: nowrap;
+}
+
+:host .lst-page--fila-email .lst-celula-truncada {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 :host .lst-page--fila-email .lst-filtros__corpo {
@@ -10,15 +102,24 @@
   container-name: fila-filtros;
   flex-wrap: wrap;
   width: 100%;
+  min-width: 0;
 }
 
 :host .lst-page--fila-email .lst-filtros__corpo > .lst-filtros__grade--fila-email {
   flex: 1 1 100%;
+  min-width: 0;
 }
 
 :host .lst-filtros__grade--fila-email {
   display: grid;
-  grid-template-columns: 14fr 30fr 12fr 12fr 8fr 8fr;
+  /* minmax(0, …) evita overflow horizontal por min-width intrínseco (ex. campo-data). */
+  grid-template-columns:
+    minmax(0, 14fr)
+    minmax(0, 30fr)
+    minmax(0, 12fr)
+    minmax(0, 12fr)
+    minmax(0, 8fr)
+    minmax(0, 8fr);
   gap: 12px;
   align-items: end;
   width: 100%;
@@ -81,10 +182,6 @@
   width: 100%;
 }
 
-:host .lst-page--fila-email .lst-grade .lst-col--resumo {
-  max-width: 16rem;
-}
-
 /* Modal de detalhe */
 :host .fila-email-detalhe__meta {
   display: grid;
@@ -141,7 +238,7 @@
 
 @container fila-filtros (max-width: 900px) {
   :host .lst-filtros__grade--fila-email {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 
   :host .lst-filtros__grade--fila-email > .form-group:nth-child(2) {
@@ -151,7 +248,7 @@
 
 @container fila-filtros (max-width: 520px) {
   :host .lst-filtros__grade--fila-email {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   :host .lst-filtros__grade--fila-email > .form-group:nth-child(2) {
@@ -160,13 +257,8 @@
 }
 
 @media (max-width: 720px) {
-  :host .lst-page--fila-email {
-    width: 100%;
-    min-width: 0;
-  }
-
   :host .lst-filtros__grade--fila-email {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   :host .lst-filtros__grade--fila-email > .form-group,

@@ -1,0 +1,1 @@
+export const template = `const x = "MDATEC_HOOKS_DISABLE";`;

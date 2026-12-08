@@ -237,7 +237,7 @@ class _PortariaEncomendaReceberPageState
         children: [
           unidades.when(
             loading: () => const Center(child: AppLoadingIndicator()),
-            error: (_, __) => const Text('Não foi possível carregar unidades.'),
+            error: (_, _) => const Text('Não foi possível carregar unidades.'),
             data: (lista) => _dropdownUnidade(lista),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -245,7 +245,7 @@ class _PortariaEncomendaReceberPageState
           const SizedBox(height: AppSpacing.sm),
           locais.when(
             loading: () => const LinearProgressIndicator(),
-            error: (_, __) => const Text('Não foi possível carregar locais.'),
+            error: (_, _) => const Text('Não foi possível carregar locais.'),
             data: (lista) => _dropdownLocal(lista),
           ),
           const SizedBox(height: AppSpacing.sm),
@@ -309,7 +309,7 @@ class _PortariaEncomendaReceberPageState
   Widget _dropdownUnidade(List<UnidadeLookupItem> lista) {
     return DropdownButtonFormField<int>(
       decoration: const InputDecoration(labelText: 'Unidade *'),
-      value: _idUnidade,
+      initialValue: _idUnidade,
       isExpanded: true,
       items: lista
           .map((u) => DropdownMenuItem(value: u.idUnidade, child: Text(u.rotulo)))
@@ -324,7 +324,7 @@ class _PortariaEncomendaReceberPageState
   Widget _dropdownLocal(List<LocalArmazenamentoItem> lista) {
     return DropdownButtonFormField<int>(
       decoration: const InputDecoration(labelText: 'Local de armazenamento *'),
-      value: _idLocal,
+      initialValue: _idLocal,
       isExpanded: true,
       items: lista
           .map((l) => DropdownMenuItem(value: l.idLocal, child: Text(l.rotulo)))
@@ -337,10 +337,10 @@ class _PortariaEncomendaReceberPageState
     final moradores = ref.watch(portariaMoradoresUnidadeProvider(idUnidade));
     return moradores.when(
       loading: () => const LinearProgressIndicator(),
-      error: (_, __) => const Text('Não foi possível carregar moradores.'),
+      error: (_, _) => const Text('Não foi possível carregar moradores.'),
       data: (lista) => DropdownButtonFormField<int>(
         decoration: const InputDecoration(labelText: 'Destinatário *'),
-        value: _idVinculoDestinatario,
+        initialValue: _idVinculoDestinatario,
         isExpanded: true,
         items: lista
             .map(
