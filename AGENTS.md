@@ -22,6 +22,8 @@ Rule permanente: **`mdatec-orquestrador-appcondominium`** ([`.cursor/rules/mdate
 
 Composer 2.5 Standard; exceção Task só com `APP-SUBAGENT` do utilizador.
 
+**Pré-entrega Angular (nível T):** executar `ng build --configuration=production` em `frontend/`. Detalhe de budgets e CSS: [`INDICE-mdatec.md` § Frontend (Angular)](docs/mdatec-metodologia/INDICE-mdatec.md).
+
 ## Skills (`.cursor/skills/`)
 
 `listagens-sge-viewport`, `validacao-visual-ux`, `padronizacao-formularios`, `combobox-personalizada`, `campos-obrigatorios`, `prevencao-regressoes` — carregar pelo INDICE (mínimo necessário).
