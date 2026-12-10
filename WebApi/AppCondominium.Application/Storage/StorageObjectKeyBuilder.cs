@@ -52,6 +52,15 @@ public sealed class StorageObjectKeyBuilder
 
     public string ChamadoHistoricoArquivoPrefixo() => $"{Root()}/funcionalidades/chamados/condominios/";
 
+    public string BannerUploadStaging(uint idCondominio, Guid sessao, string tipo) =>
+        $"{Condominio(idCondominio)}/funcionalidades/Banner/_upload/{sessao:D}/{tipo}";
+
+    public string BannerLateral(uint idCondominio, uint idBanner, Guid versao) =>
+        $"{Condominio(idCondominio)}/funcionalidades/Banner/{idBanner}/lateral/{versao:D}";
+
+    public string BannerArteCompleta(uint idCondominio, uint idBanner, Guid versao) =>
+        $"{Condominio(idCondominio)}/funcionalidades/Banner/{idBanner}/arte-completa/{versao:D}";
+
     private string Root() => $"{Segmento(_options.Sistema)}/{Segmento(_options.EnvironmentPrefix)}";
 
     private string Plataforma() => $"{Root()}/plataforma";

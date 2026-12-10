@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 210 100" role="img" aria-label="Exemplo arte completa — Seu espaço de lazer">
+  <defs>
+    <clipPath id="fa-round"><rect width="210" height="100" rx="8"/></clipPath>
+    <linearGradient id="fa-velo" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0%" stop-color="rgba(15,23,42,0)"/>
+      <stop offset="52%" stop-color="rgba(15,23,42,0.22)"/>
+      <stop offset="100%" stop-color="rgba(15,23,42,0.78)"/>
+    </linearGradient>
+    <filter id="fa-txt" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="1.2" stdDeviation="1.4" flood-color="#020617" flood-opacity=".5"/>
+    </filter>
+  </defs>
+  <g clip-path="url(#fa-round)">
+    <image href="formato-demo-arte-foto.jpg" x="0" y="0" width="210" height="100" preserveAspectRatio="xMidYMid slice"/>
+    <rect width="210" height="100" fill="url(#fa-velo)"/>
+  </g>
+  <text x="14" y="68" font-family="Georgia,Palatino Linotype,Times New Roman,serif" font-size="12.5" font-weight="600" fill="#f8fafc" letter-spacing=".25" filter="url(#fa-txt)">
+    Seu espaço de lazer
+  </text>
+  <line x1="14" y1="72.5" x2="62" y2="72.5" stroke="rgba(255,255,255,.82)" stroke-width="1.8" stroke-linecap="round"/>
+</svg>

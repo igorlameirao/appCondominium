@@ -218,6 +218,8 @@ export class MinhaContaNotificacoesComponent implements OnInit {
         return 'package-check';
       case 'CHAMADO_ATUALIZACOES':
         return 'message-square';
+      case 'BANNER_DESTAQUES':
+        return 'image';
       default:
         return 'bell';
     }
@@ -231,6 +233,8 @@ export class MinhaContaNotificacoesComponent implements OnInit {
         return 'Aviso quando uma encomenda for retirada.';
       case 'CHAMADO_ATUALIZACOES':
         return 'Avisos sobre abertura, andamento e demais movimentações dos chamados';
+      case 'BANNER_DESTAQUES':
+        return 'Avisos sobre banners e destaques publicados no aplicativo.';
       default:
         return null;
     }

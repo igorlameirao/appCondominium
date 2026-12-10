@@ -85,6 +85,24 @@ Aplicar **na tela solicitada**, sem alterar outras por iniciativa do Agent.
 - Breakpoint típico ~720px: uma coluna.
 - Ver implementação em `municipio-form.component.ts` e catálogo `form-municipio-padrao-simples`.
 
+### Contrato obrigatório — filhos diretos da grade SCO (`form-grid`)
+
+A grade base (`styles-sco.css`: `grid-template-columns: repeat(12, …)`) exige **dimensionamento explícito** em cada filho direto:
+
+| Filho direto | Obrigatório |
+|--------------|-------------|
+| `div` / bloco de campos | `fg-col-*` (em geral `fg-col-12` para seção inteira, ou `form-group fg-col-N`) |
+| Host Angular (`app-*`, `app-app-*`, etc.) | **Wrapper** `div.fg-col-12` (ou `form-group fg-col-12`) — o host **não** herda span de coluna |
+| `ng-container`, `input type="hidden"` | Ignorados pelo layout |
+
+**Proibido** mover um bloco de Publicação/flex para dentro de `.form-grid` sem `fg-col-*`: o item ocupa ~1/12 da largura (sintoma: título quebrado, combo estreito).
+
+**Grades locais** que redefinem colunas (classe com `grid-template-columns` no CSS do componente, ou sufixos homologados `*-dados`, `*-linha`, `__destino-linha`): filhos diretos devem ser `.form-group` proporcionais à grade local — não aplicar `fg-col-12` SCO em cada célula.
+
+**Labels:** contrato canônico `cad-card` / `styles-sco` — `.form-group > label`. Campos em linha composta: um `.form-group` por célula com `label` filho direto; não replicar tipografia de label em CSS local.
+
+**Fiscalização:** `FRM-01` em `node scripts/mdatec-verify.mjs` (lista legada em `scripts/mdatec-validators/contracts/form-grid-legacy.json`).
+
 ### Booleano lateral e grades SCO-legado
 
 Classes como `cad-linha-campo-booleano`, `cad-page--enquadra-grade-campos`, `--cad-form-grade-max` **não** fazem parte do AppCondominium atual. **Não** referenciá-las nem criá-las automaticamente. Em outro sistema, só após `grep` confirmar existência.

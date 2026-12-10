@@ -75,6 +75,14 @@
       "status": "ativo"
     },
     {
+      "permissionKey": "APPBANNER",
+      "displayName": "Banners do aplicativo",
+      "module": "Condominio",
+      "tipo": "Administracao",
+      "route": "/app-banner",
+      "status": "ativo"
+    },
+    {
       "permissionKey": "BLOCO",
       "displayName": "Bloco",
       "module": "Condominio",

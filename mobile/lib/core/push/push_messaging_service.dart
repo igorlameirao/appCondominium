@@ -12,6 +12,7 @@ import '../../features/chamados/application/chamado_morador_providers.dart';
 import 'chamado_foreground_push_suppression.dart';
 import 'push_foreground_banner.dart';
 import 'push_payload.dart';
+import '../../features/home/application/home_banners_notifier.dart';
 
 final pushMessagingServiceProvider = Provider<PushMessagingService>((ref) {
   return PushMessagingService(ref);
@@ -100,7 +101,19 @@ class PushMessagingService {
   }
 
   void _onForegroundMessage(RemoteMessage message) {
+    if (isBannerSyncSilentPayload(message.data)) {
+      final sync = BannerSyncPushPayload.fromData(message.data);
+      if (sync != null) {
+        _ref.read(homeBannersNotifierProvider.notifier).onRemoteRevision(
+              idCondominio: sync.idCondominio,
+              revision: sync.revision,
+            );
+      }
+      return;
+    }
+
     final payload = parseAppPushPayload(message.data);
+    if (payload is BannerSyncPushPayload) return;
     if (payload is ChamadoPushPayload) {
       if (_ref
           .read(chamadoForegroundPushSuppressionProvider)
@@ -122,8 +135,18 @@ class PushMessagingService {
   }
 
   void _onNotificationAberta(RemoteMessage message) {
+    if (isBannerSyncSilentPayload(message.data)) {
+      final sync = BannerSyncPushPayload.fromData(message.data);
+      if (sync != null) {
+        _ref.read(homeBannersNotifierProvider.notifier).onRemoteRevision(
+              idCondominio: sync.idCondominio,
+              revision: sync.revision,
+            );
+      }
+      return;
+    }
     final payload = parseAppPushPayload(message.data);
-    if (payload == null) return;
+    if (payload == null || payload is BannerSyncPushPayload) return;
     _ref.read(pushDeepLinkProvider.notifier).enfileirar(payload);
   }
 }

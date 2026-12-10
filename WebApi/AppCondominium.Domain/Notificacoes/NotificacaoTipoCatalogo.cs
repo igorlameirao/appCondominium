@@ -38,7 +38,9 @@ public static class NotificacaoTipoCatalogo
     [
         Pref("ENCOMENDA_RECEBIDA", "Encomenda recebida", "Encomendas", 10, false, true, true, true, true),
         Pref("ENCOMENDA_RETIRADA", "Encomenda retirada", "Encomendas", 20, false, true, true, true, true),
+        Pref("BANNER_DESTAQUES", "Banners e destaques", "Condomínio", 25, false, true, true, true, true),
         Pref(PreferenciaChamadoUnificada, "Novo chamado / Atualizações", "Chamados", 30, false, true, true, true, true),
+        Evento("BANNER_DESTAQUE_PUBLICADO", "Banner em destaque", "Condomínio", 26, "BANNER_DESTAQUES"),
         Evento("CHAMADO_NOVO", "Novo chamado", "Chamados", 31),
         Evento("CHAMADO_RECEBIMENTO_CONFIRMADO", "Chamado — recebimento confirmado", "Chamados", 40),
         Evento("CHAMADO_ATUALIZACAO_ADMIN", "Chamado — atualização", "Chamados", 50),
@@ -76,7 +78,8 @@ public static class NotificacaoTipoCatalogo
             padraoPush, padraoEmail, true, codigo);
 
     private static NotificacaoTipoDefinicao Evento(
-        string codigo, string descricao, string modulo, int ordem) =>
+        string codigo, string descricao, string modulo, int ordem,
+        string? codigoPreferencia = null) =>
         new(codigo, descricao, modulo, ordem, false, true, true, true, true,
-            false, PreferenciaChamadoUnificada);
+            false, codigoPreferencia ?? PreferenciaChamadoUnificada);
 }

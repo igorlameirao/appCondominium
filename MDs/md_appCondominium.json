@@ -528,6 +528,75 @@
         "EscopoTenant": "Condominio"
       },
       {
+        "Entidade": "CondominioAppSyncRevision",
+        "RotuloEntidade": "Revisão de sincronização do aplicativo por condomínio",
+        "Gerar CRUD": "Não",
+        "PerfisAcesso": [],
+        "EscopoTenant": "Condominio",
+        "Campos": [
+          {
+            "Campo": "IdCondominio",
+            "RotuloCampo": "Condomínio",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Primary Key e Foreign Key",
+            "EntidadeForeignKey": "Condominio"
+          },
+          {
+            "Campo": "CodigoModulo",
+            "RotuloCampo": "Módulo de sincronização",
+            "TipoDado": "VARCHAR(40)",
+            "Obrigatorio": "Sim",
+            "Indice": "Primary Key"
+          },
+          {
+            "Campo": "Revision",
+            "RotuloCampo": "Revisão incremental",
+            "TipoDado": "BIGINT - Unsigned — valor padrão 0 no MySQL",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "DataHoraAtualizacaoUtc",
+            "RotuloCampo": "Data/Hora da última atualização (UTC)",
+            "TipoDado": "DATETIME(6)",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          }
+        ],
+        "IndicesEspeciais": [
+          {
+            "Indice": "idx_CondominioAppSyncRevision_Atualizado",
+            "Tipo": "Index",
+            "Campos": [
+              "DataHoraAtualizacaoUtc"
+            ]
+          }
+        ],
+        "Regras": [
+          {
+            "Regra": "RN - CondominioAppSyncRevision 01",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Tabela de infraestrutura para sincronização silenciosa via FCM (data-only): mantém um contador monotônico Revision por par IdCondominio e CodigoModulo, sem usar ticks UTC nem timestamp como versão do cache. Quando não existir linha para o módulo no condomínio, a leitura efetiva da revisão é 0. O backend incrementa Revision de forma atômica na mesma transação das alterações de domínio que exigem invalidação; GET que devolve dados do módulo (ex.: banners ativos) retorna a revisão consistente com o payload da lista. Não há CRUD gerado nem tela administrativa."
+          },
+          {
+            "Regra": "RN - CondominioAppSyncRevision 02",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Chave primária composta (IdCondominio, CodigoModulo). Foreign key fk_CondominioAppSyncRevision_Condominio: IdCondominio referencia Condominio(IdCondominio) com ON UPDATE CASCADE e ON DELETE RESTRICT. Índice não único idx_CondominioAppSyncRevision_Atualizado em DataHoraAtualizacaoUtc. Estrutura criada pelo script idempotente database/migrations/20261209_condominio_app_sync_revision.sql (aplicado no RDS, schema condominium), espelhada em database/schema.sql. Engine InnoDB, charset utf8mb4_unicode_ci."
+          },
+          {
+            "Regra": "RN - CondominioAppSyncRevision 03",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "CodigoModulo é normalizado em minúsculas no backend (até 40 caracteres) e identifica o módulo sincronizável; na V1 o único módulo em uso é banners (AppSyncModulos.Banners). Incremento e leitura ocorrem via AppSyncSignalService; eventos FCM silenciosos usam AppSyncEventos (ex.: BANNERS_ATUALIZADOS), independentes do catálogo PessoaPreferenciaNotificacao. Não se cria tabela de snapshot persistente de segmentação nem tabela de entregas/outbox dedicada ao sync silencioso na V1; o despacho reutiliza IFcmMessagingClient com fila em memória (AppSyncFcmDispatchQueue), documentada em docs/app-sync-fcm-fila-memoria.md, com recuperação por nova consulta e contingência no app se o processo reiniciar antes do envio."
+          },
+          {
+            "Regra": "RN - CondominioAppSyncRevision 04",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "EscopoTenant=Condominio: isolamento por IdCondominio nas operações de leitura e gravação da revisão. A entidade não amplia RBAC nem substitui notificações convencionais (push visível e e-mail de banner continuam em BannerNotificacaoDispatcher e EmailQueue com preferência BANNER_DESTAQUES). Alterações de AppBanner que afetam elegibilidade disparam sync para a união do público elegível antes e depois do commit, inclusive desativação, arquivamento e mudança de segmentação."
+          }
+        ]
+      },
+      {
         "Entidade": "ConfiguracaoCondominio",
         "RotuloEntidade": "Configuração do Condomínio",
         "Gerar CRUD": "Sim",
@@ -5261,6 +5330,175 @@
             "Regra": "RT - PessoaPreferenciaNotificacao 11",
             "Tipo": "Regra de Tela",
             "Descricao": "No Angular e no Flutter, as preferências serão gerenciadas em Minha Conta > Notificações. Cada categoria deverá apresentar dois controles independentes, Push e E-mail, carregados e gravados pelas APIs GET/PUT /api/conta/preferencias-notificacao. Chamados exibe uma única categoria CHAMADO_ATUALIZACOES com rótulo Novo chamado / Atualizações e descrição Avisos sobre abertura, andamento e demais movimentações dos chamados. A interface deve permitir as quatro combinações dos canais, apresentar ambos ativados por padrão quando não houver preferência gravada e não oferecer seleção de pessoa ou condomínio."
+          }
+        ]
+      },
+      {
+        "Entidade": "AppBanner",
+        "RotuloEntidade": "Banner do aplicativo",
+        "Gerar CRUD": "Não",
+        "PerfisAcesso": [
+          "Administrador"
+        ],
+        "EscopoTenant": "Condominio",
+        "permissionKey": "APPBANNER",
+        "Campos": [
+          {
+            "Campo": "IdBanner",
+            "RotuloCampo": "Id Banner",
+            "TipoDado": "INT - Unsigned - Auto incremental",
+            "Obrigatorio": "Sim",
+            "Indice": "Primary Key"
+          },
+          {
+            "Campo": "IdCondominio",
+            "RotuloCampo": "Condomínio",
+            "TipoDado": "INT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "Condominio"
+          },
+          {
+            "Campo": "Situacao",
+            "RotuloCampo": "Situação",
+            "TipoDado": "TINYINT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Enum": [
+              "Agendado",
+              "Vigente",
+              "Inativo",
+              "Arquivado"
+            ],
+            "Indice": ""
+          },
+          {
+            "Campo": "Formato",
+            "RotuloCampo": "Formato",
+            "TipoDado": "TINYINT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Enum": [
+              "Modelo pronto (ícone lateral — valor 1)",
+              "Foto personalizada (imagem lateral — valor 2; na UI unificado em Modelo personalizado)",
+              "Arte completa (valor 3)"
+            ],
+            "Indice": ""
+          },
+          {
+            "Campo": "Titulo",
+            "RotuloCampo": "Título",
+            "TipoDado": "VARCHAR(120)",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "DescricaoCompleta",
+            "RotuloCampo": "Descrição completa",
+            "TipoDado": "TEXT",
+            "Obrigatorio": "Não",
+            "Indice": ""
+          },
+          {
+            "Campo": "CodigoCategoria",
+            "RotuloCampo": "Categoria",
+            "TipoDado": "TINYINT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Enum": [
+              "Comunicado",
+              "Assembleia",
+              "Manutenção",
+              "Eventos",
+              "Atenção",
+              "Segurança",
+              "Área de lazer",
+              "Personalizado"
+            ],
+            "Indice": ""
+          },
+          {
+            "Campo": "EstiloVisual",
+            "RotuloCampo": "Estilo visual",
+            "TipoDado": "TINYINT - Unsigned",
+            "Obrigatorio": "Sim",
+            "Enum": [
+              "Clássico",
+              "Clean",
+              "Moderno"
+            ],
+            "Indice": ""
+          },
+          {
+            "Campo": "DataInicio",
+            "RotuloCampo": "Início da vigência",
+            "TipoDado": "DATETIME(3)",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "DataFim",
+            "RotuloCampo": "Término da vigência",
+            "TipoDado": "DATETIME(3)",
+            "Obrigatorio": "Não",
+            "Indice": ""
+          },
+          {
+            "Campo": "OrdemPrioridade",
+            "RotuloCampo": "Ordem no carrossel",
+            "TipoDado": "INT",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "SegmentacaoAtiva",
+            "RotuloCampo": "Segmentação de público",
+            "TipoDado": "TINYINT(1)",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "NotificarPush",
+            "RotuloCampo": "Notificar no aplicativo",
+            "TipoDado": "TINYINT(1)",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          },
+          {
+            "Campo": "NotificarEmail",
+            "RotuloCampo": "Notificar por e-mail",
+            "TipoDado": "TINYINT(1)",
+            "Obrigatorio": "Sim",
+            "Indice": ""
+          }
+        ],
+        "Regras": [
+          {
+            "Regra": "RN-APPBANNER 01",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Gestão web com permissão APPBANNER no condomínio selecionado. Carrossel mobile em GET /api/app-banner/ativos filtra banners vigentes, segmentação (OU no grupo, E entre papéis e perfis, fail-closed se inválida) e isolamento por IdCondominio; a resposta inclui revision (CondominioAppSyncRevision, CodigoModulo banners) e itens do carrossel; cada item expõe midiaLateralObjectId e midiaArteObjectId (identidade estável do objeto S3 da mídia, inalterada em edições só textuais ou de vigência). Limite de dez banners com pico simultâneo em [DataInicio, DataFim) validado sob lock na linha Condominio."
+          },
+          {
+            "Regra": "RN-APPBANNER 02",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Sem rascunho persistido. Publicação ou agendamento grava o registro; cancelar edição descarta estado temporário no cliente. Arquivados somente consulta e duplicação. Exclusão definitiva apenas de agendados nunca publicados. OrdemPrioridade sequencial (1..n) por condomínio entre banners não arquivados, recalculada após reordenar, mover, novo vigente (posição 1), reativação, início de vigência agendada, arquivamento ou exclusão de agendado. Notificações push e e-mail independentes, desligadas por padrão no cadastro, preferência BANNER_DESTAQUES (padrão push e e-mail ativos), disparo único na primeira vigência com idempotência BANNER|{IdBanner}|E|{IdPessoa} na emailqueue. Título e mensagem das notificações são compostos automaticamente a partir do banner (título, subtítulo ou mensagem institucional; no e-mail acrescenta-se a descrição completa sanitizada quando houver); campos NotificacaoTitulo e NotificacaoMensagem permanecem no banco para legado."
+          },
+          {
+            "Regra": "RT-APPBANNER 01",
+            "Tipo": "Regra de Tela",
+            "Descricao": "Angular: item Banners do app no menu Condomínio (APPBANNER); listagem com filtros (Arquivados com label superior e switch interno Incluir no padrão Tipo de vigência; filtros e botões Filtrar/Limpar na mesma linha) e miniatura 56×40 (imagem quando houver; para modelo com ícone lateral exibe ícone e cor de destaque configurados via EstiloVisual, CodigoIcone e CorDestaque retornados na listagem); coluna Início em dd/MM/yyyy HH:mm (datas da API em UTC convertidas ao fuso local); ordem exibida como 01, 02… somente leitura, com arrastar-e-soltar e botões subir/descer quando houver dois ou mais banners ordenáveis (não arquivados) na página; ações na grade: Desativar (ícone circle-pause em âmbar, tooltip e modal com título, ícone e descrição hierárquica; botão confirmar âmbar com circle-pause) para Vigente ou Agendado via PATCH /api/app-banner/{id}/situacao com corpo JSON da situação Inativo; Reativar (ícone circle-play em verde, mesmo padrão de modal e botão confirmar) para Inativo com corpo da situação Vigente, respeitando vigência original, limite de dez simultâneos, ordenação e sem reenviar notificações de primeira publicação; sem ícone de lixeira nem aparência de exclusão na listagem; olho reservado a visualização; arquivados sem essas ações; mensagens 400 com message no toast; editor em três abas com prévia fiel à Home (tema claro/escuro). Formato na UI: dois cards (Modelo personalizado e Arte completa) com miniaturas fiéis ao renderer e assets em assets/app-banner/demo; Modelo personalizado unifica na interface o antigo modelo pronto e foto lateral, persistindo no banco Formatos 1 (ícone) ou 2 (imagem lateral) sem migração; Arte completa corresponde ao valor 3. Aba Conteúdo: linha 25/50/25 (Categoria, Título, Rótulo do botão); bloco 40/60 (Subtítulo e Ação ao tocar à esquerda, Descrição completa à direita, editor alinhado à combo); cards de formato horizontais com miniaturas SVG em assets/app-banner/demo; campos de texto sempre visíveis ao alternar formato — na Arte completa somente Rótulo do botão fica desabilitado; Subtítulo editável em ambos os formatos (no carrossel Arte completa não sobrepõe textos à imagem; orientação na UI: uso em notificações push e e-mails); Título e Subtítulo persistidos e usados na composição automática de push/e-mail (RN-APPBANNER 02 / AppBannerNotificacaoConteudo); Endereço do site em linha própria quando Abrir um site; descrição completa nos detalhes do app e corpo do e-mail quando houver HTML sanitizado. Aba Aparência: para Modelo personalizado, cards compactos Ícone versus Imagem exibindo somente os controles do modo (estilo Clássico/Clean/Moderno, cor, ícone personalizado ou upload lateral com enquadramento); para Arte completa, ocultar estilo/cor/ícone do sistema e exibir upload com orientação 1200×412 px (~2,9:1), alinhada à altura efetiva do carrossel Flutter (100–116 px lógicos) — sem alterar dimensões do carrossel. Cards de estilo visual reutilizam o render da prévia; categoria com ícone alinhada à altura cadastro (38px); aba Publicação em quatro blocos na edição de registro existente — além de Vigência, seção compacta Situação do banner (badge, resumo e Desativar/Reativar com mesmos ícones/cores e confirmação da listagem; alterações não salvas exigem descarte antes da operação), Público-alvo e Notificações; vigência com término padrão de sete dias; linha proporcional com Tipo de vigência (rótulo), campo com borda contendo texto Sem data de término ao lado do switch, data e horário de término (time 24h) e indicador dinâmico de duração só leitura (sem borda ou fundo de input), com orientação sobre arquivamento; seções com espaçamento vertical uniforme de 24px no container app-banner-form__pub-secoes (flex column + gap); ação ao tocar com textos auxiliares e URL em linha dedicada (100%) para Abrir um site, com estilos Hug de cadastro — opções Nenhuma ação, Exibir detalhes, Ampliar imagem (quando houver imagem compatível) e Abrir um site (Rota interna só em legado); notificações somente por switches e orientação, sem prévia na UI (composição automática no backend). Upload: altura fixa e object-fit sem distorção; prévia local (Object URL) sem envio até Publicar, Agendar ou salvar — staging no submit via uploadSessaoGuid; datas de vigência em ISO UTC; erros 400 com message no toast; cancelar descarta pendências; em edição a imagem publicada permanece até gravação bem-sucedida. Cor de destaque com paleta e Personalizar cor sincronizados em model.corDestaque. Editor conforme contrato FRM-01 (filhos de form-grid com fg-col-*). Minha Conta > Notificações: tipo BANNER_DESTAQUES (Angular e Flutter). Flutter/API/e-mail: sem mudança de enum; banners legados 1/2/3 continuam válidos. Flutter: carrossel na Home com três estilos visuais alinhados ao app-banner-preview-card (categoria acima do título, faixa lateral no Clássico, Clean e Moderno com cor/degradê, ícones e lateral ~27%); destinos e rotação de seis segundos quando houver mais de um banner; atualização dos ativos por sincronização FCM silenciosa (BANNERS_ATUALIZADOS), pull-to-refresh manual, abertura ou troca de contexto (condomínio, unidade, login), contingência de quinze minutos somente com a Home visível e cache expirado ou revisão pendente — sem polling periódico de 60s; notificações visíveis de destaque continuam conforme BANNER_DESTAQUES. Flutter: imagens de banner em cache persistente em disco (ApplicationCacheDirectory/app_banner_images/p{idPessoa}-c{idCondominio}) e memória LRU (teto configurável), isolado por IdPessoa do JWT e IdCondominio ativo, reutilizável entre sessões da mesma conta sem depender da geração transitória de tenant; chave lógica p{idPessoa}-c{idCondominio}-b{idBanner}-{lateral|arte-completa}-{midiaObjectId}, em que midiaObjectId vem de GET /api/app-banner/ativos (campos midiaLateralObjectId e midiaArteObjectId — GUID do objeto versionado no S3, extraído do radical de armazenamento) e não de VersaoConteudo nem de URL assinada; invalidação do cache de imagem somente na substituição efetiva da mídia (novo objectId) ou troca de pessoa/condomínio; logout libera memória, invalida providers e incrementa epoch; pré-carregamento após sync com concorrência limitada e deduplicação; exibição imediata a partir de memória sem spinner repetitivo no carrossel."
+          },
+          {
+            "Regra": "RN-APPBANNER 03",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "IdBannerOrigem referencia outro banner do mesmo IdCondominio (duplicação), com FK composta fk_AppBanner_IdBannerOrigem (IdBannerOrigem, IdCondominio) → (IdBanner, IdCondominio) ON DELETE RESTRICT e ON UPDATE RESTRICT. Antes do ALTER no RDS, higieniza-se referências órfãs (origem inexistente ou outro condomínio). Exclusão definitiva de agendado nunca publicado anula IdBannerOrigem nos dependentes do mesmo tenant, remove o registro e confirma na mesma transação com lock FOR UPDATE em Condominio."
+          },
+          {
+            "Regra": "RN-APPBANNER 04",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Sincronização silenciosa do carrossel (App Sync, módulo banners em CondominioAppSyncRevision): mutações relevantes incrementam Revision na mesma transação do AppBanner; após commit, enfileira FCM data-only BANNERS_ATUALIZADOS para dispositivos das pessoas na união do público elegível antes e depois da alteração, sem consultar preferência BANNER_DESTAQUES e sem limite arbitrário de dispositivos por envio. Push visível de primeira publicação e e-mail permanecem em BannerNotificacaoDispatcher (RN-APPBANNER 02). No mobile, respostas tardias de GET /api/app-banner/ativos não atualizam cache após troca de condomínio, perfil/unidade ou logout; expiração de vigência remove itens localmente por DataFim sem nova consulta."
+          },
+          {
+            "Regra": "RN-APPBANNER 05",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "PATCH /api/app-banner/{id}/situacao (DefinirSituacaoAsync) altera manualmente Vigente ou Agendado para Inativo (preserva DataInicio/DataFim; VersaoConteudo incrementa somente ao desativar Vigente) ou reativa Inativo para Vigente ou Agendado conforme DataInicio vigente, com GarantirLimiteVigenciaAsync, PromoverVigenteAoTopo quando ficar Vigente e bloqueio se DataFim já passou; arquivados são somente leitura; não reexecuta DispararPrimeiraVigenciaAsync; incrementa CondominioAppSyncRevision e enfileira FCM silencioso BANNERS_ATUALIZADOS após commit."
           }
         ]
       },

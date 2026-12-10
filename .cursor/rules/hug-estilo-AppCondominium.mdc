@@ -127,6 +127,14 @@ Só se o critério **não** for equivalente a texto, enum/situação, data, FK/c
 
 `cad-wrapper` > `cad-page` > `cad-cabecalho` > `cad-card form-page`; `form-grid` + `cad-acoes` (Salvar/Voltar). `required` em input/select/textarea (não checkbox). Combo: `app-combobox-customizada` + `[required]="true"` se obrigatório.
 
+### Grade `form-grid` (SCO 12 colunas)
+
+- **Todo filho direto** de `.form-grid` na grade padrão (`repeat(12, …)` em `styles-sco.css`) deve incluir **`fg-col-*`** (tipicamente `form-group fg-col-12` ou `div.fg-col-12` para envolver seções/hosts).
+- **Hosts Angular** (`app-*`) contam como filho direto: **obrigatório** wrapper com `fg-col-*` antes do host — não depender do ancestral (ex. painel flex de Publicação).
+- Grades **aninhadas** com colunas próprias no CSS do componente (`grid-template-columns` em classe local, ex. `*-dados`, `__destino-linha`): filhos = `.form-group` na proporção da subgrade; regra `fg-col` SCO só no pai imediato da grade de 12 colunas.
+- **Labels:** `.form-group > label` (tokens `cad-card` / `cadastro.css`); evitar `label` aninhado em `div` sem `form-group` e CSS local copiando tipografia.
+- Contrato verificado por **`FRM-01`** (`node scripts/mdatec-verify.mjs`); formulários legados listados em `form-grid-legacy.json` até migração.
+
 ### Combobox personalizada dependente (lista assíncrona)
 
 Para `app-combobox-customizada` cujos itens dependem de outra escolha ou de consulta à API, o **estado fica no próprio campo** (placeholder do input) — **proibido** texto auxiliar fora da combo para carregar/bloquear (evita salto de layout). Constantes: `combobox-dependente.util.ts` (`COMBO_DEPENDENTE_ROTULOS`). Sincronizar os mesmos rótulos no Flutter quando houver controle equivalente.

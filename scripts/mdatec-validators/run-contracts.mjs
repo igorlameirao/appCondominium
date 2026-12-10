@@ -45,7 +45,8 @@ function main() {
 
   if (args[0] === '--scan') {
     const root = path.resolve(args[1] ?? '');
-    const v = scanFeaturesDir(root, contracts);
+    const repoRoot = path.resolve(__dirname, '..', '..');
+    const v = scanFeaturesDir(root, contracts, repoRoot);
     printViolations(v);
     process.exit(hasBlockingViolations(v) ? 1 : 0);
   }

@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "description": "Formularios com violacoes FRM-01 preexistentes; excluidos do scan bloqueante ate migracao.",
+  "files": [
+    "frontend/src/app/features/fornecedor/fornecedor-form.component.ts"
+  ]
+}

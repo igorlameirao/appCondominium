@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 100" role="img" aria-label="Exemplo modelo personalizado — área de lazer, piscina liberada">
+  <defs>
+    <clipPath id="fm-side"><rect x="153" y="0" width="57" height="100" rx="0"/></clipPath>
+  </defs>
+  <rect width="210" height="100" rx="8" fill="#0e7490"/>
+  <rect width="3" height="100" rx="1" fill="rgba(255,255,255,.35)"/>
+  <rect x="153" y="0" width="57" height="100" fill="#f1f5f9"/>
+  <g clip-path="url(#fm-side)">
+    <g transform="translate(181.5 50)" stroke="#64748b" fill="none" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="-17" y="-10" width="34" height="22" rx="3.5"/>
+      <path d="M-12 2c2.2 1.8 4.4 1.8 6.6 0s4.4-1.8 6.6 0 4.4 1.8 6.6 0"/>
+      <path d="M-12 7c2.2 1.8 4.4 1.8 6.6 0s4.4-1.8 6.6 0 4.4 1.8 6.6 0"/>
+      <path d="M-12 12c2.2 1.8 4.4 1.8 6.6 0s4.4-1.8 6.6 0 4.4 1.8 6.6 0"/>
+      <path d="M-15 -10v-5"/>
+      <path d="M-11 -10v-5"/>
+      <path d="M-15 -12h4"/>
+      <path d="M-15 -8.5h4"/>
+      <path d="M-15 -5h4"/>
+    </g>
+  </g>
+  <g font-family="Segoe UI,system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif">
+    <rect x="10" y="17" width="56" height="11.5" rx="5.5" fill="rgba(255,255,255,.2)"/>
+    <text x="13" y="25.5" font-size="5.8" font-weight="800" fill="#fff" letter-spacing=".45">ÁREA DE LAZER</text>
+    <text x="10" y="42" font-size="10.5" font-weight="800" fill="#f8fafc">Piscina liberada</text>
+    <g transform="translate(10 50.5) scale(.38)" fill="none" stroke="#cbd5e1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+    </g>
+    <text x="15.5" y="58" font-size="7" fill="#e2e8f0">Aproveite seu condomínio</text>
+    <text x="10" y="78" font-size="7.2" font-weight="700" fill="#e0f2fe">Saiba mais</text>
+    <g transform="translate(46 72.5) scale(.42)" fill="none" stroke="#e0f2fe" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="m9 18 6-6-6-6"/>
+    </g>
+  </g>
+</svg>

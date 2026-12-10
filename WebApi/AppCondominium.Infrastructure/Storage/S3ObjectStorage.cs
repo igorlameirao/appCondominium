@@ -18,22 +18,55 @@ public sealed class S3ObjectStorage : IObjectStorage
     public async Task PutAsync(string key, Stream content, string contentType, CancellationToken ct = default)
     {
         ExigirBucket();
+        MemoryStream? bufferAlocado = null;
         try
         {
+            var (payload, tamanho, alocado) = await PrepararPayloadPutAsync(content, ct);
+            bufferAlocado = alocado;
+
             var request = new PutObjectRequest
             {
                 BucketName = _bucket,
                 Key = key,
-                InputStream = content,
+                InputStream = payload,
                 ContentType = contentType,
-                AutoCloseStream = false
+                AutoCloseStream = false,
             };
+            request.Headers.ContentLength = tamanho;
             await _s3.PutObjectAsync(request, ct);
         }
         catch (AmazonS3Exception ex)
         {
             throw EncapsularFalhaS3(ex, "upload");
         }
+        finally
+        {
+            if (bufferAlocado != null)
+                await bufferAlocado.DisposeAsync();
+        }
+    }
+
+    /// <summary>
+    /// PutObject exige comprimento conhecido; streams de GET S3 e multipart nem sempre são seekable
+    /// (mesmo padrão de materialização usado em CTPS/colaborador antes do upload).
+    /// </summary>
+    private static async Task<(Stream Payload, long Tamanho, MemoryStream? BufferAlocado)> PrepararPayloadPutAsync(
+        Stream content, CancellationToken ct)
+    {
+        if (content.CanSeek)
+        {
+            if (content.Length >= 0)
+            {
+                if (content.Position != 0)
+                    content.Position = 0;
+                return (content, content.Length, null);
+            }
+        }
+
+        var buffer = new MemoryStream();
+        await content.CopyToAsync(buffer, ct);
+        buffer.Position = 0;
+        return (buffer, buffer.Length, buffer);
     }
 
     public async Task<ObjetoArmazenado?> OpenAsync(string key, CancellationToken ct = default)

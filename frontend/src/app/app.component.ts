@@ -67,6 +67,7 @@ export class AppComponent implements OnInit {
       { label: 'Condomínio', route: '/condominio' }
     ]},
     { label: 'Condomínio', icon: 'building', links: [
+      { label: 'Banners do app', route: '/app-banner' },
       { label: 'Configuração', route: '/configuracaocondominio' }, { label: 'Bloco', route: '/bloco' },
       { label: 'Tipo Unidade', route: '/tipounidade' }, { label: 'Unidade', route: '/unidade' },
       { label: 'Hidrômetro', route: '/hidrometro' }, { label: 'Consumo Água', route: '/consumoagua' }
@@ -481,6 +482,7 @@ export class AppComponent implements OnInit {
     const path = route.replace(/^\//, '').toLowerCase();
     if (path.startsWith('gerenciamento-permissoes')) return 'PERMISSOES_GERENCIAR';
     const segment = path.split('/')[0];
+    if (segment === 'app-banner') return 'APPBANNER';
     const contexto = contextosDeMenu().find(c => c.routeLista.replace(/^\//, '').split('/')[0] === segment);
     if (contexto) return contexto.permissionKey;
     return segment.toUpperCase();

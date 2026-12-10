@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 480" role="img" aria-label="Piscina em manutenção">
+  <rect width="360" height="480" fill="#7dd3fc"/>
+  <rect y="200" width="360" height="280" fill="#0ea5e9"/>
+  <rect x="40" y="120" width="280" height="48" rx="8" fill="#f59e0b"/>
+  <text x="180" y="152" text-anchor="middle" font-family="Arial,sans-serif" font-size="22" font-weight="700" fill="#fff">MANUTENÇÃO</text>
+  <ellipse cx="180" cy="340" rx="120" ry="40" fill="#0284c7" opacity=".35"/>
+</svg>
