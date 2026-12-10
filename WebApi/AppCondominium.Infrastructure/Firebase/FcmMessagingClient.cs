@@ -1,4 +1,5 @@
 using AppCondominium.Application.Interfaces;
+using AppCondominium.Application.Sync;
 using AppCondominium.Domain.Entities;
 using AppCondominium.Domain.Notificacoes;
 using System.Globalization;
@@ -77,6 +78,98 @@ public sealed class FcmMessagingClient : IFcmMessagingClient
 
     private static bool TokenInvalido(FirebaseMessagingException ex) =>
         ex.MessagingErrorCode is MessagingErrorCode.Unregistered or MessagingErrorCode.InvalidArgument;
+
+    public async Task<FcmSendResult> EnviarSyncSilenciosoAsync(FcmAppSyncSilentRequest request, CancellationToken ct = default)
+    {
+        if (!_factory.TryEnsureInitialized())
+            return new(false, null, false, "fcm_indisponivel");
+
+        var revisao = request.Revision.ToString(CultureInfo.InvariantCulture);
+        var data = new Dictionary<string, string>
+        {
+            ["codigoTipo"] = request.CodigoTipo,
+            ["idCondominio"] = request.IdCondominio.ToString(CultureInfo.InvariantCulture),
+            ["modulo"] = request.Modulo,
+            ["revision"] = revisao,
+        };
+
+        var collapseKey = $"sync:{request.Modulo}:{request.IdCondominio}";
+
+#pragma warning disable CS0618
+        var message = new Message
+        {
+            Token = request.DeviceToken,
+            Data = data,
+            Android = new AndroidConfig
+            {
+                CollapseKey = collapseKey,
+                Priority = Priority.Normal,
+            },
+            Apns = new ApnsConfig
+            {
+                Headers = new Dictionary<string, string> { ["apns-priority"] = "5" },
+                Aps = new Aps
+                {
+                    ContentAvailable = true,
+                },
+            },
+        };
+#pragma warning restore CS0618
+
+        try
+        {
+            return new(true, await FirebaseMessaging.DefaultInstance.SendAsync(message, ct), false, null);
+        }
+        catch (FirebaseMessagingException ex) when (TokenInvalido(ex))
+        {
+            return new(false, null, true, ex.MessagingErrorCode?.ToString());
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex,
+                "Falha ao enviar FCM silencioso {Tipo} condomínio {IdCondominio}",
+                request.CodigoTipo, request.IdCondominio);
+            return new(false, null, false, "envio_falhou");
+        }
+    }
+
+    public async Task<FcmSendResult> EnviarBannerAsync(FcmBannerNotificationRequest request, CancellationToken ct = default)
+    {
+        if (!_factory.TryEnsureInitialized())
+            return new(false, null, false, "fcm_indisponivel");
+
+        var id = request.IdBanner.ToString(CultureInfo.InvariantCulture);
+        var data = new Dictionary<string, string>
+        {
+            ["codigoTipo"] = request.CodigoTipo,
+            ["idCondominio"] = request.IdCondominio.ToString(CultureInfo.InvariantCulture),
+            ["idBanner"] = id,
+            ["modulo"] = "banner"
+        };
+#pragma warning disable CS0618
+        var message = new Message
+        {
+            Token = request.DeviceToken,
+            Notification = new Notification { Title = request.Titulo, Body = request.Mensagem },
+            Data = data,
+            Apns = new ApnsConfig { Aps = new Aps { ThreadId = $"BANNER-{id}" } }
+        };
+#pragma warning restore CS0618
+
+        try
+        {
+            return new(true, await FirebaseMessaging.DefaultInstance.SendAsync(message, ct), false, null);
+        }
+        catch (FirebaseMessagingException ex) when (TokenInvalido(ex))
+        {
+            return new(false, null, true, ex.MessagingErrorCode?.ToString());
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogWarning(ex, "Falha ao enviar FCM para banner {IdBanner}", request.IdBanner);
+            return new(false, null, false, "envio_falhou");
+        }
+    }
 
     public async Task<FcmSendResult> EnviarChamadoAsync(FcmChamadoNotificationRequest request, CancellationToken ct = default)
     {

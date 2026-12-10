@@ -3,11 +3,18 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_colors.dart';
-import '../../../../app/theme/app_spacing.dart';
-import '../../../../shared/widgets/auth/coming_soon_message.dart';
+import '../../domain/models/app_banner_framing.dart';
 import '../../domain/models/home_models.dart';
+import '../app_banner_navigation.dart';
+import 'app_banner_network_image.dart';
 import '../theme/home_layout.dart';
 import '../theme/home_surface.dart';
+import 'app_banner_icons.dart';
+
+const _bannerAccentPadrao = Color(0xFF0E7490);
+const _bannerCleanBg = Color(0xFFF8FAFC);
+const _bannerCleanBorder = Color(0xFFE2E8F0);
+const _bannerAcaoClean = Color(0xFF2563EB);
 
 /// Carrossel de destaques do condomínio (assembleias, comunicados, manutenção).
 class HomeFeaturedBannerCarousel extends StatefulWidget {
@@ -26,7 +33,7 @@ class HomeFeaturedBannerCarousel extends StatefulWidget {
 }
 
 class _HomeFeaturedBannerCarouselState
-    extends State<HomeFeaturedBannerCarousel> {
+    extends State<HomeFeaturedBannerCarousel> with WidgetsBindingObserver {
   static const _autoAdvanceInterval = Duration(seconds: 6);
   static const _resumeAfterInteraction = Duration(seconds: 2);
 
@@ -44,8 +51,20 @@ class _HomeFeaturedBannerCarouselState
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _controller = PageController();
     WidgetsBinding.instance.addPostFrameCallback((_) => _scheduleAutoAdvance());
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.detached) {
+      _autoAdvanceTimer?.cancel();
+    } else if (state == AppLifecycleState.resumed) {
+      _scheduleAutoAdvance();
+    }
   }
 
   @override
@@ -58,6 +77,7 @@ class _HomeFeaturedBannerCarouselState
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _autoAdvanceTimer?.cancel();
     _controller.dispose();
     super.dispose();
@@ -138,11 +158,13 @@ class _HomeFeaturedBannerCarouselState
             ),
           ),
         ),
-        SizedBox(height: HomeLayout.bannerDotsGap(widget.viewport)),
-        _BannerDots(
-          count: highlights.length,
-          index: _index,
-        ),
+        if (highlights.length > 1) ...[
+          SizedBox(height: HomeLayout.bannerDotsGap(widget.viewport)),
+          _BannerDots(
+            count: highlights.length,
+            index: _index,
+          ),
+        ],
       ],
     );
   }
@@ -164,38 +186,99 @@ class HomeFeaturedBannerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (highlight.isArteCompleta && highlight.primaryImageApiPath != null) {
+      return _ArteCompletaCard(highlight: highlight, viewport: viewport);
+    }
+
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final estilo = highlight.estiloVisual;
+    final accent = _parseCor(highlight.corDestaque) ?? _bannerAccentPadrao;
+    final exibirAcao = highlight.tipoDestino != AppBannerTipoDestino.nenhuma &&
+        highlight.actionLabel.trim().isNotEmpty;
+    final classico = estilo == 1;
+    final clean = estilo == 2;
+    final moderno = estilo == 3;
+    final titleColor = classico || moderno
+        ? Colors.white
+        : HomeSurface.primaryText(context);
+    final subColor = classico || moderno
+        ? Colors.white.withValues(alpha: 0.88)
+        : HomeSurface.secondaryText(context);
+    final catColor = classico || moderno ? Colors.white : accent;
+    final catBg = classico || moderno
+        ? Colors.white.withValues(alpha: 0.2)
+        : accent.withValues(alpha: 0.14);
+
+    final borderRadius = BorderRadius.circular(clean ? 16 : 12);
+
+    final decoration = switch (estilo) {
+      1 => BoxDecoration(
+          color: accent,
+          borderRadius: borderRadius,
+        ),
+      3 => BoxDecoration(
+          borderRadius: borderRadius,
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [accent, const Color(0xFF7C3AED)],
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.16),
+              blurRadius: 14,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+      _ => BoxDecoration(
+          color: isDark ? HomeSurface.cardBackground(context) : _bannerCleanBg,
+          borderRadius: borderRadius,
+          border: Border.all(
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.08)
+                : _bannerCleanBorder,
+          ),
+        ),
+    };
 
     return DecoratedBox(
-      decoration: HomeSurface.minimalCardDecoration(context),
+      decoration: decoration,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(HomeSurface.minimalRadius),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+        borderRadius: borderRadius,
+        child: Stack(
           children: [
-            Container(
-              width: 3,
-              color: AppColors.cyanBright.withValues(alpha: 0.85),
-            ),
-            Expanded(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(
-                  AppSpacing.sm,
-                  verticalPadding,
-                  AppSpacing.xs,
-                  verticalPadding,
+            if (moderno)
+              Positioned(
+                right: -10,
+                top: -12,
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: 0.12),
+                  ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Row(
+              ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (classico)
+                  Container(
+                    width: 3,
+                    color: Colors.white.withValues(alpha: 0.35),
+                  ),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         DecoratedBox(
                           decoration: BoxDecoration(
-                            color: HomeSurface.iconAccent(context)
-                                .withValues(alpha: 0.14),
+                            color: catBg,
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Padding(
@@ -204,14 +287,14 @@ class HomeFeaturedBannerCard extends StatelessWidget {
                               vertical: 1,
                             ),
                             child: Text(
-                              highlight.categoryLabel,
+                              highlight.categoryLabel.toUpperCase(),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: Theme.of(context)
                                   .textTheme
                                   .labelSmall
                                   ?.copyWith(
-                                    color: HomeSurface.iconAccent(context),
+                                    color: catColor,
                                     fontWeight: FontWeight.w800,
                                     fontSize: 9,
                                     letterSpacing: 0.1,
@@ -219,102 +302,133 @@ class HomeFeaturedBannerCard extends StatelessWidget {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 6),
-                        Expanded(
-                          child: Text(
-                            highlight.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleSmall
-                                ?.copyWith(
-                                  color: HomeSurface.primaryText(context),
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 14,
-                                  height: 1.15,
-                                ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Icon(
-                          _subtitleIcon(highlight.kind),
-                          size: 14,
-                          color: HomeSurface.secondaryText(context),
-                        ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            highlight.subtitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style:
-                                Theme.of(context).textTheme.bodySmall?.copyWith(
-                                      color: HomeSurface.secondaryText(context),
-                                      fontWeight: FontWeight.w500,
-                                      fontSize: 11,
-                                    ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: () => _onHighlightAction(context, highlight),
-                        borderRadius: BorderRadius.circular(8),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                highlight.actionLabel,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelMedium
-                                    ?.copyWith(
-                                      color: isDark
-                                          ? AppColors.cyanSoft
-                                          : AppColors.bluePrimary,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 12,
-                                    ),
+                        const SizedBox(height: 4),
+                        Text(
+                          highlight.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                color: titleColor,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 12,
+                                height: 1.15,
                               ),
+                        ),
+                        if (highlight.subtitle.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
                               Icon(
-                                Icons.arrow_forward_rounded,
-                                size: 16,
-                                color: isDark
-                                    ? AppColors.cyanSoft
-                                    : AppColors.bluePrimary,
+                                iconBannerSubtitulo(
+                                  codigoIcone: highlight.codigoIcone,
+                                  codigoCategoria: highlight.codigoCategoria,
+                                ),
+                                size: 12,
+                                color: subColor,
+                              ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  highlight.subtitle,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .bodySmall
+                                      ?.copyWith(
+                                        color: subColor,
+                                        fontWeight: FontWeight.w500,
+                                        fontSize: 10,
+                                      ),
+                                ),
                               ),
                             ],
                           ),
-                        ),
-                      ),
+                        ],
+                        if (exibirAcao) ...[
+                          const SizedBox(height: 4),
+                          moderno
+                              ? FilledButton(
+                                  onPressed: () =>
+                                      abrirDestinoBanner(context, highlight),
+                                  style: FilledButton.styleFrom(
+                                    minimumSize: const Size(0, 24),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 2,
+                                    ),
+                                    backgroundColor: Colors.white,
+                                    foregroundColor: accent,
+                                    shape: const StadiumBorder(),
+                                    textStyle: const TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  child: Text(highlight.actionLabel),
+                                )
+                              : Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    onTap: () =>
+                                        abrirDestinoBanner(context, highlight),
+                                    borderRadius: BorderRadius.circular(8),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 2,
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            highlight.actionLabel,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .labelMedium
+                                                ?.copyWith(
+                                                  color: classico
+                                                      ? const Color(0xFFE0F2FE)
+                                                      : (isDark
+                                                          ? AppColors.cyanSoft
+                                                          : _bannerAcaoClean),
+                                                  fontWeight: FontWeight.w700,
+                                                  fontSize: 10,
+                                                ),
+                                          ),
+                                          Icon(
+                                            Icons.chevron_right_rounded,
+                                            size: 14,
+                                            color: classico
+                                                ? const Color(0xFFE0F2FE)
+                                                : (isDark
+                                                    ? AppColors.cyanSoft
+                                                    : _bannerAcaoClean),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                        ],
+                      ],
                     ),
-                  ],
+                  ),
                 ),
-              ),
-            ),
-            ClipRRect(
-              borderRadius: const BorderRadius.horizontal(
-                right: Radius.circular(HomeSurface.minimalRadius),
-              ),
-              child: SizedBox(
-                width: imageWidth,
-                child: _BannerSideImage(
-                  highlight: highlight,
-                  imageWidth: imageWidth,
+                ClipRRect(
+                  borderRadius: BorderRadius.horizontal(
+                    right: borderRadius.topRight,
+                  ),
+                  child: SizedBox(
+                    width: imageWidth,
+                    child: _BannerSideImage(
+                      highlight: highlight,
+                      imageWidth: imageWidth,
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
           ],
         ),
@@ -322,20 +436,44 @@ class HomeFeaturedBannerCard extends StatelessWidget {
     );
   }
 
-  static IconData _subtitleIcon(HomeHighlightKind kind) {
-    return switch (kind) {
-      HomeHighlightKind.assembly => Icons.event_rounded,
-      HomeHighlightKind.announcement => Icons.campaign_outlined,
-      HomeHighlightKind.maintenance => Icons.build_outlined,
-      HomeHighlightKind.other => Icons.star_outline_rounded,
-    };
+  static Color? _parseCor(String? hex) {
+    final raw = (hex ?? '').trim();
+    if (raw.isEmpty) return null;
+    var h = raw.startsWith('#') ? raw.substring(1) : raw;
+    if (h.length == 6) h = 'FF$h';
+    if (h.length != 8) return null;
+    final value = int.tryParse(h, radix: 16);
+    if (value == null) return null;
+    return Color(value);
   }
 
-  static void _onHighlightAction(
-    BuildContext context,
-    HomeFeaturedHighlight highlight,
-  ) {
-    showComingSoonMessage(context);
+}
+
+class _ArteCompletaCard extends StatelessWidget {
+  const _ArteCompletaCard({required this.highlight, required this.viewport});
+
+  final HomeFeaturedHighlight highlight;
+  final BoxConstraints viewport;
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () => abrirDestinoBanner(context, highlight),
+      child: DecoratedBox(
+        decoration: HomeSurface.minimalCardDecoration(context),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(HomeSurface.minimalRadius),
+          child: SizedBox(
+            width: double.infinity,
+            height: HomeLayout.bannerHeight(viewport),
+            child: AppBannerNetworkImage(
+              highlight: highlight,
+              fit: BoxFit.cover,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -351,6 +489,13 @@ class _BannerSideImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    if (highlight.primaryImageApiPath != null) {
+      return ColoredBox(
+        color: const Color(0xFFE2E8F0),
+        child: AppBannerNetworkImage(highlight: highlight),
+      );
+    }
 
     if (highlight.imageAssetPath != null) {
       return Image.asset(
@@ -387,41 +532,18 @@ class _PlaceholderIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final icon = HomeFeaturedBannerCard._subtitleIcon(highlight.kind);
-    final accent = isDark ? AppColors.cyanSoft : AppColors.bluePrimary;
-    final iconSize = (imageWidth * 0.38).clamp(34.0, 46.0);
-    final halo = (imageWidth * 0.30).clamp(28.0, 38.0);
+    final icon = iconBannerLateral(
+      codigoIcone: highlight.codigoIcone,
+      codigoCategoria: highlight.codigoCategoria,
+    );
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: isDark
-              ? [
-                  AppColors.blueDeep.withValues(alpha: 0.78),
-                  AppColors.navyCard.withValues(alpha: 0.88),
-                ]
-              : [
-                  AppColors.neutral100,
-                  AppColors.neutral50,
-                ],
-        ),
-      ),
+    return ColoredBox(
+      color: isDark ? const Color(0xFF1E293B) : const Color(0xFFF1F5F9),
       child: Center(
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: accent.withValues(alpha: isDark ? 0.16 : 0.10),
-          ),
-          child: Padding(
-            padding: EdgeInsets.all(halo * 0.22),
-            child: Icon(
-              icon,
-              color: accent.withValues(alpha: isDark ? 0.92 : 0.78),
-              size: iconSize,
-            ),
-          ),
+        child: Icon(
+          icon,
+          color: const Color(0xFF64748B),
+          size: 36,
         ),
       ),
     );

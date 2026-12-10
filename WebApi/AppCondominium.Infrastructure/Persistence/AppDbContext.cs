@@ -50,6 +50,8 @@ public partial class AppDbContext
     public DbSet<ChamadoSeguidor> ChamadoSeguidor { get; set; } = null!;
     public DbSet<ChamadoNotificacaoDestinatario> ChamadoNotificacaoDestinatario { get; set; } = null!;
     public DbSet<ChamadoNotificacaoEntrega> ChamadoNotificacaoEntrega { get; set; } = null!;
+    public DbSet<AppBanner> AppBanner { get; set; } = null!;
+    public DbSet<CondominioAppSyncRevision> CondominioAppSyncRevision { get; set; } = null!;
 
     partial void ConfigureEntityKeys(ModelBuilder modelBuilder);
     partial void ConfigureTenantQueryFilters(ModelBuilder modelBuilder);
@@ -405,6 +407,40 @@ public partial class AppDbContext
             e.HasIndex(x => x.ChaveIdempotencia).IsUnique().HasDatabaseName("uq_ChamadoNotifEntrega_Chave");
             e.HasIndex(x => new { x.Situacao, x.ProximaTentativaEm, x.DataCriacao })
                 .HasDatabaseName("idx_ChamadoNotifEntrega_Situacao");
+            e.HasQueryFilter(x => x.IdCondominio == CurrentTenantId);
+        });
+
+        modelBuilder.Entity<CondominioAppSyncRevision>(e =>
+        {
+            e.ToTable("CondominioAppSyncRevision");
+            e.HasKey(x => new { x.IdCondominio, x.CodigoModulo });
+            e.Property(x => x.CodigoModulo).HasMaxLength(40).IsRequired();
+            e.HasIndex(x => x.DataHoraAtualizacaoUtc).HasDatabaseName("idx_CondominioAppSyncRevision_Atualizado");
+        });
+
+        modelBuilder.Entity<AppBanner>(e =>
+        {
+            e.ToTable("AppBanner");
+            e.HasKey(x => x.IdBanner);
+            e.Property(x => x.Titulo).HasMaxLength(120).IsRequired();
+            e.Property(x => x.Subtitulo).HasMaxLength(255);
+            e.Property(x => x.RotuloAcao).HasMaxLength(60);
+            e.Property(x => x.CodigoIcone).HasMaxLength(60);
+            e.Property(x => x.CorDestaque).HasMaxLength(7);
+            e.Property(x => x.ModeloTemplateId).HasMaxLength(40);
+            e.Property(x => x.ChaveImagemLateral).HasMaxLength(512);
+            e.Property(x => x.ChaveArteCompleta).HasMaxLength(512);
+            e.Property(x => x.NotificacaoTitulo).HasMaxLength(120);
+            e.Property(x => x.NotificacaoMensagem).HasMaxLength(500);
+            e.HasIndex(x => new { x.IdBanner, x.IdCondominio }).IsUnique()
+                .HasDatabaseName("uq_AppBanner_IdCondominio");
+            e.HasOne<AppBanner>()
+                .WithMany()
+                .HasForeignKey(x => new { x.IdBannerOrigem, x.IdCondominio })
+                .HasPrincipalKey(x => new { x.IdBanner, x.IdCondominio })
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.Restrict)
+                .HasConstraintName("fk_AppBanner_IdBannerOrigem");
             e.HasQueryFilter(x => x.IdCondominio == CurrentTenantId);
         });
 

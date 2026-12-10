@@ -13,6 +13,9 @@ var migrateConviteAcesso = args.Any(a => string.Equals(a, "migrate-convite-acess
 var migrateEmailModule = args.Any(a => string.Equals(a, "migrate-email-module", StringComparison.OrdinalIgnoreCase));
 var migrateRecuperacaoSenha = args.Any(a => string.Equals(a, "migrate-recuperacao-senha", StringComparison.OrdinalIgnoreCase));
 var migrateMaterialTables = args.Any(a => string.Equals(a, "migrate-material-tables", StringComparison.OrdinalIgnoreCase));
+var migrateAppBanner = args.Any(a => string.Equals(a, "migrate-app-banner", StringComparison.OrdinalIgnoreCase));
+var diagnoseAppBannerCriar = args.Any(a => string.Equals(a, "diagnose-app-banner-criar", StringComparison.OrdinalIgnoreCase));
+var diagnoseAppBannerPublicacao = args.Any(a => string.Equals(a, "diagnose-app-banner-publicacao", StringComparison.OrdinalIgnoreCase));
 var inspectMaterialTables = args.Any(a => string.Equals(a, "inspect-material-tables", StringComparison.OrdinalIgnoreCase));
 var transferSmtpFromSco = args.Any(a => string.Equals(a, "transfer-smtp-from-sco", StringComparison.OrdinalIgnoreCase));
 var diagnoseSmtp = args.Any(a => string.Equals(a, "diagnose-smtp", StringComparison.OrdinalIgnoreCase));
@@ -65,6 +68,15 @@ try
 
     if (migrateMaterialTables)
         return await MaterialTablesMigration.EnsureAsync(host.Services, logger, CancellationToken.None);
+
+    if (migrateAppBanner)
+        return await AppBannerAwsMigration.EnsureAsync(host.Services, logger, CancellationToken.None);
+
+    if (diagnoseAppBannerCriar)
+        return await AppBannerCriarDiagnose.RunAsync(host.Services, logger, CancellationToken.None);
+
+    if (diagnoseAppBannerPublicacao)
+        return await AppBannerPublicacaoDiagnose.RunAsync(host.Services, logger, CancellationToken.None);
 
     if (transferSmtpFromSco)
         return await TransferirSmtpDoScoAsync(host.Services, logger, CancellationToken.None);

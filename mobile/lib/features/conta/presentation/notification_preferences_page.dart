@@ -172,6 +172,8 @@ class _NotificationPreferencesPageState
         return Icons.move_to_inbox_outlined;
       case 'CHAMADO_ATUALIZACOES':
         return Icons.campaign_outlined;
+      case 'BANNER_DESTAQUES':
+        return Icons.view_carousel_outlined;
       default:
         return Icons.notifications_none_rounded;
     }
@@ -185,6 +187,8 @@ class _NotificationPreferencesPageState
         return 'Aviso quando uma encomenda for retirada.';
       case 'CHAMADO_ATUALIZACOES':
         return 'Avisos sobre abertura, andamento e demais movimentações dos chamados';
+      case 'BANNER_DESTAQUES':
+        return 'Avisos sobre banners e destaques publicados no aplicativo.';
       default:
         return null;
     }

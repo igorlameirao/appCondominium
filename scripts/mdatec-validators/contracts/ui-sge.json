@@ -72,6 +72,13 @@
         { "pattern": "MDATEC_HOOKS_DISABLE", "flags": "" },
         { "pattern": "contractsPreToolUse\\s*:\\s*false", "flags": "i" }
       ]
+    },
+    {
+      "id": "FRM-01",
+      "severity": "error",
+      "description": "Filho direto de form-grid (grade 12 col SCO) sem fg-col-* ou host Angular sem wrapper — avaliado por lib/form-grid-contract.mjs no scan de *-form.component.ts",
+      "surfaces": ["form-component"],
+      "engine": "form-grid-contract"
     }
   ]
 }

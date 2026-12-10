@@ -28,6 +28,10 @@ export async function evaluatePathOnDisk(relativePath, repoRoot = findRepoRoot()
   const { evaluateListPair, evaluateRulesOnText, hasBlockingViolations, loadContracts } = await import(
     pathToFileURL(enginePath)
   );
+  const formGridPath = path.join(root, 'lib', 'form-grid-contract.mjs');
+  const { evaluateFormGridContract, isFormGridLegacyAllowed } = fs.existsSync(formGridPath)
+    ? await import(pathToFileURL(formGridPath))
+    : { evaluateFormGridContract: () => [], isFormGridLegacyAllowed: () => false };
 
   const contracts = loadContracts(path.join(root, 'contracts', 'ui-sge.json'));
   const abs = path.join(repoRoot, relativePath);
@@ -35,17 +39,23 @@ export async function evaluatePathOnDisk(relativePath, repoRoot = findRepoRoot()
 
   const text = fs.readFileSync(abs, 'utf8');
   let violations = [];
+  const relNorm = relativePath.replace(/\\/g, '/');
 
-  if (/-list\.component\.ts$/i.test(relativePath)) {
+  if (/-list\.component\.ts$/i.test(relNorm)) {
     const cssPath = abs.replace(/\.ts$/i, '.css');
     const cssText = fs.existsSync(cssPath) ? fs.readFileSync(cssPath, 'utf8') : '';
-    violations = evaluateListPair(relativePath, text, cssText, contracts);
-  } else if (/-list\.component\.css$/i.test(relativePath)) {
+    violations = evaluateListPair(relNorm, text, cssText, contracts);
+  } else if (/-list\.component\.css$/i.test(relNorm)) {
     const tsPath = abs.replace(/\.css$/i, '.ts');
     const tsText = fs.existsSync(tsPath) ? fs.readFileSync(tsPath, 'utf8') : '';
-    violations = evaluateListPair(tsPath.replace(/\\/g, '/').replace(repoRoot.replace(/\\/g, '/'), '').replace(/^\//, ''), tsText, text, contracts);
+    const tsRel = tsPath.replace(/\\/g, '/').replace(repoRoot.replace(/\\/g, '/'), '').replace(/^\//, '');
+    violations = evaluateListPair(tsRel, tsText, text, contracts);
+  } else if (/-form\.component\.ts$/i.test(relNorm)) {
+    violations = isFormGridLegacyAllowed(relNorm)
+      ? []
+      : evaluateFormGridContract(relNorm, text);
   } else {
-    violations = evaluateRulesOnText(text, relativePath, contracts);
+    violations = evaluateRulesOnText(text, relNorm, contracts);
   }
 
   return { ok: !hasBlockingViolations(violations), violations };
@@ -60,15 +70,24 @@ export async function evaluateMutationContent(relativePath, newContent, repoRoot
   const { evaluateListPair, evaluateRulesOnText, hasBlockingViolations, loadContracts } = await import(
     pathToFileURL(enginePath)
   );
+  const formGridPath = path.join(root, 'lib', 'form-grid-contract.mjs');
+  const { evaluateFormGridContract, isFormGridLegacyAllowed } = fs.existsSync(formGridPath)
+    ? await import(pathToFileURL(formGridPath))
+    : { evaluateFormGridContract: () => [], isFormGridLegacyAllowed: () => false };
   const contracts = loadContracts(path.join(root, 'contracts', 'ui-sge.json'));
 
+  const relNorm = relativePath.replace(/\\/g, '/');
   let violations = [];
-  if (/-list\.component\.ts$/i.test(relativePath)) {
-    const cssAbs = path.join(repoRoot, relativePath.replace(/\.ts$/i, '.css'));
+  if (/-list\.component\.ts$/i.test(relNorm)) {
+    const cssAbs = path.join(repoRoot, relNorm.replace(/\.ts$/i, '.css'));
     const cssText = fs.existsSync(cssAbs) ? fs.readFileSync(cssAbs, 'utf8') : '';
-    violations = evaluateListPair(relativePath, newContent, cssText, contracts);
+    violations = evaluateListPair(relNorm, newContent, cssText, contracts);
+  } else if (/-form\.component\.ts$/i.test(relNorm)) {
+    violations = isFormGridLegacyAllowed(relNorm)
+      ? []
+      : evaluateFormGridContract(relNorm, newContent);
   } else {
-    violations = evaluateRulesOnText(newContent, relativePath, contracts);
+    violations = evaluateRulesOnText(newContent, relNorm, contracts);
   }
   return { ok: !hasBlockingViolations(violations), violations };
 }

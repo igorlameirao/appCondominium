@@ -1,6 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  evaluateFormGridContract,
+  isFormGridLegacyAllowed,
+  normalizeRepoPath,
+} from './form-grid-contract.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -35,6 +40,7 @@ function classifySurface(filePath) {
   const p = (filePath ?? '').replace(/\\/g, '/');
   if (/-list\.component\.ts$/i.test(p)) return ['list-component', 'feature-ts', 'any'];
   if (/-list\.component\.css$/i.test(p)) return ['list-css', 'any'];
+  if (/-form\.component\.ts$/i.test(p)) return ['form-component', 'feature-ts', 'any'];
   if (/\/features\//i.test(p) && /\.ts$/i.test(p)) return ['feature-ts', 'any'];
   return ['any'];
 }
@@ -45,6 +51,7 @@ export function evaluateRulesOnText(text, filePath, contracts) {
   const violations = [];
 
   for (const rule of c.rules ?? []) {
+    if (rule.engine && rule.engine !== 'regex') continue;
     const ruleSurfaces = rule.surfaces ?? ['any'];
     if (!ruleSurfaces.some((s) => surfaces.includes(s))) continue;
     if (rule.requiresAll && !whenAll(text, rule.requiresAll)) continue;
@@ -85,13 +92,39 @@ export function listListComponents(rootDir) {
   return out;
 }
 
-export function scanFeaturesDir(featuresRoot, contracts) {
+export function listFormComponents(rootDir, repoRoot) {
+  const out = [];
+  const root = path.resolve(rootDir);
+  const base = path.resolve(repoRoot ?? root);
+  function walk(dir) {
+    if (!fs.existsSync(dir)) return;
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) walk(full);
+      else if (/-form\.component\.ts$/i.test(ent.name)) {
+        out.push(normalizeRepoPath(path.relative(base, full)));
+      }
+    }
+  }
+  walk(root);
+  return out;
+}
+
+export function scanFeaturesDir(featuresRoot, contracts, repoRoot) {
   const violations = [];
+  const root = repoRoot ?? path.resolve(featuresRoot, '..', '..', '..');
   for (const tsPath of listListComponents(featuresRoot)) {
     const tsText = fs.readFileSync(tsPath, 'utf8');
     const cssPath = tsPath.replace(/\.ts$/i, '.css');
     const cssText = fs.existsSync(cssPath) ? fs.readFileSync(cssPath, 'utf8') : '';
     violations.push(...evaluateListPair(tsPath, tsText, cssText, contracts));
+  }
+  for (const rel of listFormComponents(featuresRoot, root)) {
+    if (isFormGridLegacyAllowed(rel)) continue;
+    const abs = path.join(root, rel);
+    if (!fs.existsSync(abs)) continue;
+    const tsText = fs.readFileSync(abs, 'utf8');
+    violations.push(...evaluateFormGridContract(rel, tsText));
   }
   return violations;
 }

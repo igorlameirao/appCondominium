@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'app_banner_framing.dart';
+
 /// Contexto do morador na unidade atual (substituível por API).
 class HomeResidentContext {
   const HomeResidentContext({
@@ -86,6 +88,22 @@ class HomeFeaturedHighlight {
     required this.destination,
     required this.sortOrder,
     this.imageAssetPath,
+    this.imageApiPath,
+    this.imageApiPathArte,
+    this.formato = AppBannerFormato.modeloPronto,
+    this.tipoDestino = AppBannerTipoDestino.nenhuma,
+    this.destinoPayload,
+    this.descricaoCompletaHtml,
+    this.versaoConteudo = 1,
+    this.framingLateral,
+    this.framingArte,
+    this.estiloVisual = 1,
+    this.corDestaque,
+    this.codigoIcone,
+    this.codigoCategoria = 1,
+    this.dataFimUtc,
+    this.midiaLateralObjectId,
+    this.midiaArteObjectId,
   });
 
   final String id;
@@ -95,9 +113,35 @@ class HomeFeaturedHighlight {
   /// Data, horário ou descrição curta.
   final String subtitle;
   final String? imageAssetPath;
+  /// Caminho relativo da API (`/api/app-banner/...`) para imagem lateral.
+  final String? imageApiPath;
+  final String? imageApiPathArte;
+  final int formato;
+  final int tipoDestino;
+  final String? destinoPayload;
+  final String? descricaoCompletaHtml;
+  final int versaoConteudo;
+  final AppBannerImageFraming? framingLateral;
+  final AppBannerImageFraming? framingArte;
+  final int estiloVisual;
+  final String? corDestaque;
+  final String? codigoIcone;
+  final int codigoCategoria;
   final String actionLabel;
   final HomeHighlightDestination destination;
   final int sortOrder;
+  final DateTime? dataFimUtc;
+  /// GUID do objeto S3 da mídia lateral (estável até substituição da imagem).
+  final String? midiaLateralObjectId;
+  final String? midiaArteObjectId;
+
+  bool get isArteCompleta => formato == AppBannerFormato.arteCompleta;
+
+  String? get primaryImageApiPath =>
+      isArteCompleta ? (imageApiPathArte ?? imageApiPath) : imageApiPath;
+
+  AppBannerImageFraming? get primaryFraming =>
+      isArteCompleta ? (framingArte ?? framingLateral) : framingLateral;
 }
 
 class HomeShortcutItem {

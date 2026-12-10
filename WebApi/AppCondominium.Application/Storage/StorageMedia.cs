@@ -14,6 +14,8 @@ public static class StorageMedia
     public const long ImagemPlantaMaxBytes = 5 * 1024 * 1024;
     public const long ImagemEncomendaMaxBytes = 5 * 1024 * 1024;
     public const long ImagemChamadoMaxBytes = 5 * 1024 * 1024;
+    public const long ImagemBannerMaxBytes = 5 * 1024 * 1024;
+    public static readonly string[] ImagensBanner = ImagensTema;
     public const int ImagemChamadoMaxPorPublicacao = 5;
     public const long DocumentoMaxBytes = 8 * 1024 * 1024;
 

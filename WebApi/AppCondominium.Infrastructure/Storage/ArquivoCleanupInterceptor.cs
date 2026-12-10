@@ -107,6 +107,23 @@ public sealed class ArquivoCleanupInterceptor : SaveChangesInterceptor
             _depois.Add(ct => ExcluirProcuracaoAsync(idPessoa, idUnidade, ct));
         }
 
+        foreach (var entry in context.ChangeTracker.Entries<AppBanner>())
+        {
+            if (entry.State != EntityState.Deleted
+                || entry.Entity.IdBanner is not uint idBanner
+                || entry.Entity.IdCondominio is not uint idCondominio)
+                continue;
+            var lateral = entry.Entity.ChaveImagemLateral;
+            var arte = entry.Entity.ChaveArteCompleta;
+            _depois.Add(async ct =>
+            {
+                if (!string.IsNullOrWhiteSpace(lateral))
+                    await _arquivos.ExcluirAsync(lateral, ct);
+                if (!string.IsNullOrWhiteSpace(arte))
+                    await _arquivos.ExcluirAsync(arte, ct);
+            });
+        }
+
         foreach (var entry in context.ChangeTracker.Entries<TipoUnidade>())
         {
             if (entry.State != EntityState.Deleted

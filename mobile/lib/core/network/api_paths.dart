@@ -142,4 +142,9 @@ abstract final class ApiPaths {
 
   static String chamadoAnexoConteudo(int idAnexo) =>
       '/api/chamado/anexos/$idAnexo/conteudo';
+
+  static const appBannerAtivos = '/api/app-banner/ativos';
+
+  static String appBannerImagem(int idBanner, String tipo) =>
+      '/api/app-banner/$idBanner/$tipo';
 }

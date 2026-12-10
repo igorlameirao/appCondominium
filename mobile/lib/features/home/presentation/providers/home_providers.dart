@@ -8,6 +8,7 @@ import '../../../notifications/application/chamado_notificacao_providers.dart';
 import '../../../units/application/selected_unit_notifier.dart';
 import '../../data/home_demo_data.dart';
 import '../../domain/models/home_models.dart';
+import '../../application/home_banners_notifier.dart';
 
 List<HomeShortcutItem> _atalhosComBadges(
   List<HomeShortcutItem> base, {
@@ -77,6 +78,8 @@ final homeScreenDataProvider = Provider<HomeScreenData>((ref) {
   final pendingItems =
       ref.watch(homePendingItemsAsyncProvider).valueOrNull ?? <HomePendingItem>[];
 
+  final featuredHighlights = ref.watch(homeFeaturedBannersProvider);
+
   final pendentesCount = ref.watch(encomendasPendentesCountProvider);
   final ocorrenciasNaoLidas =
       ref.watch(homeNotificationChamadosContributionProvider);
@@ -113,7 +116,7 @@ final homeScreenDataProvider = Provider<HomeScreenData>((ref) {
       unitLabel: unit.displayLabel,
       avatarAssetPath: null,
     ),
-    featuredHighlights: demo.featuredHighlights,
+    featuredHighlights: featuredHighlights,
     mainShortcuts: mainShortcuts,
     pendingItems: pendingItems,
     quickAccessItems: demo.quickAccessItems,

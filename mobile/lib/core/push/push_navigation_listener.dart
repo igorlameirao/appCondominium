@@ -5,6 +5,7 @@ import '../../core/security/permission_extensions.dart';
 import '../../features/auth/application/auth_session.dart';
 import '../../features/auth/application/auth_session_notifier.dart';
 import '../../features/context/application/tenant_context_actions.dart';
+import '../../features/home/application/home_banners_notifier.dart';
 import '../../features/splash/splash_coordinator.dart';
 import 'push_deep_link_notifier.dart';
 import 'push_foreground_banner.dart';
@@ -116,6 +117,8 @@ class _PushNavigationListenerState extends ConsumerState<PushNavigationListener>
           'enc:$idCondominio:$idGuardaEncomenda',
         ChamadoPushPayload(:final idCondominio, :final idChamado) =>
           'cham:$idCondominio:$idChamado',
+        BannerSyncPushPayload(:final idCondominio, :final revision) =>
+          'banner:$idCondominio:$revision',
       };
 
   String _destinoPara(AppPushPayload payload, AuthSession auth) =>
@@ -126,9 +129,34 @@ class _PushNavigationListenerState extends ConsumerState<PushNavigationListener>
           auth.podeVerChamado
               ? AppRoute.chamadoAdminDetalhe.chamadoAdminFor(idChamado)
               : AppRoute.chamadoDetalhe.chamadoMoradorFor(idChamado),
+        BannerSyncPushPayload() => AppRoute.home.path,
       };
 
+  Future<void> _resolverBannerSync(BannerSyncPushPayload payload) async {
+    final auth = ref.read(authSessionProvider);
+    final bootstrap = ref.read(authBootstrapProvider);
+
+    if (bootstrap.isLoading || auth.status == AuthStatus.unknown) return;
+
+    if (!auth.isAuthenticated) {
+      ref.read(pushDeepLinkProvider.notifier).enfileirar(payload);
+      return;
+    }
+
+    ref.read(homeBannersNotifierProvider.notifier).onRemoteRevision(
+          idCondominio: payload.idCondominio,
+          revision: payload.revision,
+        );
+    ref.read(pushDeepLinkProvider.notifier).consumir();
+    ref.read(pushForegroundBannerProvider.notifier).state = null;
+  }
+
   Future<void> _resolverNavegacao(AppPushPayload payload) async {
+    if (payload is BannerSyncPushPayload) {
+      await _resolverBannerSync(payload);
+      return;
+    }
+
     final auth = ref.read(authSessionProvider);
     final bootstrap = ref.read(authBootstrapProvider);
     final router = ref.read(appRouterProvider);
