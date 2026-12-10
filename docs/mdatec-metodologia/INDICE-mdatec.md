@@ -38,7 +38,7 @@ Estados de entrega: IMPLEMENTADO → VALIDADO_TECNICAMENTE → homologação V/R
 
 | Nível | Quando |
 |-------|--------|
-| **T** | Sempre com edição de código — build/teste; `JSON.parse` em governança |
+| **T** | Sempre com edição de código — build/teste; `JSON.parse` em governança. **Angular:** na pré-entrega, obrigatório `ng build --configuration=production` em `frontend/` (budgets `anyComponentStyle` e minificação só em produção; `development` não substitui). |
 | **E** | Form/lista/migração — árvore de classes vs catálogo; ícones em `icone.ts` |
 | **B** | Shell / duplo card — `app.component` + rotas |
 | **C** | Mapa, RBAC, grade embutida |
@@ -50,6 +50,12 @@ Detalhe checklist visual: skill `validacao-visual-ux`.
 ## Backend (AppCondominium)
 
 Ver [`politica-testes-backend.md`](politica-testes-backend.md): Tier A (InMemory/CI), Tier B (`MySqlIntegration`), homologação funcional.
+
+## Frontend (Angular)
+
+Pré-entrega nível **T:** `ng build --configuration=production` em `frontend/`.
+
+Violação de budget `anyComponentStyle`: **não** tratar extração para `src/styles.css` como remédio automático. Ordem de atuação — (1) reutilizar estilos compartilhados (`cadastro.css`, `lista-sge.css`, tokens Hug, componentes shared); (2) eliminar duplicações e `::ng-deep` desnecessários; (3) reorganizar/dividir componentes quando o CSS for legítimo mas volumoso. Ficheiro `*.layout.css` global (import em `src/styles.css`) **somente** quando tecnicamente justificado, com escopo delimitado por feature/classe raiz e **homologação visual (V) aprovada** — precedente vigente: modais Passaporte Digital. **Reprovado (V):** extração `app-banner-form` / `app-banner-midia-upload` para CSS global (dez/2025) — regressão visual grave; manter estilos encapsulados no componente. Se a UX homologada exige `::ng-deep` volumoso, é aceitável ajuste pontual do budget `anyComponentStyle` em `angular.json` (ex.: erro 10 kB no AppCondominium para acomodar editor ~9 kB minificado) em vez de comprometer layout. Evitar inflar o CSS global.
 
 ## Delegação e subagents
 
