@@ -6,11 +6,12 @@ import '../../../../app/router.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/constants/asset_paths.dart';
-import '../../../../shared/widgets/auth/coming_soon_message.dart';
 import '../../../units/application/selected_unit_notifier.dart';
 import '../../../context/presentation/context_switch_sheets.dart';
 import '../../domain/models/home_models.dart';
+import '../providers/conta_foto_perfil_provider.dart';
 import '../providers/home_notification_badge_provider.dart';
+import 'home_user_avatar.dart';
 
 class HomeHeader extends ConsumerWidget {
   const HomeHeader({
@@ -228,34 +229,20 @@ class _NotificationBell extends StatelessWidget {
   }
 }
 
-class _UserAvatar extends StatelessWidget {
+class _UserAvatar extends ConsumerWidget {
   const _UserAvatar({required this.resident});
 
   final HomeResidentContext resident;
 
   @override
-  Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final fotoAsync = ref.watch(contaFotoPerfilProvider);
+    final foto = fotoAsync.asData?.value ?? resident.avatarPhotoBytes;
 
-    return InkWell(
-      onTap: () => showComingSoonMessage(context),
-      customBorder: const CircleBorder(),
-      child: CircleAvatar(
-        radius: 19,
-        backgroundColor: isDark
-            ? AppColors.navyCard
-            : AppColors.neutral100,
-        foregroundImage: resident.avatarAssetPath != null
-            ? AssetImage(resident.avatarAssetPath!)
-            : null,
-        child: resident.avatarAssetPath == null
-            ? Icon(
-                Icons.person_rounded,
-                color: isDark ? AppColors.cyanSoft : AppColors.bluePrimary,
-                size: 22,
-              )
-            : null,
-      ),
+    return HomeUserAvatar(
+      resident: resident,
+      photoBytes: foto,
+      onTap: () => context.push(AppRoute.contaConfiguracoes.path),
     );
   }
 }

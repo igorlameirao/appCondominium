@@ -258,6 +258,35 @@
       ]
     },
     {
+      "id": "home-mobile-reformulacao",
+      "titulo": "Home mobile — reformulação (shell pós-login)",
+      "tipo": "mobile",
+      "statusHomologacao": "homologado",
+      "homologacaoVisual": {
+        "status": "aprovada",
+        "escopo": "Reformulação integral da Home Flutter: cabeçalho, saudação, banners, pendências, financeiro da unidade ou últimas atividades, serviços 2×3, rodapé cinco itens, selos Em breve, seções recolhíveis, card financeiro compacto e alinhamentos. Homologação final 10/10 requisitos, sem reprovação ou pendência visual (aceite explícito 2026-12-11)."
+      },
+      "homologacaoFuncional": {
+        "status": "aprovada",
+        "escopo": "Elegibilidade financeira por vínculo (podeVerFinanceiroUnidade); variantes com/sem card financeiro; persistência local de seções; privacidade de valores; atalhos e drawer preservados. Módulo Financeiro operacional identificado como implementação futura (Em breve / showComingSoonMessage); sem integração de cobranças em produção nesta entrega."
+      },
+      "homologacaoResponsiva": {
+        "status": "aprovada",
+        "escopo": "Validação em larguras de smartphone (360–430 dp lógicos) sem overflow indevido na Home."
+      },
+      "arquivos": [
+        "mobile/lib/features/home/presentation/home_page.dart",
+        "mobile/lib/features/home/presentation/widgets/home_unit_financial_card.dart",
+        "mobile/lib/features/home/presentation/widgets/home_pending_section.dart",
+        "mobile/lib/features/home/presentation/widgets/home_recent_activities_section.dart",
+        "mobile/lib/features/home/presentation/widgets/home_condominium_services_section.dart",
+        "mobile/lib/features/home/presentation/widgets/home_bottom_navigation.dart",
+        "mobile/lib/features/home/application/home_financial_access.dart",
+        "mobile/docs/home-layout-reformulacao.md"
+      ],
+      "notas": "MDATEC 1.1.0 — homologação final registrada 2026-12-11. Dados demonstrativos do card financeiro exclusivos para homologação interna (homeFinancialDemoDataAllowed); bloqueados em APP_ENV=production/prod mesmo com HOME_FINANCEIRO_DEMO. Documentação canónica: mobile/docs/home-layout-reformulacao.md e docs/homologacao-home-mobile-2026-12-11.md."
+    },
+    {
       "id": "combobox-pesquisa-hibrida",
       "titulo": "Combobox — pesquisa híbrida remota+local (MDATEC v1.0.4)",
       "tipo": "componente-shared",

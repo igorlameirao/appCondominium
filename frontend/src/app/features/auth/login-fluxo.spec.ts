@@ -1,4 +1,10 @@
-import { CondominioVinculo, destinoAposCondominio, destinoAposCredenciais, destinoNoTenant } from './login-fluxo';
+import {
+  CondominioVinculo,
+  destinoAposCondominio,
+  destinoAposCredenciais,
+  destinoNoTenant,
+  mensagemErroLogin
+} from './login-fluxo';
 
 function condo(id: number, perfis: number[]): CondominioVinculo {
   return {
@@ -66,5 +72,13 @@ describe('login-fluxo', () => {
 
   it('tenant fora dos vínculos não avança', () => {
     expect(destinoNoTenant([condo(1, [2])], 8)).toEqual({ acao: 'sem-acesso' });
+  });
+
+  it('mensagemErroLogin prioriza message quando title é genérico', () => {
+    const msg = mensagemErroLogin({
+      status: 503,
+      error: { title: 'Erro', message: 'Não foi possível conectar ao MySQL.' }
+    });
+    expect(msg).toBe('Não foi possível conectar ao MySQL.');
   });
 });

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import 'app_banner_framing.dart';
@@ -9,12 +11,14 @@ class HomeResidentContext {
     required this.roleLabel,
     required this.unitLabel,
     this.avatarAssetPath,
+    this.avatarPhotoBytes,
   });
 
   final String displayName;
   final String roleLabel;
   final String unitLabel;
   final String? avatarAssetPath;
+  final Uint8List? avatarPhotoBytes;
 }
 
 /// Condomínio selecionado — preparado para lista e troca futura.
@@ -170,6 +174,75 @@ class HomeQuickAccessItem {
   final IconData icon;
 }
 
+/// Serviço exibido na grade «Serviços do condomínio».
+class HomeCondominiumServiceItem {
+  const HomeCondominiumServiceItem({
+    required this.id,
+    required this.label,
+    required this.icon,
+    this.badgeCount,
+    this.comingSoon = false,
+    this.enabled = true,
+  });
+
+  final String id;
+  final String label;
+  final IconData icon;
+  final int? badgeCount;
+  final bool comingSoon;
+  final bool enabled;
+}
+
+enum HomeActivityKind {
+  encomendaRecebida,
+  encomendaRetirada,
+  chamadoAtualizado,
+  chamadoConcluido,
+}
+
+class HomeActivityItem {
+  const HomeActivityItem({
+    required this.id,
+    required this.kind,
+    required this.title,
+    required this.description,
+    required this.occurredAt,
+    this.routePath,
+  });
+
+  final String id;
+  final HomeActivityKind kind;
+  final String title;
+  final String description;
+  final DateTime occurredAt;
+  final String? routePath;
+
+  IconData get icon => switch (kind) {
+        HomeActivityKind.encomendaRecebida => Icons.inventory_2_outlined,
+        HomeActivityKind.encomendaRetirada => Icons.done_all_rounded,
+        HomeActivityKind.chamadoAtualizado => Icons.support_agent_outlined,
+        HomeActivityKind.chamadoConcluido => Icons.task_alt_rounded,
+      };
+}
+
+enum HomeFinancialMonthStatus { quitado, vencido, aVencer }
+
+class HomeFinancialMonthBar {
+  const HomeFinancialMonthBar({
+    required this.monthLabel,
+    required this.amount,
+    required this.status,
+    this.amountLabel,
+  });
+
+  final String monthLabel;
+  /// Altura relativa da barra (0–1).
+  final double amount;
+  final HomeFinancialMonthStatus status;
+  /// Rótulo acima da barra (ex.: valores demonstrativos).
+  final String? amountLabel;
+}
+
 class HomeAnnouncementsPromo {
   const HomeAnnouncementsPromo({
     required this.title,
@@ -187,26 +260,25 @@ class HomeScreenData {
     required this.condominium,
     required this.resident,
     required this.featuredHighlights,
-    required this.mainShortcuts,
     required this.pendingItems,
-    required this.quickAccessItems,
+    required this.condominiumServices,
     required this.announcements,
   });
 
   final HomeCondominiumSelection condominium;
   final HomeResidentContext resident;
   final List<HomeFeaturedHighlight> featuredHighlights;
-  final List<HomeShortcutItem> mainShortcuts;
   final List<HomePendingItem> pendingItems;
-  final List<HomeQuickAccessItem> quickAccessItems;
+  final List<HomeCondominiumServiceItem> condominiumServices;
   final HomeAnnouncementsPromo announcements;
 }
 
 enum HomeBottomNavDestination {
-  inicio,
-  reservas,
+  encomendas,
   ocorrencias,
+  inicio,
   financeiro,
+  reservas,
   mais,
 }
 

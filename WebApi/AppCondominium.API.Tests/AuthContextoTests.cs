@@ -26,6 +26,62 @@ public class AuthContextoTests
     }
 
     [Fact]
+    public async Task Minhas_unidades_proprietario_tem_pode_ver_financeiro()
+    {
+        await using var db = await SeedMinhasUnidadesAsync();
+        var hoje = PessoaVinculoAtivo.HojeUtc();
+        const uint pessoaProprietaria = 30;
+        const uint unidadeProprietaria = 104;
+        var inicio = new DateOnly(2024, 1, 1);
+        db.Unidade.Add(new Unidade
+        {
+            IdUnidade = unidadeProprietaria,
+            IdCondominio = 1,
+            IdBloco = 1,
+            Numero = 404,
+        });
+        db.PessoaVinculo.Add(new PessoaVinculo
+        {
+            IdPessoa = pessoaProprietaria,
+            IdCondominio = 1,
+            IdUnidade = unidadeProprietaria,
+            CodigoPapelVinculo = PapelVinculoCodigos.Proprietario,
+            DataInicio = inicio,
+            Responsavel = 0,
+        });
+        await db.SaveChangesAsync();
+
+        var vinculos = await db.PessoaVinculo.IgnoreQueryFilters()
+            .Where(v => v.IdPessoa == pessoaProprietaria && v.IdCondominio == 1)
+            .ToListAsync();
+
+        var pode = FinanceiroUnidadeElegibilidade.PodeVerFinanceiroUnidade(
+            unidadeProprietaria,
+            vinculos,
+            Array.Empty<PessoaVinculo>());
+
+        Assert.True(pode);
+    }
+
+    [Fact]
+    public async Task Minhas_unidades_morador_nao_tem_pode_ver_financeiro()
+    {
+        await using var db = await SeedMinhasUnidadesAsync();
+        const uint pessoaMorador = 20;
+        const uint unidade = 101;
+        var vinculos = await db.PessoaVinculo.IgnoreQueryFilters()
+            .Where(v => v.IdPessoa == pessoaMorador && v.IdCondominio == 1)
+            .ToListAsync();
+
+        var pode = FinanceiroUnidadeElegibilidade.PodeVerFinanceiroUnidade(
+            unidade,
+            vinculos,
+            Array.Empty<PessoaVinculo>());
+
+        Assert.False(pode);
+    }
+
+    [Fact]
     public async Task Minhas_unidades_nao_expoem_outro_condominio()
     {
         await using var db = await SeedMinhasUnidadesAsync();

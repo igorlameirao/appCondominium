@@ -120,6 +120,11 @@
         "Descricao": "O app Flutter persiste acessoTotal e permissoes depois do login e da troca de condomínio e consulta essas claims antes de abrir o fluxo. Leituras de hidrômetro exigem HIDROMETRO:Visualizar. Contas do condomínio exigem COBRANCA:Visualizar. Nesta etapa o mobile não tem a tela administrativa da matriz."
       },
       {
+        "Regra": "RN-Mobile-Home-01",
+        "Tipo": "Regra de Negócio",
+        "Descricao": "No app Flutter, o card Financeiro da unidade na Home e os atalhos Financeiro (rodapé e grade Serviços do condomínio) aparecem somente quando, na unidade selecionada no condomínio ativo, a pessoa possui PessoaVinculo ativo com CodigoPapelVinculo Proprietário (escopo Unidade) nessa IdUnidade, ou é pessoa física com vínculo ativo de Representante Legal (código 20, escopo Pessoa, IdPessoaRelacionada = PJ) cuja PJ possui PessoaVinculo ativo de Proprietário na mesma unidade. Demais usuários veem Últimas atividades. Não usa permissionKey de RBAC nem o campo PessoaVinculo.Responsavel. GET /api/auth/minhas-unidades devolve, por unidade, o booleano podeVerFinanceiroUnidade calculado pela API (helper FinanceiroUnidadeElegibilidade). O mobile reavalia após login e troca de condomínio, perfil ou unidade. Dados demonstrativos do card existem apenas em build debug e somente para unidades elegíveis; um único APK com comportamento dinâmico."
+      },
+      {
         "Regra": "RN-Gerais 18",
         "Tipo": "Regra de Negócio",
         "Descricao": "As entidades legadas PessoaCondominio e PessoaUnidade foram substituídas por PessoaVinculo e PapelVinculo. Na migração de dados de desenvolvimento: cada linha de PessoaCondominio vira PessoaVinculo com CodigoPapelVinculo conforme mapa (TipoVinculo antigo para papel de escopo Condominio), preservando IdPerfil, DataInicio e DataFim; cada linha de PessoaUnidade vira PessoaVinculo com papel de escopo Unidade (TipoVinculo antigo para CodigoPapelVinculo), Responsavel=true quando Resposavel=true, IdCondominio obtido da Unidade. Registros de visitante permanente devem ser reavaliados: preferir AutorizacaoAcessoTemporario para acessos pontuais."
