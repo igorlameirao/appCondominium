@@ -13,7 +13,7 @@ Objetivo: guiar novas telas com a mesma identidade azul/ciano/navy, responsivida
 
 | Tela | Arquivo principal | Papel |
 |------|-------------------|--------|
-| Home minimalista | `lib/features/home/presentation/home_page.dart` | Shell pós-login, listagens leves, atalhos, drawer, bottom nav |
+| Home minimalista | `lib/features/home/presentation/home_page.dart` | Shell pós-login: banners, pendências, financeiro/atividades, serviços 2×3, drawer, bottom nav — ver [home-layout-reformulacao.md](home-layout-reformulacao.md) |
 | Login | `lib/features/auth/presentation/login_page.dart` | Auth visual, teclado, card central, tema claro/escuro |
 | Splash | `lib/features/splash/presentation/splash_page.dart` | Entrada (transição) |
 
@@ -127,7 +127,7 @@ Assets: `lib/core/constants/asset_paths.dart`.
 | Itens navegação | `InkWell` + `Material(transparent)` |
 | Protótipo “em breve” | `showComingSoonMessage` |
 
-Bottom navigation: `HomeBottomNavigation` — fundo branco/navy card, borda superior suave, item ativo com fundo accent 12% opacidade.
+Bottom navigation: `HomeBottomNavigation` — fundo branco/navy card, borda superior suave, item ativo com fundo accent 12% opacidade; item **Início** centralizado e ligeiramente enfatizado.
 
 ---
 
@@ -145,7 +145,7 @@ Validação real e mensagens de erro de campo: **lacuna** — ainda não há pad
 
 ## 10. Listas, cabeçalhos e navegação
 
-- **Home:** `CustomScrollView` + `SliverList`, física `ClampingScrollPhysics`.
+- **Home:** `CustomScrollView` + `SliverList`, física `ClampingScrollPhysics`; ordem e variantes em [home-layout-reformulacao.md](home-layout-reformulacao.md).
 - **Pendências (lista completa):** `ListView.separated` + `HomePendingItemTile`.
 - **Cabeçalho Home:** `HomeHeader` (menu, marca, condomínio).
 - **Drawer:** largura `min(86% tela, 304)`, grupos `HomeDrawerNavGroup`, rodapé `HomeDrawerFooter`.

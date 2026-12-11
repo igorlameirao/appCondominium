@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using Microsoft.Extensions.Configuration;
+using MySqlConnector;
 using Renci.SshNet;
 
 namespace AppCondominium.Infrastructure.Persistence;
@@ -20,6 +21,48 @@ public sealed class SshMySqlTunnel : IDisposable
     }
 
     public uint LocalPort => _forward.BoundPort;
+
+    /// <summary>
+    /// Resolve túnel SSH + connection string efetiva.
+    /// Se a connection string usa loopback (Workbench local) e não há <c>Database:Ssh:MySqlHost</c>,
+    /// não abre túnel automático (evita encaminhar para 127.0.0.1 no bastion).
+    /// </summary>
+    public static (SshMySqlTunnel? Tunnel, MySqlConnectionStringBuilder Builder) ResolveConnection(
+        IConfiguration config,
+        string connectionString)
+    {
+        var csb = new MySqlConnectionStringBuilder(connectionString);
+        var sshHost = config["Database:Ssh:Host"];
+        if (string.IsNullOrWhiteSpace(sshHost))
+            return (null, csb);
+
+        var mysqlHost = csb.Server;
+        var mysqlPort = (uint)csb.Port;
+        if (EhLoopback(mysqlHost))
+        {
+            var destinoRemoto = config["Database:Ssh:MySqlHost"]?.Trim();
+            if (string.IsNullOrWhiteSpace(destinoRemoto))
+                return (null, csb);
+
+            mysqlHost = destinoRemoto;
+            var portaRemota = config.GetValue<uint?>("Database:Ssh:MySqlPort");
+            if (portaRemota is > 0)
+                mysqlPort = portaRemota.Value;
+        }
+
+        var tunnel = StartIfConfigured(config, mysqlHost, mysqlPort);
+        if (tunnel == null)
+            return (null, csb);
+
+        csb.Server = "127.0.0.1";
+        csb.Port = tunnel.LocalPort;
+        return (tunnel, csb);
+    }
+
+    private static bool EhLoopback(string host) =>
+        string.Equals(host, "127.0.0.1", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase)
+        || string.Equals(host, "::1", StringComparison.OrdinalIgnoreCase);
 
     public static SshMySqlTunnel? StartIfConfigured(IConfiguration config, string mysqlHost, uint mysqlPort)
     {

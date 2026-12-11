@@ -48,6 +48,21 @@ void main() {
       'descricao': 'Bloco B — Apto 202',
     });
     expect(semVinculo.idVinculo, isNull);
+    expect(semVinculo.podeVerFinanceiroUnidade, isFalse);
+
+    final comFinanceiro = MinhaUnidadeDto.fromJson({
+      'idUnidade': 12,
+      'descricao': 'Bloco C — Apto 303',
+      'podeVerFinanceiroUnidade': true,
+    });
+    expect(comFinanceiro.podeVerFinanceiroUnidade, isTrue);
+
+    final deInteiro = MinhaUnidadeDto.fromJson({
+      'idUnidade': 13,
+      'descricao': 'U',
+      'podeVerFinanceiroUnidade': 1,
+    });
+    expect(deInteiro.podeVerFinanceiroUnidade, isTrue);
   });
 
   test('loginRequestToJson omite idPerfil quando nulo', () {

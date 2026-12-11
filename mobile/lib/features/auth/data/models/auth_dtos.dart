@@ -100,18 +100,29 @@ class MinhaUnidadeDto {
     required this.idUnidade,
     required this.descricao,
     this.idVinculo,
+    this.podeVerFinanceiroUnidade = false,
   });
 
   final int idUnidade;
   final String descricao;
   final int? idVinculo;
+  final bool podeVerFinanceiroUnidade;
 
   factory MinhaUnidadeDto.fromJson(Map<String, dynamic> json) =>
       MinhaUnidadeDto(
         idUnidade: (json['idUnidade'] as num).toInt(),
         descricao: json['descricao'] as String,
         idVinculo: (json['idVinculo'] as num?)?.toInt(),
+        podeVerFinanceiroUnidade: _readBoolJson(
+          json['podeVerFinanceiroUnidade'],
+        ),
       );
+}
+
+bool _readBoolJson(dynamic value) {
+  if (value is bool) return value;
+  if (value is num) return value != 0;
+  return false;
 }
 
 class PerfilVinculoDto {

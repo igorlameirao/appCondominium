@@ -126,6 +126,19 @@ public sealed class ApiExceptionMiddleware
             return;
         }
 
+        if (EhFalhaConexaoMySql(ex, texto))
+        {
+            _logger.LogError(ex, "Falha de conexão MySQL em {Method} {Path}", context.Request.Method, context.Request.Path);
+            context.Response.StatusCode = (int)HttpStatusCode.ServiceUnavailable;
+            await context.Response.WriteAsJsonAsync(new
+            {
+                title = "Banco de dados",
+                message =
+                    "Não foi possível conectar ao MySQL. Verifique o túnel SSH/RDS (Workbench ou Database:Ssh:MySqlHost) e se a API usa o destino correto.",
+            }, Json);
+            return;
+        }
+
         _logger.LogError(ex, "Erro não tratado em {Method} {Path}", context.Request.Method, context.Request.Path);
         context.Response.StatusCode = (int)HttpStatusCode.InternalServerError;
         await context.Response.WriteAsJsonAsync(new
@@ -178,6 +191,19 @@ public sealed class ApiExceptionMiddleware
         if (mysql.Contains("uq_Condominio_CNPJ", StringComparison.OrdinalIgnoreCase))
             return "Já existe um condomínio com este CNPJ.";
         return "Já existe um registro com os mesmos dados. Verifique os campos informados.";
+    }
+
+    private static bool EhFalhaConexaoMySql(Exception ex, string texto)
+    {
+        static bool Conexao(string s) =>
+            s.Contains("Couldn't connect to server", StringComparison.OrdinalIgnoreCase)
+            || s.Contains("Unable to connect", StringComparison.OrdinalIgnoreCase)
+            || s.Contains("Connection refused", StringComparison.OrdinalIgnoreCase)
+            || s.Contains("Too many connections", StringComparison.OrdinalIgnoreCase)
+            || s.Contains("MySqlEndOfStreamException", StringComparison.OrdinalIgnoreCase)
+            || s.Contains("RetryLimitExceededException", StringComparison.OrdinalIgnoreCase);
+
+        return Conexao(texto) || ContemNaCadeia(ex, Conexao);
     }
 
     private static bool EhIncompatibilidadeSchemaUnidade(string mysql) =>

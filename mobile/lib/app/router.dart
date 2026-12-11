@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../features/auth/application/auth_session.dart';
 import '../features/auth/application/auth_session_notifier.dart';
 import '../features/auth/presentation/login_page.dart';
+import '../features/home/presentation/home_activities_list_page.dart';
 import '../features/home/presentation/home_page.dart';
 import '../features/home/presentation/home_pending_list_page.dart';
 import '../features/notifications/presentation/home_notifications_page.dart';
@@ -36,6 +37,7 @@ enum AppRoute {
   login('/login'),
   home('/home'),
   homePendencias('/home/pendencias'),
+  homeAtividades('/home/atividades'),
   homeCentralNotificacoes('/home/central-notificacoes'),
   conviteAceitar('/convite/aceitar'),
   recuperacaoSenhaEsqueci('/recuperacao-senha/esqueci'),
@@ -166,6 +168,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             path: 'pendencias',
             name: AppRoute.homePendencias.name,
             builder: (context, state) => const HomePendingListPage(),
+          ),
+          GoRoute(
+            path: 'atividades',
+            name: AppRoute.homeAtividades.name,
+            builder: (context, state) => const HomeActivitiesListPage(),
           ),
           GoRoute(
             path: 'central-notificacoes',

@@ -10,8 +10,9 @@ import '../../domain/models/home_models.dart';
 import '../providers/home_providers.dart';
 import '../theme/home_layout.dart';
 import '../theme/home_surface.dart';
+import '../../application/home_section_collapse_store.dart';
+import 'home_expandable_section_header.dart';
 import 'home_pending_item_tile.dart';
-import 'home_section_title.dart';
 
 class HomePendingSection extends ConsumerWidget {
   const HomePendingSection({
@@ -66,12 +67,21 @@ class _PendingSectionChrome extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const HomeSectionTitle(
+        const HomeExpandableSectionHeader(
+          sectionKey: HomeSectionCollapseKey.pending,
           title: 'Minhas Pendências',
           icon: Icons.task_alt_rounded,
         ),
-        SizedBox(height: HomeLayout.pendingItemsGap(viewport)),
-        child,
+        HomeExpandableSectionBody(
+          sectionKey: HomeSectionCollapseKey.pending,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(height: HomeLayout.pendingItemsGap(viewport)),
+              child,
+            ],
+          ),
+        ),
       ],
     );
   }
@@ -96,49 +106,58 @@ class _PendingSectionContent extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        HomeSectionTitle(
+        HomeExpandableSectionHeader(
+          sectionKey: HomeSectionCollapseKey.pending,
           title: 'Minhas Pendências',
           icon: Icons.task_alt_rounded,
           trailing: showViewAll
               ? _ViewAllLink(totalCount: items.length)
               : null,
         ),
-        SizedBox(height: HomeLayout.pendingItemsGap(viewport)),
-        if (items.isEmpty)
-          const _PendingEmptyState()
-        else
-          DecoratedBox(
-            decoration: HomeSurface.sectionListDecoration(context),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(HomeSurface.minimalRadius),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (isRefreshing)
-                    LinearProgressIndicator(
-                      minHeight: 2,
-                      backgroundColor: Colors.transparent,
-                      color: HomeSurface.iconAccent(context)
-                          .withValues(alpha: 0.65),
+        HomeExpandableSectionBody(
+          sectionKey: HomeSectionCollapseKey.pending,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(height: HomeLayout.pendingItemsGap(viewport)),
+              if (items.isEmpty)
+                const _PendingEmptyState()
+              else
+                DecoratedBox(
+                  decoration: HomeSurface.sectionListDecoration(context),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(HomeSurface.minimalRadius),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (isRefreshing)
+                          LinearProgressIndicator(
+                            minHeight: 2,
+                            backgroundColor: Colors.transparent,
+                            color: HomeSurface.iconAccent(context)
+                                .withValues(alpha: 0.65),
+                          ),
+                        for (var i = 0; i < preview.length; i++) ...[
+                          HomePendingItemTile(
+                            item: preview[i],
+                            compact: true,
+                            verticalPadding:
+                                HomeLayout.pendingTileVerticalPadding(viewport),
+                          ),
+                          if (i < preview.length - 1)
+                            Divider(
+                              height: 1,
+                              thickness: 1,
+                              color: HomeSurface.listDivider(context),
+                            ),
+                        ],
+                      ],
                     ),
-                  for (var i = 0; i < preview.length; i++) ...[
-                    HomePendingItemTile(
-                      item: preview[i],
-                      compact: true,
-                      verticalPadding:
-                          HomeLayout.pendingTileVerticalPadding(viewport),
-                    ),
-                    if (i < preview.length - 1)
-                      Divider(
-                        height: 1,
-                        thickness: 1,
-                        color: HomeSurface.listDivider(context),
-                      ),
-                  ],
-                ],
-              ),
-            ),
+                  ),
+                ),
+            ],
           ),
+        ),
       ],
     );
   }

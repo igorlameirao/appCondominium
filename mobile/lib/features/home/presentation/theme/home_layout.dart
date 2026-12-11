@@ -27,9 +27,9 @@ abstract final class HomeLayout {
 
   static const int pendingPreviewLimit = 2;
 
-  static const double mainShortcutRowGap = 6;
-  static const double mainShortcutMinHeight = 74;
-  static const double mainShortcutMinHeightRelaxed = 78;
+  static const double mainShortcutRowGap = 4;
+  static const double mainShortcutMinHeight = 68;
+  static const double mainShortcutMinHeightRelaxed = 72;
   static const double quickAccessMinHeight = 72;
   static const double quickAccessMinHeightRelaxed = 76;
   static const double shortcutIconSize = 26;
@@ -75,16 +75,24 @@ abstract final class HomeLayout {
       _lerpMetric(viewport, AppSpacing.xs, AppSpacing.sm);
 
   static double gapBetweenMajorSections(BoxConstraints viewport) =>
-      _lerpMetric(viewport, 10, AppSpacing.md.toDouble());
+      _lerpMetric(viewport, 8, 12);
+
+  /// Altura mínima suave do corpo do card (sem altura fixa rígida).
+  static double financialCardBodyMinHeight(BoxConstraints viewport) =>
+      _lerpMetric(viewport, 118, 128);
+
+  /// Altura máxima das barras (proporcional ao valor, sem reservar vazio abaixo).
+  static double financialBarMaxHeight(BoxConstraints viewport) =>
+      _lerpMetric(viewport, 38, 44);
 
   static double pageBottomPadding(BoxConstraints viewport) =>
       _lerpMetric(viewport, AppSpacing.sm, AppSpacing.md.toDouble());
 
   static double quickAccessTitleGap(BoxConstraints viewport) =>
-      _lerpMetric(viewport, AppSpacing.xs, AppSpacing.sm);
+      _lerpMetric(viewport, 4, AppSpacing.xs);
 
   static double pendingItemsGap(BoxConstraints viewport) =>
-      _lerpMetric(viewport, AppSpacing.xxs, AppSpacing.xs);
+      _lerpMetric(viewport, 4, 6);
 
   static double mainShortcutMinHeightFor(BoxConstraints viewport) =>
       _lerpMetric(viewport, mainShortcutMinHeight, mainShortcutMinHeightRelaxed);
@@ -124,13 +132,16 @@ abstract final class HomeLayout {
       _lerpMetric(viewport, 3, 6);
 
   static double shortcutCardVerticalPadding(BoxConstraints viewport) =>
-      _lerpMetric(viewport, AppSpacing.xs, AppSpacing.xs + 2);
+      _lerpMetric(viewport, 4, 6);
+
+  static double activityTileVerticalPadding(BoxConstraints viewport) =>
+      _lerpMetric(viewport, 6, AppSpacing.xs);
 
   static double quickAccessCardVerticalPadding(BoxConstraints viewport) =>
       _lerpMetric(viewport, AppSpacing.xs + 2, AppSpacing.sm);
 
   static double pendingTileVerticalPadding(BoxConstraints viewport) =>
-      _lerpMetric(viewport, AppSpacing.xs, AppSpacing.xs + 2);
+      _lerpMetric(viewport, 6, AppSpacing.xs);
 
   /// Rótulo exibido (ex.: id `correspondencias` permanece nos modelos).
   static String shortcutDisplayLabel(String label) {

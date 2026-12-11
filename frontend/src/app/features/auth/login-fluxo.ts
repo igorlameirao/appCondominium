@@ -54,8 +54,15 @@ export function mensagemErroLogin(e: unknown): string {
     return msg || 'Não foi possível conectar ao servidor. Verifique a rede e se a API está no ar.';
   }
   const body = err?.error;
-  const msg = typeof body === 'string' ? body : body?.title ?? body?.message;
-  return msg || 'E-mail ou senha inválidos. Tente novamente.';
+  if (body && typeof body === 'object') {
+    const o = body as { message?: string; title?: string };
+    const message = typeof o.message === 'string' ? o.message.trim() : '';
+    const title = typeof o.title === 'string' ? o.title.trim() : '';
+    if (message) return message;
+    if (title && title.toLowerCase() !== 'erro') return title;
+  }
+  if (typeof body === 'string' && body.trim()) return body.trim();
+  return 'E-mail ou senha inválidos. Tente novamente.';
 }
 
 /** Um perfil autentica. Mais de um exige a escolha. Nenhum usa o perfil padrão do servidor. */

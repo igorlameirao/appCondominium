@@ -53,7 +53,11 @@ public class AuthController : ControllerBase
     public record LoginResponse(string Token, uint IdCondominio, string Perfil, string Nome, bool AcessoTotal, IReadOnlyList<string> Permissoes);
     public record TrocarCondominioRequest(uint IdCondominio, uint? IdPerfil = null);
     public record TrocarPerfilRequest(uint IdPerfil);
-    public record MinhaUnidadeItem(uint IdUnidade, string Descricao, uint? IdVinculo = null);
+    public record MinhaUnidadeItem(
+        uint IdUnidade,
+        string Descricao,
+        uint? IdVinculo = null,
+        bool PodeVerFinanceiroUnidade = false);
 
     [AllowAnonymous]
     [HttpPost("vinculos")]
@@ -194,6 +198,30 @@ public class AuthController : ControllerBase
         }
 
         var hoje = PessoaVinculoAtivo.HojeUtc();
+        var vinculosAtivosCondominio = await _db.PessoaVinculo.IgnoreQueryFilters()
+            .AsNoTracking()
+            .Where(v => v.IdPessoa == idPessoa
+                        && v.IdCondominio == idCondominio
+                        && v.DataInicio != null
+                        && v.DataInicio <= hoje
+                        && (v.DataFim == null || v.DataFim >= hoje))
+            .ToListAsync(ct);
+
+        var idsPjRepresentadas = FinanceiroUnidadeElegibilidade.IdsPessoaJuridicaRepresentadas(
+            vinculosAtivosCondominio);
+        var proprietariosPjRepresentados = idsPjRepresentadas.Count == 0
+            ? new List<PessoaVinculo>()
+            : await _db.PessoaVinculo.IgnoreQueryFilters()
+                .AsNoTracking()
+                .Where(v => idsPjRepresentadas.Contains(v.IdPessoa!.Value)
+                            && v.IdCondominio == idCondominio
+                            && v.IdUnidade != null
+                            && v.CodigoPapelVinculo == PapelVinculoCodigos.Proprietario
+                            && v.DataInicio != null
+                            && v.DataInicio <= hoje
+                            && (v.DataFim == null || v.DataFim >= hoje))
+                .ToListAsync(ct);
+
         var raw = await (
             from v in _db.PessoaVinculo.IgnoreQueryFilters()
             join u in _db.Unidade.IgnoreQueryFilters() on v.IdUnidade equals u.IdUnidade
@@ -226,11 +254,15 @@ public class AuthController : ControllerBase
             .Select(g =>
             {
                 var morador = g.FirstOrDefault(x => x.CodigoPapelVinculo == PapelVinculoCodigos.Morador);
-                var row = morador ?? g.First();
+                var podeVer = FinanceiroUnidadeElegibilidade.PodeVerFinanceiroUnidade(
+                    g.Key,
+                    vinculosAtivosCondominio,
+                    proprietariosPjRepresentados);
                 return new MinhaUnidadeItem(
                     g.Key,
                     map[g.Key],
-                    morador?.IdVinculo);
+                    morador?.IdVinculo,
+                    podeVer);
             })
             .ToList();
 

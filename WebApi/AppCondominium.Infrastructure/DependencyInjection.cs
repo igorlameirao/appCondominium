@@ -107,13 +107,10 @@ public static partial class DependencyInjection
         var connectionString = config.GetConnectionString("DefaultConnection")
             ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
 
-        var csb = new MySqlConnectionStringBuilder(connectionString);
-        var tunnel = SshMySqlTunnel.StartIfConfigured(config, csb.Server, csb.Port);
+        var (tunnel, csb) = SshMySqlTunnel.ResolveConnection(config, connectionString);
         if (tunnel != null)
         {
             services.AddSingleton(tunnel);
-            csb.Server = "127.0.0.1";
-            csb.Port = tunnel.LocalPort;
             connectionString = csb.ConnectionString;
         }
 

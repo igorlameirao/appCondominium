@@ -18,7 +18,7 @@ public class RdsIntegrationTests
     private static bool Habilitado =>
         string.Equals(Environment.GetEnvironmentVariable("APP_INTEGRATION_RDS"), "1", StringComparison.Ordinal);
 
-    private static IServiceProvider CriarServicos()
+    public static IServiceProvider CriarServicos()
     {
         var apiDir = EncontrarApiDir();
         var config = new ConfigurationBuilder()
@@ -30,6 +30,7 @@ public class RdsIntegrationTests
 
         var services = new ServiceCollection();
         services.AddLogging();
+        services.AddSingleton<IConfiguration>(config);
         services.AddInfrastructure(config);
         return services.BuildServiceProvider(validateScopes: true);
     }

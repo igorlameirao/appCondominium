@@ -49,28 +49,6 @@ abstract final class HomeDemoData {
         sortOrder: 3,
       ),
     ],
-    mainShortcuts: [
-      HomeShortcutItem(
-        id: 'reservas',
-        label: 'Reservas',
-        icon: Icons.calendar_month_rounded,
-      ),
-      HomeShortcutItem(
-        id: 'correspondencias',
-        label: 'Encomendas',
-        icon: Icons.mail_outline_rounded,
-      ),
-      HomeShortcutItem(
-        id: 'ocorrencias',
-        label: 'Chamados',
-        icon: Icons.support_agent_outlined,
-      ),
-      HomeShortcutItem(
-        id: 'financeiro',
-        label: 'Financeiro',
-        icon: Icons.account_balance_wallet_outlined,
-      ),
-    ],
     pendingItems: [
       HomePendingItem(
         id: 'taxa-condominio',
@@ -93,26 +71,40 @@ abstract final class HomeDemoData {
         ),
       ),
     ],
-    quickAccessItems: [
-      HomeQuickAccessItem(
-        id: 'visitantes',
-        label: 'Visitantes',
-        icon: Icons.people_outline_rounded,
+    condominiumServices: [
+      HomeCondominiumServiceItem(
+        id: 'controle-acesso',
+        label: 'Controle de acesso',
+        icon: Icons.badge_outlined,
+        comingSoon: true,
       ),
-      HomeQuickAccessItem(
-        id: 'autorizacoes',
-        label: 'Autorizações',
-        icon: Icons.door_front_door_outlined,
+      HomeCondominiumServiceItem(
+        id: 'encomendas',
+        label: 'Encomendas',
+        icon: Icons.inventory_2_outlined,
       ),
-      HomeQuickAccessItem(
+      HomeCondominiumServiceItem(
+        id: 'chamados',
+        label: 'Chamados',
+        icon: Icons.support_agent_outlined,
+      ),
+      HomeCondominiumServiceItem(
+        id: 'reservas',
+        label: 'Reservas',
+        icon: Icons.calendar_month_rounded,
+        comingSoon: true,
+      ),
+      HomeCondominiumServiceItem(
+        id: 'financeiro',
+        label: 'Financeiro',
+        icon: Icons.account_balance_wallet_outlined,
+        comingSoon: true,
+      ),
+      HomeCondominiumServiceItem(
         id: 'documentos',
         label: 'Documentos',
         icon: Icons.folder_open_outlined,
-      ),
-      HomeQuickAccessItem(
-        id: 'sindico',
-        label: 'Síndico',
-        icon: Icons.support_agent_rounded,
+        comingSoon: true,
       ),
     ],
     announcements: HomeAnnouncementsPromo(
@@ -225,7 +217,45 @@ abstract final class HomeDemoData {
     ),
   ];
 
-  static const bottomNavItems = [
+  static const bottomNavItemsWithFinancialAccess = [
+    HomeBottomNavItem(
+      destination: HomeBottomNavDestination.encomendas,
+      label: 'Encomendas',
+      icon: Icons.inventory_2_outlined,
+    ),
+    HomeBottomNavItem(
+      destination: HomeBottomNavDestination.ocorrencias,
+      label: 'Chamados',
+      icon: Icons.support_agent_outlined,
+    ),
+    HomeBottomNavItem(
+      destination: HomeBottomNavDestination.inicio,
+      label: 'Início',
+      icon: Icons.home_rounded,
+    ),
+    HomeBottomNavItem(
+      destination: HomeBottomNavDestination.financeiro,
+      label: 'Financeiro',
+      icon: Icons.account_balance_wallet_outlined,
+    ),
+    HomeBottomNavItem(
+      destination: HomeBottomNavDestination.mais,
+      label: 'Mais',
+      icon: Icons.apps_rounded,
+    ),
+  ];
+
+  static const bottomNavItemsWithoutFinancialAccess = [
+    HomeBottomNavItem(
+      destination: HomeBottomNavDestination.encomendas,
+      label: 'Encomendas',
+      icon: Icons.inventory_2_outlined,
+    ),
+    HomeBottomNavItem(
+      destination: HomeBottomNavDestination.ocorrencias,
+      label: 'Chamados',
+      icon: Icons.support_agent_outlined,
+    ),
     HomeBottomNavItem(
       destination: HomeBottomNavDestination.inicio,
       label: 'Início',
@@ -235,16 +265,6 @@ abstract final class HomeDemoData {
       destination: HomeBottomNavDestination.reservas,
       label: 'Reservas',
       icon: Icons.calendar_month_rounded,
-    ),
-    HomeBottomNavItem(
-      destination: HomeBottomNavDestination.ocorrencias,
-      label: 'Chamados',
-      icon: Icons.support_agent_outlined,
-    ),
-    HomeBottomNavItem(
-      destination: HomeBottomNavDestination.financeiro,
-      label: 'Financeiro',
-      icon: Icons.account_balance_wallet_outlined,
     ),
     HomeBottomNavItem(
       destination: HomeBottomNavDestination.mais,
