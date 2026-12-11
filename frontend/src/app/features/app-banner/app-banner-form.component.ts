@@ -130,7 +130,7 @@ interface AppBannerFormModel {
           <nav class="cad-breadcrumb" aria-label="Navegação estrutural">
             <a routerLink="/inicio"><app-icone nome="home" [tamanho]="14" /> Início</a>
             <app-icone class="cad-breadcrumb__sep" nome="chevron-right" [tamanho]="14" />
-            <a routerLink="/app-banner">Banners do app</a>
+            <a routerLink="/app-banner">Banners</a>
             <app-icone class="cad-breadcrumb__sep" nome="chevron-right" [tamanho]="14" />
             <span aria-current="page">{{ isEdit ? 'Editar' : 'Novo' }}</span>
           </nav>
@@ -240,7 +240,7 @@ interface AppBannerFormModel {
                           {{ explicacaoDestino }}
                         </p>
                         <p class="app-banner-form__descricao-dica app-banner-form__ajuda-par">
-                          Exibida na tela de detalhes do aplicativo e incluída nos e-mails de destaque, quando houver conteúdo.
+                          Exibida na tela de detalhes no mobile e no painel Início e incluída nos e-mails de destaque, quando houver conteúdo.
                         </p>
                         <div class="form-group app-banner-form__fld-rota" *ngIf="model.tipoDestino === destinoRota">
                           <label for="ab-rota">Rota interna</label>
@@ -389,7 +389,7 @@ interface AppBannerFormModel {
                     </app-app-banner-pub-secao>
 
                     <app-app-banner-pub-secao titulo="Público-alvo" icone="users" idTitulo="ab-sec-pub">
-                      <p class="app-banner-form__secao-dica">Defina quem enxerga o destaque no aplicativo.</p>
+                      <p class="app-banner-form__secao-dica">Defina quem enxerga o destaque no mobile e no painel Início.</p>
                       <div class="form-group fg-col-12">
                         <label id="ab-publico-label" class="visually-hidden">Público-alvo</label>
                         <div class="cad-segment" role="radiogroup" aria-labelledby="ab-publico-label"

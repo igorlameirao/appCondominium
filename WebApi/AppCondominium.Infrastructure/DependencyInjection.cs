@@ -15,6 +15,8 @@ using AppCondominium.Infrastructure.Services.Sync;
 using AppCondominium.Infrastructure.Firebase;
 using AppCondominium.Infrastructure.Services.Email;
 using AppCondominium.Infrastructure.Storage;
+using AppCondominium.Application.Meteorologia;
+using AppCondominium.Infrastructure.Services.Meteorologia;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -43,6 +45,17 @@ public static partial class DependencyInjection
         services.AddScoped<Repositories.FuncaoColaboradorRepository>();
         services.AddScoped<IFornecedorConsultaService, FornecedorConsultaService>();
         services.AddHttpClient();
+        services.AddMemoryCache();
+        services.Configure<MetNorwayOptions>(config.GetSection(MetNorwayOptions.SectionName));
+        services.AddHttpClient("MetNorway", (sp, client) =>
+        {
+            var ua = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<MetNorwayOptions>>().Value.UserAgent;
+            client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", ua);
+            client.DefaultRequestHeaders.TryAddWithoutValidation("Accept", "application/json");
+        });
+        services.AddScoped<OpenMeteoGeocodingClient>();
+        services.AddScoped<MetNorwayLocationForecastClient>();
+        services.AddScoped<IPrevisaoTempoService, PrevisaoTempoService>();
         services.AddScoped<CnpjService>();
         services.AddScoped<BancoCodigoService>();
         services.AddScoped<IPessoaEnderecoService, PessoaEnderecoService>();

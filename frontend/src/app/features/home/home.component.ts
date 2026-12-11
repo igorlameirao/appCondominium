@@ -1,7 +1,11 @@
-import { Component } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Subject, takeUntil } from 'rxjs';
 import { Icone } from '../../shared/icone';
+import { InicioBannerCarouselComponent } from './inicio-banner-carousel.component';
+import { InicioWelcomeCardComponent } from './inicio-welcome-card.component';
+import { InicioDashboardBannersService } from './inicio-dashboard-banners.service';
+import { InicioBannerViewModel } from './inicio-banner.model';
 
 interface KpiCard {
   rotulo: string;
@@ -31,10 +35,30 @@ interface BlocoOcupacao {
 @Component({
   selector: 'app-home',
   standalone: true,
-  imports: [CommonModule, RouterLink, Icone],
+  imports: [CommonModule, Icone, InicioBannerCarouselComponent, InicioWelcomeCardComponent],
   templateUrl: './home.component.html',
+  host: {
+    class: 'home-dashboard-host',
+  },
 })
-export class HomeComponent {
+export class HomeComponent implements OnInit, OnDestroy {
+  private readonly destroy$ = new Subject<void>();
+
+  banners: InicioBannerViewModel[] = [];
+
+  constructor(private readonly inicioBanners: InicioDashboardBannersService) {}
+
+  ngOnInit(): void {
+    this.inicioBanners.items$.pipe(takeUntil(this.destroy$)).subscribe(items => {
+      this.banners = items;
+    });
+    this.inicioBanners.sync();
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
   readonly kpis: KpiCard[] = [
     { rotulo: 'Unidades ativas', valor: '248', variacao: '+3%', tendencia: 'up', icone: 'building' },
     { rotulo: 'Moradores cadastrados', valor: '612', variacao: '+12', tendencia: 'up', icone: 'users' },
