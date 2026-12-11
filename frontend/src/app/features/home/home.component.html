@@ -1,10 +1,7 @@
 <div class="content-wrapper cad-wrapper home-dashboard-wrapper content-wrapper--map-shell">
   <div class="home-dashboard">
-    <header class="cad-cabecalho home-dashboard__cabecalho">
+    <header class="cad-cabecalho home-dashboard__cabecalho home-dashboard__cabecalho--inicio">
       <div>
-        <nav class="cad-breadcrumb" aria-label="Navegação estrutural">
-          <a routerLink="/inicio"><app-icone nome="home" [tamanho]="14" /> Início</a>
-        </nav>
         <h1 class="cad-titulo">Painel do condomínio</h1>
         <p class="cad-subtitulo">Visão geral operacional e financeira. Os valores abaixo são demonstrativos até a integração com os dados reais.</p>
       </div>
@@ -14,14 +11,24 @@
       </p>
     </header>
 
+    <div class="home-dashboard__topo" [class.home-dashboard__topo--sem-banners]="!banners.length">
+      <app-inicio-welcome-card class="home-dashboard__welcome" />
+      <app-inicio-banner-carousel
+        *ngIf="banners.length"
+        class="home-dashboard__destaques"
+        [banners]="banners" />
+    </div>
+
     <div class="home-dashboard__kpis" aria-label="Indicadores principais">
       <article *ngFor="let kpi of kpis" class="home-kpi">
-        <div class="home-kpi__topo">
-          <span class="home-kpi__icone"><app-icone [nome]="kpi.icone" [tamanho]="18" /></span>
-          <span class="home-kpi__variacao" [ngClass]="classeVariacao(kpi.tendencia)">{{ kpi.variacao }}</span>
+        <span class="home-kpi__icone" aria-hidden="true">
+          <app-icone [nome]="kpi.icone" [tamanho]="17" />
+        </span>
+        <div class="home-kpi__texto">
+          <p class="home-kpi__valor">{{ kpi.valor }}</p>
+          <p class="home-kpi__rotulo">{{ kpi.rotulo }}</p>
         </div>
-        <p class="home-kpi__valor">{{ kpi.valor }}</p>
-        <p class="home-kpi__rotulo">{{ kpi.rotulo }}</p>
+        <span class="home-kpi__variacao" [ngClass]="classeVariacao(kpi.tendencia)">{{ kpi.variacao }}</span>
       </article>
     </div>
 
@@ -31,7 +38,9 @@
         <p class="home-painel__sub">Últimos 8 meses (R$ mil)</p>
         <div class="home-barras" role="img" [attr.aria-label]="descricaoBarras">
           <div *ngFor="let item of despesasMensais" class="home-barra">
-            <div class="home-barra__coluna" [style.height.%]="alturaBarra(item.valor)"></div>
+            <div class="home-barra__trilha">
+              <div class="home-barra__coluna" [style.height.%]="alturaBarra(item.valor)"></div>
+            </div>
             <span class="home-barra__rotulo">{{ item.mes }}</span>
           </div>
         </div>

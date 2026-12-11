@@ -1,0 +1,31 @@
+export interface InicioBannerViewModel {
+  idBanner: number;
+  formato: number;
+  titulo: string;
+  subtitulo: string;
+  rotuloAcao: string;
+  descricaoCompletaHtml: string | null;
+  codigoCategoria: number;
+  estiloVisual: number;
+  codigoIcone: string;
+  corDestaque: string;
+  enquadramentoImagemJson: string | null;
+  ordemPrioridade: number;
+  versaoConteudo: number;
+  tipoDestino: number;
+  destinoPayload: string | null;
+  temImagemLateral: boolean;
+  temArteCompleta: boolean;
+  dataFimUtc: Date | null;
+  rotuloCategoria: string;
+  iconeSubtitulo: string;
+  iconeLateral: string;
+  corSecundaria: string;
+  urlLateral: string | null;
+  urlArte: string | null;
+  estiloLateral: Record<string, string>;
+  estiloArte: Record<string, string>;
+  arteUsarContain: boolean;
+  exibirAcao: boolean;
+  isArteCompleta: boolean;
+}

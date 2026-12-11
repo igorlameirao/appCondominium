@@ -67,7 +67,7 @@ export class AppComponent implements OnInit {
       { label: 'Condomínio', route: '/condominio' }
     ]},
     { label: 'Condomínio', icon: 'building', links: [
-      { label: 'Banners do app', route: '/app-banner' },
+      { label: 'Banners', route: '/app-banner' },
       { label: 'Configuração', route: '/configuracaocondominio' }, { label: 'Bloco', route: '/bloco' },
       { label: 'Tipo Unidade', route: '/tipounidade' }, { label: 'Unidade', route: '/unidade' },
       { label: 'Hidrômetro', route: '/hidrometro' }, { label: 'Consumo Água', route: '/consumoagua' }

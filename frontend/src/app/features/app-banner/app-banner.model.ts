@@ -38,6 +38,37 @@ export const APP_BANNER_TIPO_DESTINO = {
 
 export type AppBannerImagemTipo = 'lateral' | 'arte-completa';
 
+/** Resposta de `GET /api/app-banner/ativos` (morador / consumo no app e painel). */
+export interface AppBannerAtivoItem {
+  idBanner: number;
+  formato: number;
+  titulo: string;
+  subtitulo?: string | null;
+  rotuloAcao?: string | null;
+  descricaoCompleta?: string | null;
+  codigoCategoria: number;
+  estiloVisual: number;
+  codigoIcone?: string | null;
+  corDestaque?: string | null;
+  modeloTemplateId?: string | null;
+  enquadramentoImagemJson?: string | null;
+  dataInicio: string;
+  dataFim?: string | null;
+  ordemPrioridade: number;
+  versaoConteudo: number;
+  tipoDestino: number;
+  destinoPayload?: string | null;
+  temImagemLateral: boolean;
+  temArteCompleta: boolean;
+  midiaLateralObjectId?: string | null;
+  midiaArteObjectId?: string | null;
+}
+
+export interface AppBannerAtivosMoradorResposta {
+  revision: number;
+  itens: AppBannerAtivoItem[];
+}
+
 export interface AppBannerListItem {
   idBanner: number;
   situacao: number;

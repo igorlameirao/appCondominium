@@ -330,7 +330,7 @@
     },
     {
       "permissionKey": "APPBANNER",
-      "displayName": "Banners do aplicativo",
+      "displayName": "Banners",
       "permissions": {
         "Visualizar": "Sim",
         "Incluir": "Sim",

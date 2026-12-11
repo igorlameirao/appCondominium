@@ -287,6 +287,51 @@
       "notas": "MDATEC 1.1.0 — homologação final registrada 2026-12-11. Dados demonstrativos do card financeiro exclusivos para homologação interna (homeFinancialDemoDataAllowed); bloqueados em APP_ENV=production/prod mesmo com HOME_FINANCEIRO_DEMO. Documentação canónica: mobile/docs/home-layout-reformulacao.md e docs/homologacao-home-mobile-2026-12-11.md."
     },
     {
+      "id": "inicio-dashboard-angular-reformulacao",
+      "titulo": "Início — Dashboard Angular (reformulação /inicio)",
+      "tipo": "consulta",
+      "statusHomologacao": "homologado",
+      "homologacaoVisual": {
+        "status": "aprovada",
+        "escopo": "Reformulação do painel /inicio: topo 65/35 (boas-vindas | carrossel), altura fixa do topo, card boas-vindas 50/50 com clima, KPIs horizontais, gráficos em grade 1fr/1fr, layout compacto sem breadcrumb, modal Saiba mais com backdrop SGE e carrossel (setas, pausa hover/foco/modal, rotação 6 s). Homologação complementar encerrada sem reprovação pendente (aceite 2026-12-11)."
+      },
+      "homologacaoFuncional": {
+        "status": "aprovada_com_ressalvas",
+        "escopo": "Previsão MET Norway via API painel; banners ativos com revisão TTL; destinos de banner (detalhe, ampliar, rota); pausa e retoma do carrossel homologadas em todas as vias de fecho do modal.",
+        "ressalvas": [
+          "Dois testes manuais de banner formato arte completa não executados; aceite explícito do responsável para encerramento (2026-12-11).",
+          "Confirmar licença comercial gratuita da geocodificação Open-Meteo antes da publicação em produção."
+        ]
+      },
+      "homologacaoResponsiva": {
+        "status": "aprovada",
+        "escopo": "Validação em 1920×1080 e 1366×768 sem scroll vertical desnecessário no painel homologado."
+      },
+      "arquivos": [
+        "frontend/src/app/features/home/home.component.ts",
+        "frontend/src/app/features/home/home.component.html",
+        "frontend/src/styles/inicio-dashboard.css",
+        "frontend/src/app/features/home/inicio-welcome-card.component.ts",
+        "frontend/src/app/features/home/inicio-previsao-tempo.service.ts",
+        "frontend/src/app/features/home/inicio-previsao-tempo.model.ts",
+        "frontend/src/app/features/home/inicio-dashboard-banners.service.ts",
+        "frontend/src/app/features/home/inicio-banner-carousel.component.ts",
+        "frontend/src/app/features/home/inicio-banner-saiba-modal.component.ts",
+        "frontend/src/app/features/home/inicio-banner.mapper.ts",
+        "frontend/src/app/features/home/inicio-banner.model.ts",
+        "frontend/src/app/features/home/inicio-banner-actions.util.ts",
+        "frontend/src/app/features/home/inicio-banner-image-cache.service.ts",
+        "frontend/src/app/features/home/met-symbol-icon.util.ts",
+        "frontend/src/app/features/home/met-symbol-label.util.ts",
+        "WebApi/AppCondominium.API/Controllers/PainelInicioController.cs",
+        "WebApi/AppCondominium.Application/Meteorologia/IPrevisaoTempoService.cs",
+        "WebApi/AppCondominium.Application/Meteorologia/PrevisaoTempoRespostaDto.cs",
+        "WebApi/AppCondominium.Infrastructure/Services/Meteorologia/PrevisaoTempoService.cs",
+        "docs/homologacao-inicio-dashboard-angular-2026-12-11.md"
+      ],
+      "notas": "MDATEC 1.1.0 — homologação definitiva registrada 2026-12-11. Documentação canónica: docs/homologacao-inicio-dashboard-angular-2026-12-11.md. Cadastro/API/mobile de banners fora do escopo de regressão."
+    },
+    {
       "id": "combobox-pesquisa-hibrida",
       "titulo": "Combobox — pesquisa híbrida remota+local (MDATEC v1.0.4)",
       "tipo": "componente-shared",

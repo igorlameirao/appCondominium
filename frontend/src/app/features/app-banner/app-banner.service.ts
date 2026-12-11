@@ -8,6 +8,7 @@ import {
   AppBannerListarResultado,
   AppBannerOrdenacaoItem,
   AppBannerSalvarRequest,
+  AppBannerAtivosMoradorResposta,
 } from './app-banner.model';
 
 @Injectable({ providedIn: 'root' })
@@ -76,6 +77,11 @@ export class AppBannerService {
     const dados = new FormData();
     dados.append('arquivo', arquivo, arquivo.name);
     return this.http.put(`${this.base}/${idBanner}/${tipo}`, dados);
+  }
+
+  /** Banners vigentes para o condomínio / público do usuário logado (mesmo contrato do app mobile). */
+  listarAtivos(): Observable<AppBannerAtivosMoradorResposta> {
+    return this.http.get<AppBannerAtivosMoradorResposta>(`${this.base}/ativos`);
   }
 
   baixarImagem(idBanner: number, tipo: AppBannerImagemTipo, versao?: number): Observable<Blob> {

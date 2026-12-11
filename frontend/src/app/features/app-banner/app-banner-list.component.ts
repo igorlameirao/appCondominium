@@ -116,12 +116,12 @@ import {
           <nav class="cad-breadcrumb" aria-label="Navegação estrutural">
             <a routerLink="/inicio"><app-icone nome="home" [tamanho]="14" /> Início</a>
             <app-icone class="cad-breadcrumb__sep" nome="chevron-right" [tamanho]="14" />
-            <span aria-current="page">Banners do app</span>
+            <span aria-current="page">Banners</span>
           </nav>
           <div class="lst-cabecalho__linha">
             <div>
-              <h1 class="lst-titulo">Banners do aplicativo</h1>
-              <p class="lst-subtitulo">Destaques exibidos no carrossel da home do app</p>
+              <h1 class="lst-titulo">Banners</h1>
+              <p class="lst-subtitulo">Destaques exibidos no aplicativo mobile e no painel Início</p>
             </div>
             <button *ngIf="podeIncluir" type="button" class="btn-novo" (click)="goNovo()">Novo banner</button>
           </div>

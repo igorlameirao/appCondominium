@@ -46,12 +46,12 @@ export class AppBannerUploadDicasComponent {
         'JPG, PNG ou WEBP · máx. 5 MB.',
         'Use boa iluminação e evite imagens desfocadas.',
         'Prefira enquadramento vertical na área lateral do card.',
-        'Evite textos críticos nas bordas; o recorte pode variar no app.',
+        'Evite textos críticos nas bordas; o recorte pode variar nos carrosséis.',
       ];
     }
     return [
       'JPG, PNG ou WEBP · máx. 5 MB.',
-      `Dimensão recomendada: ${BANNER_ARTE_CARROSSEL.rotuloDimensao} (proporção ${BANNER_ARTE_CARROSSEL.proporcaoTexto}), alinhada à altura efetiva do carrossel na Home (100–116 px lógicos no app).`,
+      `Dimensão recomendada: ${BANNER_ARTE_CARROSSEL.rotuloDimensao} (proporção ${BANNER_ARTE_CARROSSEL.proporcaoTexto}), alinhada à altura efetiva dos carrosséis na Home mobile e no painel Início.`,
       'A imagem é exibida em tela cheia, sem textos sobrepostos.',
       'Ajuste o enquadramento somente se precisar reposicionar a arte.',
     ];

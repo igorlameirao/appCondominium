@@ -155,7 +155,7 @@ export const BANNER_TEXTO_RECOMENDADO = {
 } as const;
 
 export const BANNER_NOTIFICACAO_MSG_INSTITUCIONAL =
-  'Há um novo destaque publicado no aplicativo do condomínio.';
+  'Há um novo destaque publicado no condomínio (mobile e painel Início).';
 
 export const CATEGORIA_OPCOES = [
   { valor: 1, rotulo: 'Comunicado' },

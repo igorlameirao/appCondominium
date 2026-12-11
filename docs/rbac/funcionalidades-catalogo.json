@@ -76,7 +76,7 @@
     },
     {
       "permissionKey": "APPBANNER",
-      "displayName": "Banners do aplicativo",
+      "displayName": "Banners",
       "module": "Condominio",
       "tipo": "Administracao",
       "route": "/app-banner",
