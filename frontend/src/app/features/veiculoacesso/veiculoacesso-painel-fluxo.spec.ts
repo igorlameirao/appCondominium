@@ -128,6 +128,123 @@ describe('VeiculoAcessoPainelComponent — fluxo Enter / pré-check', () => {
     expect(component.idUnidadeEntrada).toBe(101);
   }));
 
+  it('pesquisa rápida de veículo ausente troca Pesquisando pelo resultado contextual', fakeAsync(() => {
+    simularPesquisaConcluida();
+    expect(component.feedbackOperacional.titulo).toBe('Veículo localizado');
+    expect(component.feedbackOperacional.detalhe).toContain('não presente');
+    expect(component.feedbackOperacional.tom).not.toBe('processamento');
+  }));
+
+  it('pesquisa de veículo presente informa disponibilidade de saída', fakeAsync(() => {
+    component.placaBusca = 'DEF1234';
+    component.pesquisarPlaca();
+    const pesquisaReq = httpMock.expectOne(r => r.url === `${base}/pesquisa` && r.params.get('placa') === 'DEF1234');
+    pesquisaReq.flush({
+      codigo: VEICULO_ACESSO_CODIGOS.ok,
+      mensagem: 'Veículo localizado.',
+      veiculo: { ...veiculoDef, presente: true, idMovimentacaoAberta: 9 },
+    });
+    tick();
+    fixture.detectChanges();
+    expect(component.feedbackOperacional.titulo).toBe('Veículo localizado');
+    expect(component.feedbackOperacional.detalhe).toContain('presente no condomínio');
+  }));
+
+  it('pesquisa de placa não cadastrada não permanece em processamento', fakeAsync(() => {
+    component.placaBusca = 'ZZZ9Z99';
+    component.pesquisarPlaca();
+    const pesquisaReq = httpMock.expectOne(r => r.url === `${base}/pesquisa` && r.params.get('placa') === 'ZZZ9Z99');
+    pesquisaReq.flush({
+      codigo: VEICULO_ACESSO_CODIGOS.ok,
+      mensagem: 'Não cadastrado',
+      exigeCadastro: true,
+      veiculo: null,
+    });
+    tick();
+    fixture.detectChanges();
+    expect(component.feedbackOperacional.titulo).toBe('Veículo não cadastrado');
+    expect(component.feedbackOperacional.tom).toBe('alerta');
+  }));
+
+  it('pesquisa de veículo inativo troca Pesquisando pelo alerta contextual', fakeAsync(() => {
+    component.placaBusca = 'DEF1234';
+    component.pesquisarPlaca();
+    const pesquisaReq = httpMock.expectOne(r => r.url === `${base}/pesquisa` && r.params.get('placa') === 'DEF1234');
+    pesquisaReq.flush({
+      codigo: VEICULO_ACESSO_CODIGOS.ok,
+      mensagem: 'Veículo localizado.',
+      veiculo: { ...veiculoDef, ativo: false },
+    });
+    tick();
+    fixture.detectChanges();
+    expect(component.feedbackOperacional.titulo).toBe('Veículo localizado');
+    expect(component.feedbackOperacional.detalhe).toContain('inativo');
+    expect(component.feedbackOperacional.tom).toBe('alerta');
+  }));
+
+  it('erro de comunicação na pesquisa encerra o estado Pesquisando', fakeAsync(() => {
+    component.placaBusca = 'DEF1234';
+    component.pesquisarPlaca();
+    const pesquisaReq = httpMock.expectOne(r => r.url === `${base}/pesquisa` && r.params.get('placa') === 'DEF1234');
+    pesquisaReq.flush({ message: 'Falha de rede' }, { status: 500, statusText: 'Erro' });
+    tick();
+    fixture.detectChanges();
+    expect(component.feedbackOperacional.tom).toBe('erro');
+    expect(component.feedbackOperacional.titulo).toBe('Não foi possível concluir a operação');
+  }));
+
+  it('resposta atrasada de pesquisa anterior não sobrescreve a consulta atual', fakeAsync(() => {
+    component.placaBusca = 'AAA1A11';
+    component.pesquisarPlaca();
+    const primeira = httpMock.expectOne(r => r.url === `${base}/pesquisa` && r.params.get('placa') === 'AAA1A11');
+    component.placaBusca = 'DEF1234';
+    component.onPlacaAlterada();
+    component.pesquisarPlaca();
+    const segunda = httpMock.expectOne(r => r.url === `${base}/pesquisa` && r.params.get('placa') === 'DEF1234');
+    primeira.flush({
+      codigo: VEICULO_ACESSO_CODIGOS.ok,
+      mensagem: 'Veículo localizado.',
+      veiculo: { ...veiculoDef, placa: 'AAA1A11', presente: true },
+    });
+    tick();
+    segunda.flush({
+      codigo: VEICULO_ACESSO_CODIGOS.ok,
+      mensagem: 'Veículo localizado.',
+      veiculo: veiculoDef,
+    });
+    tick();
+    fixture.detectChanges();
+    expect(component.feedbackOperacional.detalhe).toContain('não presente');
+    expect(component.resultadoPesquisa?.veiculo?.placa).toBe('DEF1234');
+  }));
+
+  it('sucesso permanece até o usuário alterar a placa', fakeAsync(() => {
+    simularPesquisaConcluida();
+    component.registrarEntrada();
+    const pre = httpMock.expectOne(`${base}/entrada/prechecagem`);
+    pre.flush({ codigo: VEICULO_ACESSO_CODIGOS.ok, mensagem: 'Entrada permitida.' });
+    tick();
+    const entradaReq = httpMock.expectOne(`${base}/entrada`);
+    entradaReq.flush({
+      idVeiculoMovimentacao: 99,
+      idVeiculo: 2,
+      placa: 'DEF1234',
+      dataHoraEntrada: new Date().toISOString(),
+      finalidadeEntrada: 1,
+    });
+    const painelReq = httpMock.expectOne(`${base}/painel-operacional`);
+    painelReq.flush({ painel: { presentesTotal: 2, capacidadeGeral: 3, modoControleLimiteVagas: 1 }, presentes: [] });
+    tick();
+    fixture.detectChanges();
+    expect(component.feedbackOperacional.titulo).toBe('Entrada registrada com sucesso');
+    expect(component.placaBusca).toBe('');
+
+    component.placaBusca = 'K';
+    component.onPlacaAlterada();
+    expect(component.feedbackOperacional.titulo).toBe('Aguardando pesquisa');
+    expect(component.resultadoPesquisa).toBeNull();
+  }));
+
   it('não registra entrada sem finalidade selecionada', fakeAsync(() => {
     simularPesquisaConcluida();
     component.finalidadeEntrada = null;
@@ -327,7 +444,7 @@ describe('VeiculoAcessoPainelComponent — fluxo Enter / pré-check', () => {
 
     expect((component as unknown as { bloqueioOperacaoPrincipal: boolean }).bloqueioOperacaoPrincipal).toBeFalse();
     expect(component.feedbackOperacional.tom).toBe('sucesso');
-    expect(component.feedbackOperacional.titulo).toBe('ENTRADA REGISTRADA');
+    expect(component.feedbackOperacional.titulo).toBe('Entrada registrada com sucesso');
     expect(component.finalidadeEntrada).toBeNull();
   }));
 
@@ -404,7 +521,7 @@ describe('VeiculoAcessoPainelComponent — fluxo Enter / pré-check', () => {
     const painelReq = httpMock.expectOne(`${base}/painel-operacional`);
     painelReq.flush({ painel: { presentesTotal: 0, capacidadeGeral: 3, modoControleLimiteVagas: 1 }, presentes: [] });
     tick();
-    expect(component.feedbackOperacional.titulo).toBe('SAÍDA REGISTRADA');
+    expect(component.feedbackOperacional.titulo).toBe('Saída registrada com sucesso');
   }));
 
   it('modal aberto: Enter na placa não confirma nem duplica operação', fakeAsync(() => {

@@ -209,10 +209,7 @@ type ModalOperacao =
               aria-live="polite"
               aria-atomic="true"
             >
-              <div
-                class="va-feedback-operacional__miolo"
-                [class.va-feedback-operacional__miolo--vazio]="feedbackOperacional.tom === 'neutro'"
-              >
+              <div class="va-feedback-operacional__miolo">
                 <span
                   class="va-feedback-operacional__spinner lst-btn-spinner lst-btn-spinner--grade"
                   aria-hidden="true"
@@ -221,15 +218,11 @@ type ModalOperacao =
                 <span
                   class="va-feedback-operacional__icone"
                   aria-hidden="true"
-                  *ngIf="feedbackOperacional.tom !== 'processamento' && feedbackOperacional.tom !== 'neutro'"
+                  *ngIf="feedbackOperacional.tom !== 'processamento'"
                 >
                   <app-icone [nome]="iconeFeedbackOperacional" [tamanho]="40" />
                 </span>
-                <span
-                  class="va-feedback-operacional__divisor"
-                  aria-hidden="true"
-                  *ngIf="feedbackOperacional.tom !== 'neutro'"
-                ></span>
+                <span class="va-feedback-operacional__divisor" aria-hidden="true"></span>
                 <div class="va-feedback-operacional__textos">
                   <span class="va-feedback-operacional__titulo">{{ feedbackOperacional.titulo }}</span>
                   <span class="va-feedback-operacional__detalhe" *ngIf="feedbackOperacional.detalhe">{{
@@ -927,11 +920,26 @@ export class VeiculoAcessoPainelComponent implements OnInit, AfterViewInit {
     | null = null;
   limiteUnidadeUi: LimiteUnidadeUiContext | null = null;
   limiteCapacidadeUi: LimiteCapacidadeUiContext | null = null;
-  feedbackOperacional: FeedbackOperacional = { tom: 'neutro', titulo: '', detalhe: '' };
+  feedbackOperacional: FeedbackOperacional = {
+    tom: 'neutro',
+    titulo: VeiculoAcessoPainelComponent.FEEDBACK_ORIENTACAO_TITULO,
+    detalhe: VeiculoAcessoPainelComponent.FEEDBACK_ORIENTACAO_DETALHE,
+  };
   /** Placa normalizada da última pesquisa concluída com sucesso (invalida resultado ao editar). */
   private placaUltimaPesquisa: string | null = null;
   private etapaProcessamento: EtapaProcessamentoVeiculo | null = null;
   private operacaoEntradaSeq = 0;
+  private pesquisaSeq = 0;
+  private operacaoCancelamentoSeq = 0;
+  /** Evita que a limpeza programática da placa após movimentação dispare invalidação de feedback. */
+  private ignorarAlteracaoPlacaProgramatica = false;
+  private placaCampoSincronizada = '';
+  private static readonly FEEDBACK_ORIENTACAO_TITULO = 'Aguardando pesquisa';
+  private static readonly FEEDBACK_ORIENTACAO_DETALHE =
+    'Informe a placa do veículo para consultar sua situação.';
+  private static readonly FEEDBACK_ERRO_TITULO = 'Não foi possível concluir a operação';
+  private static readonly FEEDBACK_MOVIMENTACAO_SUCESSO_DETALHE =
+    'A movimentação do veículo foi registrada.';
   /** Encadeia ação contextual (entrada/saída) quando Enter dispara pesquisa + operação em sequência. */
   private acaoContextualAposPesquisa = false;
   /** Enter na combo aberta seleciona o item e ainda emite enterAvancar — não disparar a operação. */
@@ -971,6 +979,8 @@ export class VeiculoAcessoPainelComponent implements OnInit, AfterViewInit {
         return 'alert';
       case 'erro':
         return 'alert';
+      case 'neutro':
+        return this.feedbackOperacional.titulo === 'Veículo localizado' ? 'check-circle' : 'search';
       default:
         return 'info';
     }
@@ -1181,30 +1191,76 @@ export class VeiculoAcessoPainelComponent implements OnInit, AfterViewInit {
     this.feedbackOperacional = { tom, titulo, detalhe };
   }
 
-  private restaurarFeedbackNeutro(): void {
-    this.definirFeedback('neutro', '', '');
+  private restaurarFeedbackOrientacao(): void {
+    if (this.etapaProcessamento != null) return;
+    this.definirFeedback(
+      'neutro',
+      VeiculoAcessoPainelComponent.FEEDBACK_ORIENTACAO_TITULO,
+      VeiculoAcessoPainelComponent.FEEDBACK_ORIENTACAO_DETALHE,
+    );
+  }
+
+  private exibirFeedbackResultadoPesquisa(): void {
+    if (this.etapaProcessamento != null) return;
+    const r = this.resultadoPesquisa;
+    if (!r) {
+      this.restaurarFeedbackOrientacao();
+      return;
+    }
+    if (r.exigeCadastro) {
+      this.exibirFeedbackOperacionalAlerta(
+        'Veículo não cadastrado',
+        'Utilize a opção Cadastrar veículo para prosseguir.',
+      );
+      return;
+    }
+    const v = r.veiculo;
+    if (!v) {
+      this.restaurarFeedbackOrientacao();
+      return;
+    }
+    if (!v.ativo) {
+      this.exibirFeedbackOperacionalAlerta(
+        'Veículo localizado',
+        'Cadastro inativo. Não é possível registrar movimentação.',
+      );
+      return;
+    }
+    if (v.presente) {
+      this.definirFeedback(
+        'sucesso',
+        'Veículo localizado',
+        'Veículo presente no condomínio. Disponível para registro de saída.',
+      );
+      return;
+    }
+    this.definirFeedback(
+      'neutro',
+      'Veículo localizado',
+      'Veículo não presente. Disponível para registro de entrada.',
+    );
   }
 
   private sincronizarFeedbackComEtapa(): void {
-    const placa = this.placaBusca.trim().toUpperCase() || this.veiculoPesquisa?.placa || '';
-    const modelo = this.fichaComDados && this.veiculoPesquisa ? this.descricaoVeiculo(this.veiculoPesquisa) : '';
-    const detalheVeiculo = [placa, modelo].filter(Boolean).join(' · ');
-
     switch (this.etapaProcessamento) {
       case 'pesquisa':
-        this.definirFeedback('processamento', 'Pesquisando veículo…', placa);
+        this.definirFeedback(
+          'processamento',
+          'Pesquisando veículo…',
+          'Consultando os registros do condomínio.',
+        );
         return;
       case 'verificacao-entrada':
-        this.definirFeedback('processamento', 'Verificando disponibilidade…', detalheVeiculo);
+        this.definirFeedback('processamento', 'Registrando entrada…', 'Aguarde a conclusão da operação.');
         return;
       case 'entrada':
-        this.definirFeedback('processamento', 'Registrando entrada…', detalheVeiculo);
+        this.definirFeedback('processamento', 'Registrando entrada…', 'Aguarde a conclusão da operação.');
         return;
       case 'saida':
-        this.definirFeedback('processamento', 'Registrando saída…', detalheVeiculo || placa);
+        this.definirFeedback('processamento', 'Registrando saída…', 'Aguarde a conclusão da operação.');
         return;
       case 'cancelamento':
-        this.definirFeedback('processamento', 'Cancelando entrada…', placa);
+        this.definirFeedback('processamento', 'Cancelando entrada…', 'Aguarde a conclusão da operação.');
         return;
       default:
         return;
@@ -1216,8 +1272,8 @@ export class VeiculoAcessoPainelComponent implements OnInit, AfterViewInit {
     this.focarPlaca();
   }
 
-  private exibirFeedbackOperacionalErro(titulo: string, detalhe: string): void {
-    this.definirFeedback('erro', titulo, detalhe);
+  private exibirFeedbackOperacionalErro(motivo: string): void {
+    this.definirFeedback('erro', VeiculoAcessoPainelComponent.FEEDBACK_ERRO_TITULO, motivo);
     this.focarPlaca();
   }
 
@@ -1351,10 +1407,34 @@ export class VeiculoAcessoPainelComponent implements OnInit, AfterViewInit {
       this.placaBusca = maiuscula;
     }
     const atual = this.placaBusca.trim().toUpperCase();
-    if (this.placaUltimaPesquisa != null && atual !== this.placaUltimaPesquisa) {
+    if (this.ignorarAlteracaoPlacaProgramatica) {
+      this.placaCampoSincronizada = atual;
+      return;
+    }
+    if (atual === this.placaCampoSincronizada) return;
+    this.placaCampoSincronizada = atual;
+
+    if (this.etapaProcessamento === 'pesquisa' || this.pesquisando) {
+      this.pesquisaSeq++;
+      this.pesquisando = false;
+      this.etapaProcessamento = null;
       this.resultadoPesquisa = null;
       this.placaUltimaPesquisa = null;
       this.redefinirCamposEntradaVazios();
+      this.restaurarFeedbackOrientacao();
+      return;
+    }
+
+    const pesquisaAnterior =
+      this.placaUltimaPesquisa != null && atual !== this.placaUltimaPesquisa;
+    if (pesquisaAnterior || this.resultadoPesquisa != null) {
+      this.pesquisaSeq++;
+      this.resultadoPesquisa = null;
+      this.placaUltimaPesquisa = null;
+      this.redefinirCamposEntradaVazios();
+    }
+    if (this.etapaProcessamento == null && !this.bloqueioOperacaoPrincipal) {
+      this.restaurarFeedbackOrientacao();
     }
   }
 
@@ -1385,7 +1465,7 @@ export class VeiculoAcessoPainelComponent implements OnInit, AfterViewInit {
             this.carregamentoInicialPainel = false;
             return;
           }
-          this.exibirFeedbackOperacionalErro('Falha ao atualizar painel', msg);
+          this.exibirFeedbackOperacionalErro(msg);
         },
       });
   }
@@ -1394,6 +1474,8 @@ export class VeiculoAcessoPainelComponent implements OnInit, AfterViewInit {
     const placa = this.placaBusca.trim();
     if (!placa || this.bloqueioOperacaoPrincipal) return;
     this.acaoContextualAposPesquisa = false;
+    this.placaCampoSincronizada = placa.toUpperCase();
+    const pesquisaSeq = ++this.pesquisaSeq;
     this.etapaProcessamento = 'pesquisa';
     this.sincronizarFeedbackComEtapa();
     this.pesquisando = true;
@@ -1406,6 +1488,7 @@ export class VeiculoAcessoPainelComponent implements OnInit, AfterViewInit {
         timeout(VeiculoAcessoPainelComponent.TIMEOUT_HTTP_MS),
         take(1),
         finalize(() => {
+          if (pesquisaSeq !== this.pesquisaSeq) return;
           this.pesquisando = false;
           if (this.etapaProcessamento === 'pesquisa') {
             this.etapaProcessamento = null;
@@ -1417,24 +1500,26 @@ export class VeiculoAcessoPainelComponent implements OnInit, AfterViewInit {
       )
       .subscribe({
         next: r => {
+          if (pesquisaSeq !== this.pesquisaSeq) return;
           this.resultadoPesquisa = r;
           this.placaUltimaPesquisa = placaNorm;
-          this.placaBusca = placaNorm;
+          this.definirPlacaBuscaProgramatica(placaNorm);
           this.aplicarCamposEntradaParaPesquisa();
-          if (r.exigeCadastro) {
-            this.exibirFeedbackOperacionalAlerta('Veículo não cadastrado', placaNorm);
-          } else if (!this.acaoContextualAposPesquisa) {
-            this.restaurarFeedbackNeutro();
+          this.encerrarEtapaPesquisaSeAtual(pesquisaSeq);
+          if (!this.acaoContextualAposPesquisa) {
+            this.exibirFeedbackResultadoPesquisa();
           }
           this.tentarAcaoContextualAposPesquisaConcluida();
         },
         error: e => {
+          if (pesquisaSeq !== this.pesquisaSeq) return;
           this.acaoContextualAposPesquisa = false;
+          this.encerrarEtapaPesquisaSeAtual(pesquisaSeq);
           const msg =
             e instanceof TimeoutError
               ? 'A pesquisa excedeu o tempo limite. Tente novamente.'
               : mensagemErroApi(e);
-          this.exibirFeedbackOperacionalErro('Falha na pesquisa', msg);
+          this.exibirFeedbackOperacionalErro(msg);
         },
       });
   }
@@ -1443,11 +1528,11 @@ export class VeiculoAcessoPainelComponent implements OnInit, AfterViewInit {
     const v = this.veiculoPesquisa;
     if (!v) return null;
     if (!this.finalidadeSelecionada()) {
-      this.exibirFeedbackOperacionalErro('Finalidade obrigatória', 'Selecione a finalidade da entrada.');
+      this.exibirFeedbackOperacionalErro('Selecione a finalidade da entrada.');
       return null;
     }
     if (this.unidadeObrigatoria && this.idUnidadeEntrada == null) {
-      this.exibirFeedbackOperacionalErro('Unidade obrigatória', 'Informe a unidade para esta finalidade de entrada.');
+      this.exibirFeedbackOperacionalErro('Informe a unidade para esta finalidade de entrada.');
       return null;
     }
     return {
@@ -1512,15 +1597,13 @@ export class VeiculoAcessoPainelComponent implements OnInit, AfterViewInit {
             e instanceof TimeoutError
               ? 'A verificação de entrada excedeu o tempo limite. Tente novamente.'
               : mensagemErroApi(e);
-          this.exibirFeedbackOperacionalErro('Entrada não registrada', msg);
+          this.exibirFeedbackOperacionalErro(msg);
         },
       });
   }
 
   private exibirFeedbackEntradaBloqueada(motivo: string): void {
-    const placa = this.veiculoPesquisa?.placa ?? this.placaBusca.trim().toUpperCase();
-    const detalhe = [placa, motivo].filter(Boolean).join(' · ');
-    this.exibirFeedbackOperacionalErro('ENTRADA BLOQUEADA', detalhe);
+    this.exibirFeedbackOperacionalErro(motivo);
   }
 
   private iniciarVerificacaoEntrada(): void {
@@ -1532,9 +1615,7 @@ export class VeiculoAcessoPainelComponent implements OnInit, AfterViewInit {
   private encerrarVerificacaoEntrada(): void {
     if (this.etapaProcessamento === 'verificacao-entrada') {
       this.etapaProcessamento = null;
-      if (!this.modal) {
-        this.restaurarFeedbackNeutro();
-      }
+      this.exibirFeedbackResultadoPesquisa();
     }
     this.processandoEntrada = false;
   }
@@ -1591,10 +1672,12 @@ export class VeiculoAcessoPainelComponent implements OnInit, AfterViewInit {
       .subscribe({
         next: () => {
           if (operacaoSeq !== this.operacaoEntradaSeq) return;
-          const detalhe = this.detalheFeedbackVeiculoAtual();
           this.recarregarPainel(() => {
             this.limparPesquisa();
-            this.exibirFeedbackOperacionalSucesso('ENTRADA REGISTRADA', detalhe);
+            this.exibirFeedbackOperacionalSucesso(
+              'Entrada registrada com sucesso',
+              VeiculoAcessoPainelComponent.FEEDBACK_MOVIMENTACAO_SUCESSO_DETALHE,
+            );
           });
         },
         error: e => {
@@ -1603,19 +1686,13 @@ export class VeiculoAcessoPainelComponent implements OnInit, AfterViewInit {
             e instanceof TimeoutError
               ? 'O registro de entrada excedeu o tempo limite. Tente novamente.'
               : mensagemErroApi(e);
-          this.exibirFeedbackOperacionalErro('Entrada não registrada', msg);
+          this.exibirFeedbackOperacionalErro(msg);
         },
       });
   }
 
   private detalheFeedbackVeiculo(placa: string, resumo?: string): string {
     return [placa, resumo?.trim()].filter(Boolean).join(' · ');
-  }
-
-  private detalheFeedbackVeiculoAtual(): string {
-    const placa = this.veiculoPesquisa?.placa ?? this.placaBusca.trim().toUpperCase();
-    const resumo = this.veiculoPesquisa ? this.descricaoVeiculo(this.veiculoPesquisa) : '';
-    return this.detalheFeedbackVeiculo(placa, resumo);
   }
 
   registrarSaidaVeiculoPesquisa(): void {
@@ -1694,7 +1771,7 @@ export class VeiculoAcessoPainelComponent implements OnInit, AfterViewInit {
   private executarRegistroSaida(p: Presente, limparPesquisaAposSucesso = false): void {
     if (this.bloqueioOperacaoPrincipal) return;
     this.etapaProcessamento = 'saida';
-    this.definirFeedback('processamento', 'Registrando saída…', this.detalheFeedbackVeiculo(p.placa, this.resumoPresente(p)));
+    this.sincronizarFeedbackComEtapa();
     this.processandoSaida = true;
     this.service
       .confirmarSaida({ idVeiculoMovimentacao: p.idVeiculoMovimentacao })
@@ -1706,16 +1783,18 @@ export class VeiculoAcessoPainelComponent implements OnInit, AfterViewInit {
       )
       .subscribe({
         next: () => {
-          const detalhe = this.detalheFeedbackVeiculo(p.placa, this.resumoPresente(p));
           this.recarregarPainel(() => {
             if (limparPesquisaAposSucesso) {
               this.limparPesquisa();
             }
-            this.exibirFeedbackOperacionalSucesso('SAÍDA REGISTRADA', detalhe);
+            this.exibirFeedbackOperacionalSucesso(
+              'Saída registrada com sucesso',
+              VeiculoAcessoPainelComponent.FEEDBACK_MOVIMENTACAO_SUCESSO_DETALHE,
+            );
           });
         },
         error: e => {
-          this.exibirFeedbackOperacionalErro('Saída não registrada', mensagemErroApi(e));
+          this.exibirFeedbackOperacionalErro(mensagemErroApi(e));
         },
       });
   }
@@ -1724,8 +1803,7 @@ export class VeiculoAcessoPainelComponent implements OnInit, AfterViewInit {
     const v = this.veiculoPesquisa;
     if (!v || this.bloqueioOperacaoPrincipal || !this.podeOperarSaidaAvulsa) return;
     this.etapaProcessamento = 'saida';
-    const resumo = this.descricaoVeiculo(v);
-    this.definirFeedback('processamento', 'Registrando saída…', this.detalheFeedbackVeiculo(v.placa, resumo));
+    this.sincronizarFeedbackComEtapa();
     this.processandoSaida = true;
     this.service
       .saidaAvulsa({
@@ -1742,16 +1820,18 @@ export class VeiculoAcessoPainelComponent implements OnInit, AfterViewInit {
       )
       .subscribe({
         next: () => {
-          const detalhe = this.detalheFeedbackVeiculo(v.placa, resumo);
           this.recarregarPainel(() => {
             if (limparPesquisaAposSucesso) {
               this.limparPesquisa();
             }
-            this.exibirFeedbackOperacionalSucesso('SAÍDA REGISTRADA', detalhe);
+            this.exibirFeedbackOperacionalSucesso(
+              'Saída registrada com sucesso',
+              VeiculoAcessoPainelComponent.FEEDBACK_MOVIMENTACAO_SUCESSO_DETALHE,
+            );
           });
         },
         error: e => {
-          this.exibirFeedbackOperacionalErro('Saída não registrada', mensagemErroApi(e));
+          this.exibirFeedbackOperacionalErro(mensagemErroApi(e));
         },
       });
   }
@@ -1769,30 +1849,49 @@ export class VeiculoAcessoPainelComponent implements OnInit, AfterViewInit {
     if (!alvo || !this.justificativaCancelamentoValida) return;
     const justificativa = this.justificativaCancelamento.trim();
     this.modal = { tipo: 'cancelar-entrada', fase: 'processando' };
+    const cancelamentoSeq = ++this.operacaoCancelamentoSeq;
+    this.etapaProcessamento = 'cancelamento';
+    this.sincronizarFeedbackComEtapa();
     this.cancelando = true;
     this.service
       .cancelarEntrada(alvo.idVeiculoMovimentacao, { justificativa })
-      .pipe(finalize(() => { this.cancelando = false; }))
+      .pipe(
+        finalize(() => {
+          if (cancelamentoSeq !== this.operacaoCancelamentoSeq) return;
+          this.cancelando = false;
+          if (this.etapaProcessamento === 'cancelamento') {
+            this.etapaProcessamento = null;
+          }
+        }),
+      )
       .subscribe({
         next: () => {
+          if (cancelamentoSeq !== this.operacaoCancelamentoSeq) return;
           this.justificativaCancelamento = '';
-          const detalhe = this.detalheFeedbackVeiculo(alvo.placa, this.resumoPresente(alvo));
+          const detalheModal = this.detalheFeedbackVeiculo(alvo.placa, this.resumoPresente(alvo));
           this.recarregarPainel(() => {
             this.limparPesquisa();
             this.cancelamentoAlvo = null;
+            this.exibirFeedbackOperacionalSucesso(
+              'Entrada cancelada com sucesso',
+              `O cancelamento da movimentação do veículo ${alvo.placa} foi registrado.`,
+            );
             this.modal = {
               tipo: 'cancelar-entrada',
               fase: 'conclusao',
               titulo: 'Entrada cancelada',
-              mensagem: detalhe,
+              mensagem: detalheModal,
             };
           });
         },
         error: e => {
+          if (cancelamentoSeq !== this.operacaoCancelamentoSeq) return;
           this.justificativaCancelamento = justificativa;
           this.cancelamentoAlvo = alvo;
           this.modal = { tipo: 'cancelar-entrada', fase: 'confirmar' };
-          this.toast.showError(mensagemErroApi(e), 'Cancelamento não realizado');
+          const msg = mensagemErroApi(e);
+          this.exibirFeedbackOperacionalErro(msg);
+          this.toast.showError(msg, 'Cancelamento não realizado');
         },
       });
   }
@@ -1948,10 +2047,27 @@ export class VeiculoAcessoPainelComponent implements OnInit, AfterViewInit {
     this.fecharModal();
   }
 
+  private encerrarEtapaPesquisaSeAtual(pesquisaSeq: number): void {
+    if (pesquisaSeq !== this.pesquisaSeq) return;
+    this.pesquisando = false;
+    if (this.etapaProcessamento === 'pesquisa') {
+      this.etapaProcessamento = null;
+    }
+  }
+
+  private definirPlacaBuscaProgramatica(placa: string): void {
+    this.ignorarAlteracaoPlacaProgramatica = true;
+    this.placaBusca = placa;
+    this.placaCampoSincronizada = placa.trim().toUpperCase();
+    queueMicrotask(() => {
+      this.ignorarAlteracaoPlacaProgramatica = false;
+    });
+  }
+
   private limparPesquisa(): void {
     this.resultadoPesquisa = null;
     this.placaUltimaPesquisa = null;
-    this.placaBusca = '';
+    this.definirPlacaBuscaProgramatica('');
     this.redefinirCamposEntradaVazios();
   }
 

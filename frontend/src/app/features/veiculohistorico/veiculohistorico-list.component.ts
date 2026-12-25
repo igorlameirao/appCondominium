@@ -17,6 +17,8 @@ import {
 } from '../../shared/lista-sge/lista-sge-consulta-paginada.util';
 import {
   gradeListaEmAtualizacao,
+  indicadorListaModoSobreposicao,
+  indicadorListaModoVazio,
   iniciarConsultaLista,
   podeDispararConsulta,
   rotuloAreaLista,
@@ -125,82 +127,101 @@ type ModalHistorico =
             </div>
           </div>
           <div class="lst-tabela__scroll vh-hist-scroll" [class.is-atualizando-grade]="atualizandoGrade">
-            <app-lst-indicador-carregamento
-              modo="sobreposicao"
-              [visivel]="loading"
-              [mensagem]="mensagemAreaCarregamento" />
-            <table class="lst-grade vh-grade-historico">
-              <colgroup>
-                <col class="vh-col-placa" />
-                <col class="vh-col-unidade" />
-                <col class="vh-col-entrada" />
-                <col class="vh-col-saida" />
-                <col class="vh-col-finalidade" />
-                <col class="vh-col-tipo" />
-                <col class="vh-col-acoes" />
-              </colgroup>
-              <thead>
-                <tr>
-                  <th scope="col">Placa</th>
-                  <th scope="col">Unidade</th>
-                  <th scope="col">Entrada</th>
-                  <th scope="col">Saída</th>
-                  <th scope="col">Finalidade</th>
-                  <th scope="col">Tipo</th>
-                  <th scope="col" class="lst-grade__acoes">Ações</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr *ngFor="let item of paged?.items">
-                  <td>
-                    <div class="vh-celula-veiculo">
-                      <span class="vh-celula-veiculo__placa">{{ item.placa }}</span>
-                      <span class="vh-celula-veiculo__modelo">{{ resumoVeiculoHistorico(item) }}</span>
-                    </div>
-                  </td>
-                  <td>{{ item.unidadeRotulo || '—' }}</td>
-                  <td>{{ item.dataHoraEntrada ? formatarDataHora(item.dataHoraEntrada) : '—' }}</td>
-                  <td>{{ formatarDataHora(item.dataHoraSaida) }}</td>
-                  <td>{{ rotuloFinalidade(item.finalidadeEntrada) }}</td>
-                  <td class="lst-col--situacao">
-                    <span
-                      class="lst-badge"
-                      [class.lst-badge--neutro]="!item.saidaAvulsa"
-                      [class.lst-badge--aviso]="item.saidaAvulsa"
-                    >{{ rotuloTipoSaida(item) }}</span>
-                  </td>
-                  <td class="lst-grade__acoes">
-                    <div class="lst-acoes" role="group" aria-label="Ações">
-                      <button type="button" class="lst-acao lst-acao--visualizar" title="Ver detalhes" aria-label="Ver detalhes" (click)="verDetalhes(item)" [disabled]="carregandoDetalhe">
-                        <app-icone nome="eye" [tamanho]="16" />
-                      </button>
-                      <button
-                        *ngIf="podeCancelarSaida && item.podeCancelarSaida"
-                        type="button"
-                        class="lst-acao lst-acao--cancelamento vh-acao--cancelamento"
-                        title="Cancelar saída"
-                        aria-label="Cancelar saída"
-                        (click)="abrirCancelamento(item)"
-                        [disabled]="cancelando"
-                      >
-                        <app-icone nome="undo-2" [tamanho]="16" />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-                <tr *ngIf="paged && !loading && !erroCarregamento && !(paged.items?.length)">
-                  <td colspan="7" class="vh-grade-vazio">Nenhum registro encontrado.</td>
-                </tr>
-              </tbody>
-            </table>
-            <div class="lst-vazio lst-vazio--bloco lst-vazio--erro" *ngIf="!loading && erroCarregamento" role="alert">
-              <app-icone nome="alert" [tamanho]="28" />
-              <p class="lst-vazio__titulo">Falha ao carregar</p>
-              <p class="lst-vazio__texto">{{ erroCarregamento }}</p>
-            </div>
+            <ng-container *ngIf="!erroCarregamento; else lstErro">
+              <app-lst-indicador-carregamento
+                *ngIf="indicadorSobreGrade"
+                modo="sobreposicao"
+                [visivel]="loading"
+                [mensagem]="mensagemCarregamentoExibida" />
+              <!-- Grade estrutural sempre presente: largura/cabeçalho não dependem dos registros. -->
+              <table class="lst-grade vh-grade-historico">
+                <colgroup>
+                  <col class="vh-col-placa" />
+                  <col class="vh-col-unidade" />
+                  <col class="vh-col-entrada" />
+                  <col class="vh-col-saida" />
+                  <col class="vh-col-finalidade" />
+                  <col class="vh-col-tipo" />
+                  <col class="vh-col-acoes" />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th scope="col">Placa</th>
+                    <th scope="col">Unidade</th>
+                    <th scope="col">Entrada</th>
+                    <th scope="col">Saída</th>
+                    <th scope="col">Finalidade</th>
+                    <th scope="col">Tipo</th>
+                    <th scope="col" class="lst-grade__acoes">Ações</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let item of paged?.items ?? []">
+                    <td>
+                      <div class="vh-celula-veiculo">
+                        <span class="vh-celula-veiculo__placa">{{ item.placa }}</span>
+                        <span class="vh-celula-veiculo__modelo">{{ resumoVeiculoHistorico(item) }}</span>
+                      </div>
+                    </td>
+                    <td>{{ item.unidadeRotulo || '—' }}</td>
+                    <td>{{ item.dataHoraEntrada ? formatarDataHora(item.dataHoraEntrada) : '—' }}</td>
+                    <td>{{ formatarDataHora(item.dataHoraSaida) }}</td>
+                    <td>{{ rotuloFinalidade(item.finalidadeEntrada) }}</td>
+                    <td class="lst-col--situacao">
+                      <span
+                        class="lst-badge"
+                        [class.lst-badge--neutro]="!item.saidaAvulsa"
+                        [class.lst-badge--aviso]="item.saidaAvulsa"
+                      >{{ rotuloTipoSaida(item) }}</span>
+                    </td>
+                    <td class="lst-grade__acoes">
+                      <div class="lst-acoes" role="group" aria-label="Ações">
+                        <button type="button" class="lst-acao lst-acao--visualizar" title="Ver detalhes" aria-label="Ver detalhes" (click)="verDetalhes(item)" [disabled]="carregandoDetalhe">
+                          <app-icone nome="eye" [tamanho]="16" />
+                        </button>
+                        <button
+                          *ngIf="podeCancelarSaida && item.podeCancelarSaida"
+                          type="button"
+                          class="lst-acao lst-acao--cancelamento vh-acao--cancelamento"
+                          title="Cancelar saída"
+                          aria-label="Cancelar saída"
+                          (click)="abrirCancelamento(item)"
+                          [disabled]="cancelando"
+                        >
+                          <app-icone nome="undo-2" [tamanho]="16" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              <app-lst-indicador-carregamento
+                *ngIf="indicadorAreaVazia"
+                modo="vazio"
+                [visivel]="carregamentoListaAtivo"
+                [mensagem]="mensagemCarregamentoExibida" />
+              <p class="lst-vazio vh-grade-vazio" *ngIf="!carregamentoListaAtivo && !(paged?.items?.length)">
+                Nenhum registro encontrado.
+              </p>
+            </ng-container>
+            <ng-template #lstErro>
+              <div class="lst-vazio lst-vazio--bloco lst-vazio--erro" role="alert">
+                <app-icone nome="alert" [tamanho]="28" />
+                <p class="lst-vazio__titulo">Falha ao carregar</p>
+                <p class="lst-vazio__texto">{{ erroCarregamento }}</p>
+              </div>
+            </ng-template>
           </div>
           <div class="lst-rodape">
-            <app-paginacao modo="sge" rotulo="registros" [pagina]="page" [total]="totalCount" [tamanho]="pageSize" (paginaChange)="loadPage($event, undefined, 'paginar')" [consultaEmAndamento]="loading" />
+            <ng-container *ngIf="rodapeCargaInicial; else rodapePaginacao">
+              <div class="lst-paginacao">
+                <p class="lst-paginacao__resumo">{{ mensagemCarregamentoExibida }}</p>
+                <div class="lst-paginacao__controles" [attr.inert]="''"></div>
+              </div>
+            </ng-container>
+            <ng-template #rodapePaginacao>
+              <app-paginacao modo="sge" rotulo="registros" [pagina]="page" [total]="totalCount" [tamanho]="pageSize" (paginaChange)="loadPage($event, undefined, 'paginar')" [consultaEmAndamento]="loading" />
+            </ng-template>
           </div>
         </section>
       </div>
@@ -576,6 +597,8 @@ type ModalHistorico =
 export class VeiculoHistoricoListComponent implements OnInit, EstadoConsultaLista {
   paged: PagedResult<VeiculoHistorico> | null = null;
   loading = false;
+  /** Até a 1ª `loadPage` após o agendamento do viewport — exibe carregamento sem bloquear `podeDispararConsulta`. */
+  aguardandoCargaInicial = true;
   erroCarregamento: string | null = null;
   motivoConsulta: MotivoConsultaLista | null = null;
   possuiResultadosAnteriores = false;
@@ -591,6 +614,29 @@ export class VeiculoHistoricoListComponent implements OnInit, EstadoConsultaList
 
   get atualizandoGrade(): boolean {
     return gradeListaEmAtualizacao(this);
+  }
+
+  get indicadorSobreGrade(): boolean {
+    return indicadorListaModoSobreposicao(this);
+  }
+
+  get indicadorAreaVazia(): boolean {
+    return indicadorListaModoVazio(this) || (this.aguardandoCargaInicial && !this.possuiResultadosAnteriores);
+  }
+
+  get carregamentoListaAtivo(): boolean {
+    return this.loading || this.aguardandoCargaInicial;
+  }
+
+  get mensagemCarregamentoExibida(): string {
+    if ((this.aguardandoCargaInicial || this.loading) && !this.possuiResultadosAnteriores) {
+      return 'Carregando registros...';
+    }
+    return this.mensagemAreaCarregamento;
+  }
+
+  get rodapeCargaInicial(): boolean {
+    return this.carregamentoListaAtivo && !this.possuiResultadosAnteriores;
   }
 
   page = 1;
@@ -698,6 +744,7 @@ export class VeiculoHistoricoListComponent implements OnInit, EstadoConsultaList
       if (motivo === 'inicial' || motivo === 'redimensionar') return;
     }
     if (!podeDispararConsulta(this, motivo)) return;
+    this.aguardandoCargaInicial = false;
     const paginaPedido = p;
     const tamanhoPedido = tamanhoPagina ?? this.pageSize;
     const pedido = this.sequenciaConsulta.iniciar(paginaPedido, tamanhoPedido);
@@ -721,7 +768,19 @@ export class VeiculoHistoricoListComponent implements OnInit, EstadoConsultaList
       total: this.totalCount,
       tamanhoPagina: this.pageSize,
       itens: this.paged?.items ?? [],
-      carregar: (tamanho: number) => this.loadPage(this.page, tamanho, 'redimensionar'),
+      carregar: (tamanho: number) => {
+        const itens = this.paged?.items ?? [];
+        const todosJaExibidos =
+          this.page === 1 &&
+          this.paged != null &&
+          itens.length === this.totalCount &&
+          tamanho >= itens.length;
+        if (todosJaExibidos) {
+          this.pageSize = tamanho;
+          return;
+        }
+        this.loadPage(this.page, tamanho, 'redimensionar');
+      },
     };
     const agendou = ajustarTamanhoPaginaLista(ctx, novo);
     if (!agendou) {
