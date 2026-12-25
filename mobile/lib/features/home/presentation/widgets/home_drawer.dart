@@ -7,7 +7,9 @@ import 'package:go_router/go_router.dart';
 import '../../../../app/router.dart';
 import '../../../../core/security/permission_extensions.dart';
 import '../../../auth/application/auth_session_notifier.dart';
+import '../../../auth/presentation/login_controller.dart';
 import '../../../context/presentation/context_switch_sheets.dart';
+import '../../../context/presentation/home_context_switch_availability.dart';
 import '../../../../shared/widgets/auth/coming_soon_message.dart';
 import '../providers/home_providers.dart';
 import '../theme/home_surface.dart';
@@ -23,6 +25,7 @@ class HomeDrawer extends ConsumerWidget {
   Future<void> _signOut(BuildContext context, WidgetRef ref) async {
     Navigator.of(context).pop();
     await ref.read(authSessionProvider.notifier).logout();
+    ref.read(loginControllerProvider.notifier).resetAfterLogout();
     if (context.mounted) {
       context.go(AppRoute.login.path);
     }
@@ -34,14 +37,23 @@ class HomeDrawer extends ConsumerWidget {
         Navigator.of(context).pop();
         return;
       case 'trocar-condominio':
+        if (ref.read(homePrincipalCarregandoParaTrocaContextoProvider)) {
+          return;
+        }
         Navigator.of(context).pop();
         showTrocarCondominioSheet(context, ref);
         return;
       case 'trocar-perfil':
+        if (ref.read(homePrincipalCarregandoParaTrocaContextoProvider)) {
+          return;
+        }
         Navigator.of(context).pop();
         showTrocarPerfilSheet(context, ref);
         return;
       case 'trocar-unidade':
+        if (ref.read(homePrincipalCarregandoParaTrocaContextoProvider)) {
+          return;
+        }
         Navigator.of(context).pop();
         showTrocarUnidadeSheet(context, ref);
         return;
@@ -52,6 +64,14 @@ class HomeDrawer extends ConsumerWidget {
       case 'encomendas-portaria':
         Navigator.of(context).pop();
         context.push(AppRoute.portariaEncomendasLista.path);
+        return;
+      case 'veiculos-morador':
+        Navigator.of(context).pop();
+        context.push(AppRoute.veiculosMorador.path);
+        return;
+      case 'veiculos-portaria':
+        Navigator.of(context).pop();
+        context.push(AppRoute.portariaVeiculos.path);
         return;
       case 'chamados':
         Navigator.of(context).pop();
@@ -71,6 +91,8 @@ class HomeDrawer extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final screen = ref.watch(homeScreenDataProvider);
     final auth = ref.watch(authSessionProvider);
+    final trocaContextoBloqueada =
+        ref.watch(homePrincipalCarregandoParaTrocaContextoProvider);
     final groups = ref.watch(homeDrawerNavGroupsProvider).map((group) {
       final items = group.items.where((item) {
         if (item.id == 'encomendas-portaria') {
@@ -79,7 +101,20 @@ class HomeDrawer extends ConsumerWidget {
         if (item.id == 'chamados-portaria') {
           return auth.podeVerChamado;
         }
+        if (item.id == 'veiculos-portaria') {
+          return auth.podeVerVeiculoAcesso;
+        }
         return true;
+      }).map((item) {
+        if (trocaContextoBloqueada && idNavDrawerTrocaContexto(item.id)) {
+          return HomeDrawerNavItem(
+            id: item.id,
+            label: item.label,
+            icon: item.icon,
+            enabled: false,
+          );
+        }
+        return item;
       }).toList();
       return HomeDrawerNavGroup(title: group.title, items: items);
     }).where((g) => g.items.isNotEmpty).toList();

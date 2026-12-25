@@ -702,6 +702,174 @@
         "Aprovar": "Não Aplicável",
         "Imprimir": "Não Aplicável"
       }
+    },
+    {
+      "permissionKey": "VEICULOTIPO",
+      "displayName": "Tipo de Veículo",
+      "permissions": {
+        "Visualizar": "Sim",
+        "Incluir": "Sim",
+        "Alterar": "Sim",
+        "Excluir": "Sim",
+        "Exportar": "Não Aplicável",
+        "Importar": "Não Aplicável",
+        "Aprovar": "Não Aplicável",
+        "Imprimir": "Não Aplicável"
+      }
+    },
+    {
+      "permissionKey": "VEICULOFABRICANTE",
+      "displayName": "Fabricante de Veículo",
+      "permissions": {
+        "Visualizar": "Sim",
+        "Incluir": "Sim",
+        "Alterar": "Sim",
+        "Excluir": "Sim",
+        "Exportar": "Não Aplicável",
+        "Importar": "Não Aplicável",
+        "Aprovar": "Não Aplicável",
+        "Imprimir": "Não Aplicável"
+      }
+    },
+    {
+      "permissionKey": "VEICULOMODELO",
+      "displayName": "Modelo de Veículo",
+      "permissions": {
+        "Visualizar": "Sim",
+        "Incluir": "Sim",
+        "Alterar": "Sim",
+        "Excluir": "Sim",
+        "Exportar": "Não Aplicável",
+        "Importar": "Não Aplicável",
+        "Aprovar": "Não Aplicável",
+        "Imprimir": "Não Aplicável"
+      }
+    },
+    {
+      "permissionKey": "VEICULO",
+      "displayName": "Veículos do condomínio",
+      "permissions": {
+        "Visualizar": "Sim",
+        "Incluir": "Sim",
+        "Alterar": "Sim",
+        "Excluir": "Não Aplicável",
+        "Exportar": "Não Aplicável",
+        "Importar": "Não Aplicável",
+        "Aprovar": "Não Aplicável",
+        "Imprimir": "Não Aplicável"
+      }
+    },
+    {
+      "permissionKey": "VAGA",
+      "displayName": "Vagas",
+      "permissions": {
+        "Visualizar": "Sim",
+        "Incluir": "Sim",
+        "Alterar": "Sim",
+        "Excluir": "Não Aplicável",
+        "Exportar": "Não Aplicável",
+        "Importar": "Não Aplicável",
+        "Aprovar": "Não Aplicável",
+        "Imprimir": "Não Aplicável"
+      }
+    },
+    {
+      "permissionKey": "VEICULOACESSO",
+      "displayName": "Controle de acesso veicular",
+      "permissions": {
+        "Visualizar": "Sim",
+        "Incluir": "Sim",
+        "Alterar": "Sim",
+        "Excluir": "Não Aplicável",
+        "Exportar": "Não Aplicável",
+        "Importar": "Não Aplicável",
+        "Aprovar": "Não Aplicável",
+        "Imprimir": "Não Aplicável"
+      }
+    },
+    {
+      "permissionKey": "VEICULOHISTORICO",
+      "displayName": "Histórico veicular",
+      "permissions": {
+        "Visualizar": "Sim",
+        "Incluir": "Não Aplicável",
+        "Alterar": "Não Aplicável",
+        "Excluir": "Não Aplicável",
+        "Exportar": "Não Aplicável",
+        "Importar": "Não Aplicável",
+        "Aprovar": "Não Aplicável",
+        "Imprimir": "Não Aplicável"
+      }
+    },
+    {
+      "permissionKey": "VEICULOCONFIG",
+      "displayName": "Configuração veículos e vagas",
+      "permissions": {
+        "Visualizar": "Sim",
+        "Incluir": "Não Aplicável",
+        "Alterar": "Sim",
+        "Excluir": "Não Aplicável",
+        "Exportar": "Não Aplicável",
+        "Importar": "Não Aplicável",
+        "Aprovar": "Não Aplicável",
+        "Imprimir": "Não Aplicável"
+      }
+    },
+    {
+      "permissionKey": "VEICULOLIBERACAOEXCEPCIONAL",
+      "displayName": "Liberação excepcional de entrada",
+      "permissions": {
+        "Visualizar": "Não Aplicável",
+        "Incluir": "Sim",
+        "Alterar": "Não Aplicável",
+        "Excluir": "Não Aplicável",
+        "Exportar": "Não Aplicável",
+        "Importar": "Não Aplicável",
+        "Aprovar": "Não Aplicável",
+        "Imprimir": "Não Aplicável"
+      }
+    },
+    {
+      "permissionKey": "VEICULOCANCELAMENTOENTRADA",
+      "displayName": "Cancelamento de entrada veicular",
+      "permissions": {
+        "Visualizar": "Não Aplicável",
+        "Incluir": "Não Aplicável",
+        "Alterar": "Não Aplicável",
+        "Excluir": "Sim",
+        "Exportar": "Não Aplicável",
+        "Importar": "Não Aplicável",
+        "Aprovar": "Não Aplicável",
+        "Imprimir": "Não Aplicável"
+      }
+    },
+    {
+      "permissionKey": "VEICULOCANCELAMENTOSAIDA",
+      "displayName": "Cancelamento de saída veicular",
+      "permissions": {
+        "Visualizar": "Não Aplicável",
+        "Incluir": "Não Aplicável",
+        "Alterar": "Não Aplicável",
+        "Excluir": "Sim",
+        "Exportar": "Não Aplicável",
+        "Importar": "Não Aplicável",
+        "Aprovar": "Não Aplicável",
+        "Imprimir": "Não Aplicável"
+      }
+    },
+    {
+      "permissionKey": "VEICULOSAIDAAVULSA",
+      "displayName": "Saída avulsa veicular",
+      "permissions": {
+        "Visualizar": "Não Aplicável",
+        "Incluir": "Sim",
+        "Alterar": "Não Aplicável",
+        "Excluir": "Não Aplicável",
+        "Exportar": "Não Aplicável",
+        "Importar": "Não Aplicável",
+        "Aprovar": "Não Aplicável",
+        "Imprimir": "Não Aplicável"
+      }
     }
   ]
 }

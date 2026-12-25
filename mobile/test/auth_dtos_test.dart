@@ -38,21 +38,21 @@ void main() {
   test('MinhaUnidadeDto.fromJson aceita idVinculo opcional', () {
     final comVinculo = MinhaUnidadeDto.fromJson({
       'idUnidade': 10,
-      'descricao': 'Bloco A — Apto 101',
+      'descricao': 'Bloco A — Unidade 101',
       'idVinculo': 500,
     });
     expect(comVinculo.idVinculo, 500);
 
     final semVinculo = MinhaUnidadeDto.fromJson({
       'idUnidade': 11,
-      'descricao': 'Bloco B — Apto 202',
+      'descricao': 'Bloco B — Unidade 202',
     });
     expect(semVinculo.idVinculo, isNull);
     expect(semVinculo.podeVerFinanceiroUnidade, isFalse);
 
     final comFinanceiro = MinhaUnidadeDto.fromJson({
       'idUnidade': 12,
-      'descricao': 'Bloco C — Apto 303',
+      'descricao': 'Bloco C — Unidade 303',
       'podeVerFinanceiroUnidade': true,
     });
     expect(comFinanceiro.podeVerFinanceiroUnidade, isTrue);

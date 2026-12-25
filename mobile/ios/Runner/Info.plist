@@ -31,7 +31,7 @@
 		<key>NSFaceIDUsageDescription</key>
 		<string>O AppCondominium pode usar Face ID ou Touch ID para desbloquear o acesso à sua conta de forma segura.</string>
 		<key>NSCameraUsageDescription</key>
-		<string>Fotografar encomendas na portaria e ler QR Code do Passaporte Digital.</string>
+		<string>Fotografar encomendas, ler QR Code do Passaporte Digital e reconhecer placas de veículos na portaria.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
 		<string>Selecionar fotos de encomendas recebidas na portaria.</string>
 		<key>UIApplicationSceneManifest</key>

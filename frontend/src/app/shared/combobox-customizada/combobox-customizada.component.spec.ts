@@ -455,12 +455,57 @@ describe('ComboboxCustomizadaComponent — teclado', () => {
     expect(component.open).toBeFalse();
   });
 
-  it('optionsLoading exibe placeholder de carregamento e desabilita interação', () => {
+  it('optionsLoading exibe placeholder de carregamento, mantém TAB e bloqueia interação', () => {
     component.optionsLoading = true;
     component.placeholder = COMBO_DEPENDENTE_ROTULOS.selecione;
     fixture.detectChanges();
     expect(component.effectivePlaceholder).toBe(COMBO_DEPENDENTE_ROTULOS.carregando);
-    expect(component.interacaoDesabilitada).toBeTrue();
+    expect(component.interacaoBloqueada).toBeTrue();
+    expect(component.campoDesabilitado).toBeFalse();
+    expect(input.disabled).toBeFalse();
+    expect(input.readOnly).toBeTrue();
+    input.dispatchEvent(new FocusEvent('focus'));
+    fixture.detectChanges();
+    expect(component.open).toBeFalse();
+  });
+
+  it('optionsLoading permite Tab e bloqueia teclas de edição/navegação na lista', () => {
+    component.optionsLoading = true;
+    fixture.detectChanges();
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+    const preventTab = spyOn(tab, 'preventDefault').and.callThrough();
+    input.dispatchEvent(tab);
+    expect(preventTab).not.toHaveBeenCalled();
+
+    const seta = new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true });
+    const preventSeta = spyOn(seta, 'preventDefault').and.callThrough();
+    input.dispatchEvent(seta);
+    fixture.detectChanges();
+    expect(preventSeta).toHaveBeenCalled();
+    expect(component.open).toBeFalse();
+  });
+
+  it('optionsLoading ao terminar não rouba foco se o utilizador já saiu do campo', () => {
+    const outro = document.createElement('input');
+    document.body.appendChild(outro);
+    component.optionsLoading = true;
+    fixture.detectChanges();
+    input.focus();
+    outro.focus();
+    expect(document.activeElement).toBe(outro);
+
+    component.optionsLoading = false;
+    component.ngOnChanges({
+      optionsLoading: {
+        currentValue: false,
+        previousValue: true,
+        firstChange: false,
+        isFirstChange: () => false,
+      },
+    });
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(outro);
+    outro.remove();
   });
 
   it('ao digitar sobre valor selecionado não emite selectionChange', () => {

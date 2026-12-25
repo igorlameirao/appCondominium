@@ -380,6 +380,110 @@
     { "permissionKey": "CONSELHEIROS", "displayName": "Conselheiros (legado)", "module": "Pessoas", "tipo": "Tela — contexto", "route": "/gestores", "status": "legado" },
     { "permissionKey": "ADMINISTRADORAS", "displayName": "Administradoras (legado)", "module": "Pessoas", "tipo": "Tela — contexto", "route": "/gestores", "status": "legado" },
     { "permissionKey": "ENTREGADORES", "displayName": "Entregadores", "module": "Pessoas", "tipo": "Tela — contexto", "route": "/entregadores", "status": "ativo" },
-    { "permissionKey": "FUNCAOCOLABORADOR", "displayName": "Função de Colaborador", "module": "Pessoas", "tipo": "Tela — CRUD", "route": "/funcaocolaborador", "status": "ativo" }
+    { "permissionKey": "FUNCAOCOLABORADOR", "displayName": "Função de Colaborador", "module": "Pessoas", "tipo": "Tela — CRUD", "route": "/funcaocolaborador", "status": "ativo" },
+    {
+      "permissionKey": "VEICULOTIPO",
+      "displayName": "Tipo de Veículo",
+      "module": "Plataforma",
+      "tipo": "Tela — CRUD",
+      "route": "/veiculotipo",
+      "status": "ativo"
+    },
+    {
+      "permissionKey": "VEICULOFABRICANTE",
+      "displayName": "Fabricante de Veículo",
+      "module": "Plataforma",
+      "tipo": "Tela — CRUD",
+      "route": "/veiculofabricante",
+      "status": "ativo"
+    },
+    {
+      "permissionKey": "VEICULOMODELO",
+      "displayName": "Modelo de Veículo",
+      "module": "Plataforma",
+      "tipo": "Tela — CRUD",
+      "route": "/veiculomodelo",
+      "status": "ativo"
+    },
+    {
+      "permissionKey": "VEICULO",
+      "displayName": "Veículos do condomínio",
+      "module": "Veículos e Vagas",
+      "tipo": "Tela — CRUD",
+      "route": "/veiculo",
+      "status": "ativo"
+    },
+    {
+      "permissionKey": "VAGA",
+      "displayName": "Vagas",
+      "module": "Veículos e Vagas",
+      "tipo": "Tela — CRUD",
+      "route": "/vaga",
+      "status": "ativo"
+    },
+    {
+      "permissionKey": "VEICULOACESSO",
+      "displayName": "Controle de acesso veicular",
+      "module": "Veículos e Vagas",
+      "tipo": "Operacional",
+      "route": "/veiculoacesso",
+      "status": "ativo"
+    },
+    {
+      "permissionKey": "VEICULOHISTORICO",
+      "displayName": "Histórico veicular",
+      "module": "Veículos e Vagas",
+      "tipo": "Operacional",
+      "route": "/veiculohistorico",
+      "status": "ativo"
+    },
+    {
+      "permissionKey": "VEICULOCONFIG",
+      "displayName": "Configuração veículos e vagas",
+      "module": "Veículos e Vagas",
+      "tipo": "Administracao",
+      "route": "/configuracaocondominio",
+      "status": "ativo"
+    },
+    {
+      "permissionKey": "VEICULOLIBERACAOEXCEPCIONAL",
+      "displayName": "Liberação excepcional de entrada",
+      "module": "Veículos e Vagas",
+      "tipo": "Ação especial",
+      "route": "/veiculoacesso",
+      "status": "ativo"
+    },
+    {
+      "permissionKey": "VEICULOCANCELAMENTOENTRADA",
+      "displayName": "Cancelamento de entrada veicular",
+      "module": "Veículos e Vagas",
+      "tipo": "Ação especial",
+      "route": "/veiculoacesso",
+      "status": "ativo"
+    },
+    {
+      "permissionKey": "VEICULOCANCELAMENTOSAIDA",
+      "displayName": "Cancelamento de saída veicular",
+      "module": "Veículos e Vagas",
+      "tipo": "Ação especial",
+      "route": "/veiculohistorico",
+      "status": "ativo"
+    },
+    {
+      "permissionKey": "VEICULOSAIDAAVULSA",
+      "displayName": "Saída avulsa veicular",
+      "module": "Veículos e Vagas",
+      "tipo": "Ação especial",
+      "route": "/veiculoacesso",
+      "status": "ativo"
+    },
+    {
+      "permissionKey": "AUDITORIALOG",
+      "displayName": "Auditoria",
+      "module": "Administração",
+      "tipo": "Administracao",
+      "route": "/auditoria",
+      "status": "ativo"
+    }
   ]
 }

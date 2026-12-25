@@ -8,6 +8,13 @@ export function rotuloUnidadeExibicao(u: Pick<Unidade, 'idUnidade' | 'numero' | 
   return '—';
 }
 
+/** Exibe quantidade de vagas na listagem; NULL/undefined → travessão; zero mantém «0». */
+export function exibirQtdVagasUnidade(u: Pick<Unidade, 'quantidadeVagas'>): string {
+  const v = u.quantidadeVagas;
+  if (v === null || v === undefined) return '—';
+  return String(v);
+}
+
 export function opcaoComboboxUnidade(u: Unidade): { value: number; label: string } | null {
   if (u.idUnidade == null) return null;
   return { value: u.idUnidade, label: rotuloUnidadeExibicao(u) };

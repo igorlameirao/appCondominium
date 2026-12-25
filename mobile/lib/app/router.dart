@@ -29,6 +29,11 @@ import '../features/chamados/presentation/chamados_list_page.dart';
 import '../features/chamados/presentation/admin/chamado_admin_detalhe_page.dart';
 import '../features/chamados/presentation/admin/chamados_admin_list_page.dart';
 import '../features/chamados/presentation/admin/chamado_admin_novo_page.dart';
+import '../features/veiculos/presentation/veiculos_morador_page.dart';
+import '../features/veiculos/presentation/veiculos_morador_historico_page.dart';
+import '../features/veiculos/presentation/portaria/portaria_veiculos_page.dart';
+import '../features/veiculos/presentation/portaria/portaria_veiculos_presentes_page.dart';
+import '../features/veiculos/presentation/portaria/portaria_veiculos_movimentacoes_page.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -59,7 +64,12 @@ enum AppRoute {
   chamadoDetalhe('/home/chamados/:id'),
   chamadosAdminLista('/home/portaria/chamados'),
   chamadoAdminNovo('/home/portaria/chamados/novo'),
-  chamadoAdminDetalhe('/home/portaria/chamados/:id');
+  chamadoAdminDetalhe('/home/portaria/chamados/:id'),
+  veiculosMorador('/home/veiculos'),
+  veiculosMoradorHistorico('/home/veiculos/historico'),
+  portariaVeiculos('/home/portaria/veiculos'),
+  portariaVeiculosPresentes('/home/portaria/veiculos/presentes'),
+  portariaVeiculosMovimentacoes('/home/portaria/veiculos/movimentacoes');
 
   const AppRoute(this.path);
   final String path;
@@ -255,6 +265,38 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     },
                   ),
                 ],
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'veiculos',
+            name: AppRoute.veiculosMorador.name,
+            builder: (context, state) => const VeiculosMoradorPage(),
+            routes: [
+              GoRoute(
+                path: 'historico',
+                name: AppRoute.veiculosMoradorHistorico.name,
+                builder: (context, state) =>
+                    const VeiculosMoradorHistoricoPage(),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: 'portaria/veiculos',
+            name: AppRoute.portariaVeiculos.name,
+            builder: (context, state) => const PortariaVeiculosPage(),
+            routes: [
+              GoRoute(
+                path: 'presentes',
+                name: AppRoute.portariaVeiculosPresentes.name,
+                builder: (context, state) =>
+                    const PortariaVeiculosPresentesPage(),
+              ),
+              GoRoute(
+                path: 'movimentacoes',
+                name: AppRoute.portariaVeiculosMovimentacoes.name,
+                builder: (context, state) =>
+                    const PortariaVeiculosMovimentacoesPage(),
               ),
             ],
           ),

@@ -19,8 +19,17 @@ import { CondominioContextService } from '../../core/services/condominio-context
 import { LookupService } from '../../core/services/lookup.service';
 import { HugImageUploadComponent } from '../../shared/hug-image-upload/hug-image-upload.component';
 import { HugColorPickerComponent } from '../../shared/hug-color-picker/hug-color-picker.component';
-import { forkJoin, Observable, of, Subscription, switchMap, map } from 'rxjs';
+import { catchError, forkJoin, Observable, of, Subscription, switchMap, map } from 'rxjs';
 import { ChamadoNotificacaoDestinatariosComponent } from '../chamados/chamado-notificacao-destinatarios.component';
+import { VeiculoConfigService } from '../veiculoconfig/veiculoconfig.service';
+import { VeiculoConfig } from '../veiculo/veiculo.model';
+import {
+  MENSAGENS_PADRAO_VEICULO,
+  MODO_CONTROLE_LIMITE_VAGAS_OPCOES,
+  VARIAVEIS_MENSAGEM_VEICULO_CONFIG,
+} from '../veiculo/veiculo.constants';
+import { ComboboxCustomizadaComponent, ComboboxOption } from '../../shared/combobox-customizada/combobox-customizada.component';
+import { mensagemErroApi } from '../veiculos/veiculo-catalogo.model';
 
 type TipoImagem = 'imagem-login' | 'imagem-icone';
 
@@ -36,6 +45,7 @@ type TipoImagem = 'imagem-login' | 'imagem-icone';
     HugImageUploadComponent,
     HugColorPickerComponent,
     ChamadoNotificacaoDestinatariosComponent,
+    ComboboxCustomizadaComponent,
   ],
   host: { class: 'form-page' },
   template: `
@@ -50,7 +60,7 @@ type TipoImagem = 'imagem-login' | 'imagem-icone';
             <span aria-current="page">{{ isEdit ? 'Editar' : 'Nova' }}</span>
           </nav>
           <h1 class="cad-titulo">{{ isEdit ? 'Editar' : 'Nova' }} Configuração do Condomínio</h1>
-          <p class="cad-subtitulo">Defina a identidade visual, as imagens e as regras de retenção do condomínio</p>
+          <p class="cad-subtitulo">Gerencie as configurações gerais e as regras de funcionamento do condomínio.</p>
         </header>
 
         <section class="cad-card form-page">
@@ -84,6 +94,17 @@ type TipoImagem = 'imagem-login' | 'imagem-icone';
               [attr.aria-selected]="abaCad === 'chamados'">
               <app-icone nome="message-square" [tamanho]="16" />
               <span>Chamados</span>
+            </button>
+            <button
+              *ngIf="exibirAbaVeiculos"
+              type="button"
+              role="tab"
+              class="cad-aba"
+              [class.cad-aba--ativa]="abaCad === 'veiculos'"
+              (click)="abaCad = 'veiculos'"
+              [attr.aria-selected]="abaCad === 'veiculos'">
+              <app-icone nome="car" [tamanho]="16" />
+              <span>Veículos e vagas</span>
             </button>
           </div>
           <div class="form-scroll cad-form-scroll">
@@ -171,6 +192,69 @@ type TipoImagem = 'imagem-login' | 'imagem-icone';
                 <app-chamado-notificacao-destinatarios #destinatariosChamado [podeEditar]="canEdit" />
               </div>
 
+              <div class="cad-conteudo" role="tabpanel" [hidden]="abaCad !== 'veiculos'">
+                <div class="cad-secao">
+                  <app-icone class="cad-secao__icone" nome="car" [tamanho]="26" />
+                  <div>
+                    <h2 class="cad-secao__titulo">Veículos e vagas</h2>
+                    <p class="cad-secao__texto">Controle de limite por unidade e mensagens exibidas na portaria.</p>
+                  </div>
+                </div>
+                <div class="form-grid config-condominio-veiculos" *ngIf="veiculoConfig">
+                  <div class="form-group fg-col-12">
+                    <label for="modoControleVagas">Controle de limite de veículos por unidade</label>
+                    <app-combobox-customizada
+                      id="modoControleVagas"
+                      [options]="opcoesModoControleLimite"
+                      [(value)]="veiculoConfig.modoControleLimiteVagas"
+                      [disabled]="!podeEditarVeiculos"
+                      ariaLabel="Controle de limite de veículos por unidade" />
+                  </div>
+                  <div class="form-group fg-col-12">
+                    <label for="msgAlertaUnidade">Mensagem de alerta (limite por unidade)</label>
+                    <textarea
+                      id="msgAlertaUnidade"
+                      class="input-textarea"
+                      name="msgAlertaUnidade"
+                      rows="3"
+                      [(ngModel)]="veiculoConfig.mensagemAlertaLimiteUnidadeVeiculo"
+                      [readonly]="!podeEditarVeiculos"
+                      [placeholder]="mensagensPadrao.alertaUnidade"></textarea>
+                    <p class="config-condominio-retencao__ajuda">
+                      Variáveis disponíveis: {{ variaveisMensagem.alertaUnidade }}.
+                    </p>
+                  </div>
+                  <div class="form-group fg-col-12">
+                    <label for="msgBloqueioUnidade">Mensagem de bloqueio (limite por unidade)</label>
+                    <textarea
+                      id="msgBloqueioUnidade"
+                      class="input-textarea"
+                      name="msgBloqueioUnidade"
+                      rows="3"
+                      [(ngModel)]="veiculoConfig.mensagemBloqueioLimiteUnidadeVeiculo"
+                      [readonly]="!podeEditarVeiculos"
+                      [placeholder]="mensagensPadrao.bloqueioUnidade"></textarea>
+                    <p class="config-condominio-retencao__ajuda">
+                      Variáveis disponíveis: {{ variaveisMensagem.bloqueioUnidade }}.
+                    </p>
+                  </div>
+                  <div class="form-group fg-col-12">
+                    <label for="msgAlertaCapacidade">Mensagem de alerta (capacidade geral)</label>
+                    <textarea
+                      id="msgAlertaCapacidade"
+                      class="input-textarea"
+                      name="msgAlertaCapacidade"
+                      rows="3"
+                      [(ngModel)]="veiculoConfig.mensagemAlertaCapacidadeGeralVeiculo"
+                      [readonly]="!podeEditarVeiculos"
+                      [placeholder]="mensagensPadrao.alertaCapacidade"></textarea>
+                    <p class="config-condominio-retencao__ajuda">
+                      Variáveis disponíveis: {{ variaveisMensagem.alertaCapacidade }}.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
               <div class="cad-conteudo" role="tabpanel" [hidden]="abaCad !== 'retencao'">
                 <div class="cad-secao">
                   <app-icone class="cad-secao__icone" nome="clock" [tamanho]="26" />
@@ -251,7 +335,14 @@ export class ConfiguracaoCondominioFormComponent implements OnInit, OnDestroy {
   @ViewChild('destinatariosChamado') destinatariosChamado?: ChamadoNotificacaoDestinatariosComponent;
 
   model: ConfiguracaoCondominio = { idCondominio: 0, idConfiguracao: 0 };
-  abaCad: 'dados' | 'retencao' | 'chamados' = 'dados';
+  abaCad: 'dados' | 'retencao' | 'chamados' | 'veiculos' = 'dados';
+  veiculoConfig: VeiculoConfig | null = null;
+  readonly mensagensPadrao = MENSAGENS_PADRAO_VEICULO;
+  readonly variaveisMensagem = VARIAVEIS_MENSAGEM_VEICULO_CONFIG;
+  readonly opcoesModoControleLimite: ComboboxOption[] = MODO_CONTROLE_LIMITE_VAGAS_OPCOES.map(m => ({
+    value: m.value,
+    label: m.label,
+  }));
   retencaoHistoricoSelecao = RETENCAO_PADRAO_SISTEMA;
   retencaoFotosSelecao = RETENCAO_PADRAO_SISTEMA;
   readonly sentinelaPadrao = RETENCAO_PADRAO_SISTEMA;
@@ -281,6 +372,7 @@ export class ConfiguracaoCondominioFormComponent implements OnInit, OnDestroy {
 
   constructor(
     private service: ConfiguracaoCondominioService,
+    private veiculoConfigService: VeiculoConfigService,
     private route: ActivatedRoute,
     private router: Router,
     private permissions: PermissionService,
@@ -288,6 +380,17 @@ export class ConfiguracaoCondominioFormComponent implements OnInit, OnDestroy {
     private lookup: LookupService
   ) {
     this.refreshPermissions();
+  }
+
+  get exibirAbaVeiculos(): boolean {
+    return (
+      this.permissions.can('VEICULOCONFIG', 'Visualizar') ||
+      this.permissions.can('CONFIGURACAOCONDOMINIO', 'Visualizar')
+    );
+  }
+
+  get podeEditarVeiculos(): boolean {
+    return this.permissions.can('VEICULOCONFIG', 'Alterar');
   }
 
   get podeGravar(): boolean {
@@ -311,6 +414,12 @@ export class ConfiguracaoCondominioFormComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    if (this.exibirAbaVeiculos) {
+      this.veiculoConfigService.obter().subscribe({
+        next: cfg => (this.veiculoConfig = { ...cfg }),
+        error: () => (this.veiculoConfig = { modoControleLimiteVagas: 0 }),
+      });
+    }
     if (!this.route.snapshot.url.some(s => s.path === 'novo')) this.pageLoad.beginEdit();
 
     const idConfiguracao = this.route.snapshot.paramMap.get('idConfiguracao');
@@ -545,6 +654,16 @@ export class ConfiguracaoCondominioFormComponent implements OnInit, OnDestroy {
     delete this.previewServidor[tipo];
   }
 
+  private salvarVeiculoConfig$(): Observable<void> {
+    if (!this.podeEditarVeiculos || !this.veiculoConfig) return of(void 0);
+    return this.veiculoConfigService.atualizar(this.veiculoConfig).pipe(
+      map(() => void 0),
+      catchError(e => {
+        throw new Error(mensagemErroApi(e));
+      }),
+    );
+  }
+
   private payload(): ConfiguracaoCondominio {
     const p = { ...this.model };
     if (p.corPadrao?.startsWith('#')) p.corPadrao = p.corPadrao.slice(1);
@@ -593,6 +712,7 @@ export class ConfiguracaoCondominioFormComponent implements OnInit, OnDestroy {
           return this.aplicarPendenciasImagem();
         }),
         switchMap(() => this.destinatariosChamado?.salvar$() ?? of(void 0)),
+        switchMap(() => this.salvarVeiculoConfig$()),
       )
       .subscribe({
         next: () => {

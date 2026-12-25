@@ -66,6 +66,8 @@ CREATE TABLE IF NOT EXISTS `Condominio` (
   `AreaTotalEdificada` DECIMAL(10,3) UNSIGNED NOT NULL,
   `AreaTotalUnidades` DECIMAL(10,3) UNSIGNED NULL,
   `QuantidadeTotalUnidades` INT UNSIGNED NULL,
+  `QuantidadeVagas` INT NULL,
+  `ModoControleLimiteVagas` TINYINT UNSIGNED NOT NULL DEFAULT 0,
   `CNPJ` CHAR(14) NULL,
   `Dominio` VARCHAR(255) NOT NULL,
   `Ativo` TINYINT UNSIGNED NOT NULL,
@@ -82,6 +84,9 @@ CREATE TABLE IF NOT EXISTS `ConfiguracaoCondominio` (
   `CorPadrao` CHAR(7) NULL,
   `RetencaoHistoricoEncomendasMeses` INT NULL,
   `RetencaoFotosEncomendasMeses` INT NULL,
+  `MensagemAlertaLimiteUnidadeVeiculo` VARCHAR(500) NULL,
+  `MensagemBloqueioLimiteUnidadeVeiculo` VARCHAR(500) NULL,
+  `MensagemAlertaCapacidadeGeralVeiculo` VARCHAR(500) NULL,
   PRIMARY KEY (`IdConfiguracao`),
   CONSTRAINT `fk_ConfiguracaoCondominio_IdCondominio` FOREIGN KEY (`IdCondominio`) REFERENCES `Condominio` (`IdCondominio`) ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -91,6 +96,7 @@ CREATE TABLE IF NOT EXISTS `Bloco` (
   `Descricao` VARCHAR(100) NOT NULL,
   `IdCondominio` INT UNSIGNED NOT NULL,
   PRIMARY KEY (`IdBloco`),
+  UNIQUE KEY `uq_Bloco_Condo_DescricaoNorm` (`IdCondominio`, (LOWER(TRIM(`Descricao`)))),
   CONSTRAINT `fk_Bloco_IdCondominio` FOREIGN KEY (`IdCondominio`) REFERENCES `Condominio` (`IdCondominio`) ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -424,11 +430,13 @@ CREATE TABLE IF NOT EXISTS `PessoaPermissaoExcecao` (
 CREATE TABLE IF NOT EXISTS `Unidade` (
   `IdUnidade` INT UNSIGNED NOT NULL AUTO_INCREMENT,
   `IdCondominio` INT UNSIGNED NOT NULL,
-  `IdBloco` INT UNSIGNED NOT NULL,
-  `Numero` INT UNSIGNED NULL,
+  `IdBloco` INT UNSIGNED NULL,
+  `Numero` INT UNSIGNED NOT NULL,
   `IdTipoUnidade` INT UNSIGNED NOT NULL,
   `IdHidrometro` INT UNSIGNED NULL,
+  `QuantidadeVagas` INT NULL,
   PRIMARY KEY (`IdUnidade`),
+  UNIQUE KEY `uq_Unidade_Condo_BlocoNumero` (`IdCondominio`, (IFNULL(`IdBloco`, 0)), `Numero`),
   CONSTRAINT `fk_Unidade_IdCondominio` FOREIGN KEY (`IdCondominio`) REFERENCES `Condominio` (`IdCondominio`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `fk_Unidade_IdBloco` FOREIGN KEY (`IdBloco`) REFERENCES `Bloco` (`IdBloco`) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT `fk_Unidade_IdTipoUnidade` FOREIGN KEY (`IdTipoUnidade`) REFERENCES `TipoUnidade` (`IdTipoUnidade`) ON UPDATE CASCADE ON DELETE RESTRICT,
@@ -946,4 +954,100 @@ CREATE TABLE `CondominioAppSyncRevision` (
   CONSTRAINT `fk_CondominioAppSyncRevision_Condominio` FOREIGN KEY (`IdCondominio`) REFERENCES `Condominio` (`IdCondominio`) ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `Veiculo` (
+  `IdVeiculo` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `IdCondominio` INT UNSIGNED NOT NULL,
+  `IdUnidade` INT UNSIGNED NULL,
+  `IdVeiculoModelo` INT UNSIGNED NOT NULL,
+  `Placa` VARCHAR(50) NOT NULL,
+  `Cor` TINYINT UNSIGNED NOT NULL,
+  `Ativo` TINYINT(1) NOT NULL DEFAULT 1,
+  PRIMARY KEY (`IdVeiculo`),
+  UNIQUE KEY `uq_Veiculo_Condo_Placa` (`IdCondominio`, `Placa`),
+  KEY `idx_Veiculo_Condo_Ativo` (`IdCondominio`, `Ativo`),
+  KEY `idx_Veiculo_Unidade` (`IdCondominio`, `IdUnidade`),
+  KEY `idx_Veiculo_Modelo` (`IdVeiculoModelo`),
+  CONSTRAINT `fk_Veiculo_Condominio` FOREIGN KEY (`IdCondominio`) REFERENCES `Condominio` (`IdCondominio`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_Veiculo_Unidade` FOREIGN KEY (`IdUnidade`) REFERENCES `Unidade` (`IdUnidade`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_Veiculo_Modelo` FOREIGN KEY (`IdVeiculoModelo`) REFERENCES `VeiculoModelo` (`IdVeiculoModelo`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `Vaga` (
+  `IdVaga` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `IdCondominio` INT UNSIGNED NOT NULL,
+  `CodigoVaga` VARCHAR(30) NOT NULL,
+  `IdUnidade` INT UNSIGNED NULL,
+  `Status` TINYINT UNSIGNED NOT NULL DEFAULT 1,
+  PRIMARY KEY (`IdVaga`),
+  UNIQUE KEY `uq_Vaga_Condo_Codigo` (`IdCondominio`, `CodigoVaga`),
+  KEY `idx_Vaga_Condo_Unidade` (`IdCondominio`, `IdUnidade`),
+  CONSTRAINT `fk_Vaga_Condominio` FOREIGN KEY (`IdCondominio`) REFERENCES `Condominio` (`IdCondominio`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_Vaga_Unidade` FOREIGN KEY (`IdUnidade`) REFERENCES `Unidade` (`IdUnidade`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `VeiculoMovimentacao` (
+  `IdVeiculoMovimentacao` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `IdCondominio` INT UNSIGNED NOT NULL,
+  `IdVeiculo` INT UNSIGNED NOT NULL,
+  `IdUnidade` INT UNSIGNED NULL,
+  `DataHoraEntrada` DATETIME(3) NOT NULL,
+  `IdPessoaEntrada` INT UNSIGNED NULL,
+  `FinalidadeEntrada` TINYINT UNSIGNED NOT NULL,
+  PRIMARY KEY (`IdVeiculoMovimentacao`),
+  UNIQUE KEY `uq_VeiculoMov_Condo_Veiculo` (`IdCondominio`, `IdVeiculo`),
+  KEY `idx_VeiculoMov_Condo_Unidade` (`IdCondominio`, `IdUnidade`),
+  KEY `idx_VeiculoMov_Veiculo` (`IdVeiculo`),
+  CONSTRAINT `fk_VeiculoMov_Condominio` FOREIGN KEY (`IdCondominio`) REFERENCES `Condominio` (`IdCondominio`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_VeiculoMov_Veiculo` FOREIGN KEY (`IdVeiculo`) REFERENCES `Veiculo` (`IdVeiculo`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_VeiculoMov_Unidade` FOREIGN KEY (`IdUnidade`) REFERENCES `Unidade` (`IdUnidade`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_VeiculoMov_PessoaEntrada` FOREIGN KEY (`IdPessoaEntrada`) REFERENCES `Pessoa` (`IdPessoa`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `VeiculoMovimentacaoHistorico` (
+  `IdVeiculoMovimentacao` BIGINT UNSIGNED NOT NULL,
+  `IdCondominio` INT UNSIGNED NOT NULL,
+  `IdVeiculo` INT UNSIGNED NOT NULL,
+  `IdUnidade` INT UNSIGNED NULL,
+  `DataHoraEntrada` DATETIME(3) NULL,
+  `IdPessoaEntrada` INT UNSIGNED NULL,
+  `FinalidadeEntrada` TINYINT UNSIGNED NOT NULL,
+  `DataHoraSaida` DATETIME(3) NOT NULL,
+  `IdPessoaSaida` INT UNSIGNED NULL,
+  PRIMARY KEY (`IdVeiculoMovimentacao`),
+  KEY `idx_VeiculoMovHist_Condo_Saida` (`IdCondominio`, `DataHoraSaida`),
+  KEY `idx_VeiculoMovHist_Condo_Veiculo` (`IdCondominio`, `IdVeiculo`, `DataHoraSaida`),
+  KEY `idx_VeiculoMovHist_Condo_Unidade` (`IdCondominio`, `IdUnidade`, `DataHoraSaida`),
+  CONSTRAINT `fk_VeiculoMovHist_Condominio` FOREIGN KEY (`IdCondominio`) REFERENCES `Condominio` (`IdCondominio`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_VeiculoMovHist_Veiculo` FOREIGN KEY (`IdVeiculo`) REFERENCES `Veiculo` (`IdVeiculo`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_VeiculoMovHist_Unidade` FOREIGN KEY (`IdUnidade`) REFERENCES `Unidade` (`IdUnidade`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_VeiculoMovHist_PessoaEntrada` FOREIGN KEY (`IdPessoaEntrada`) REFERENCES `Pessoa` (`IdPessoa`) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_VeiculoMovHist_PessoaSaida` FOREIGN KEY (`IdPessoaSaida`) REFERENCES `Pessoa` (`IdPessoa`) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `AuditoriaLog` (
+  `IdAuditoria` bigint unsigned NOT NULL AUTO_INCREMENT,
+  `IdCondominio` int unsigned DEFAULT NULL,
+  `Entidade` varchar(64) NOT NULL,
+  `EntidadeId` varchar(64) NOT NULL,
+  `TipoOperacao` tinyint unsigned NOT NULL,
+  `Acao` varchar(40) NOT NULL,
+  `IdPessoaAtor` int unsigned DEFAULT NULL,
+  `IdVinculoAtor` int unsigned DEFAULT NULL,
+  `IdPerfilAtor` int unsigned DEFAULT NULL,
+  `DataHora` datetime(3) NOT NULL,
+  `Origem` tinyint unsigned NOT NULL,
+  `Ip` varchar(45) DEFAULT NULL,
+  `Dados` json DEFAULT NULL,
+  PRIMARY KEY (`IdAuditoria`),
+  KEY `idx_AuditoriaLog_Condo_Data` (`IdCondominio`,`DataHora`,`IdAuditoria`),
+  KEY `idx_AuditoriaLog_Condo_Entidade` (`IdCondominio`,`Entidade`,`EntidadeId`,`DataHora`),
+  KEY `idx_AuditoriaLog_Condo_Pessoa` (`IdCondominio`,`IdPessoaAtor`,`DataHora`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Imutabilidade mesmo fora do SaveChanges.
+-- Pendência 2026-12-21: criação dos triggers no RDS adiada. Scripts preservados para implantação futura via migrate-auditoria.
+-- CREATE TRIGGER trg_AuditoriaLog_bu BEFORE UPDATE ON AuditoriaLog FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'AuditoriaLog é imutável';
+-- CREATE TRIGGER trg_AuditoriaLog_bd BEFORE DELETE ON AuditoriaLog FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'AuditoriaLog é imutável';
+
 SET FOREIGN_KEY_CHECKS = 1;
+

@@ -9,5 +9,9 @@ public class UnidadeConsultaDto
     public uint? Numero { get; set; }
     public uint? IdTipoUnidade { get; set; }
     public uint? IdHidrometro { get; set; }
+    public int? QuantidadeVagas { get; set; }
+    public string? BlocoDescricao { get; set; }
+    public string? TipoUnidadeDescricao { get; set; }
+    public string? HidrometroIdentificacao { get; set; }
     public string? DescricaoExibicao { get; set; }
 }

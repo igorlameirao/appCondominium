@@ -1,6 +1,6 @@
 namespace AppCondominium.Application.Authorization;
 
-public record PermissionSnapshot(bool AcessoTotal, string Perfil, IReadOnlyList<string> Permissoes);
+public record PermissionSnapshot(bool AcessoTotal, string Perfil, IReadOnlyList<string> Permissoes, uint? IdPerfil = null);
 
 public record PermissaoLinha(
     string PermissionKey,

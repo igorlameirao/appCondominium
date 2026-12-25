@@ -199,6 +199,12 @@ class LoginController extends Notifier<LoginFormState> {
     state = state.copyWith(clearError: true, uiState: LoginUiState.idle);
   }
 
+  /// Limpa credenciais e passos pendentes após logout.
+  void resetAfterLogout() {
+    _clearSensitive();
+    state = const LoginFormState();
+  }
+
   Future<bool> _handleDestino(
     DestinoLogin destino,
     List<CondominioVinculo> vinculos, {

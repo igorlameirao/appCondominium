@@ -53,6 +53,8 @@ dependencies:
   mobile_scanner: ^7.0.1
   path_provider: ^2.1.5
   crypto: ^3.0.7
+  camera: ^0.11.2
+  image: ^4.5.4
 
 dev_dependencies:
   flutter_test:
@@ -82,6 +84,7 @@ flutter:
   assets:
     - assets/images/branding/
     - assets/images/backgrounds/
+    - assets/ocr_debug/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

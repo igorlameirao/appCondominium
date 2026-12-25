@@ -60,41 +60,11 @@ import { EnderecoWidgetComponent } from '../../shared/endereco-widget/endereco-w
               <label>Id</label>
               <input type="text" [value]="isEdit ? pkDisplay : ''" readonly class="readonly" />
             </div>
-            <div class="form-group fg-col-4">
+            <div class="form-group fg-col-6">
               <label>Data Inativação</label>
               <app-campo-data-hora [(ngModel)]="model.dataInativacao" name="dataInativacao" [disabled]="fieldDisabled('dataInativacao')" [feedbackVisual]="true" />
             </div>
-            <div class="form-group fg-col-3">
-              <label>Área Total Unidades</label>
-              <input type="number" [(ngModel)]="model.areaTotalUnidades" name="areaTotalUnidades" step="0.001" [readonly]="fieldDisabled('areaTotalUnidades')" />
-            </div>
-            <div class="form-group fg-col-3">
-              <label>Quantidade Total Unidades</label>
-              <input type="number" [(ngModel)]="model.quantidadeTotalUnidades" name="quantidadeTotalUnidades" [readonly]="fieldDisabled('quantidadeTotalUnidades')" />
-            </div>
-            <div class="condominio-linha-nome-dominio">
-              <div class="form-group">
-                <label>Nome *</label>
-                <input type="text" [(ngModel)]="model.nome" name="nome" maxlength="255" [readonly]="fieldDisabled('nome')" required />
-              </div>
-              <div class="form-group">
-                <label>Domínio *</label>
-                <input type="text" [(ngModel)]="model.dominio" name="dominio" maxlength="255" [readonly]="fieldDisabled('dominio')" required placeholder="ex.: residencial-verde (URL app.../residencial-verde)" />
-              </div>
-            </div>
-            <div class="form-group fg-col-3">
-              <label>CNPJ</label>
-              <app-documento-input [(ngModel)]="model.cNPJ" name="cNPJ" tipo="cnpj" [disabled]="fieldDisabled('cNPJ')" />
-            </div>
-            <div class="form-group fg-col-3">
-              <label>Área Terreno *</label>
-              <input type="number" [(ngModel)]="model.areaTerreno" name="areaTerreno" step="0.001" [readonly]="fieldDisabled('areaTerreno')" required />
-            </div>
-            <div class="form-group fg-col-3">
-              <label>Área Total Edificada *</label>
-              <input type="number" [(ngModel)]="model.areaTotalEdificada" name="areaTotalEdificada" step="0.001" [readonly]="fieldDisabled('areaTotalEdificada')" required />
-            </div>
-            <div class="form-group fg-col-3 fg-label-nowrap">
+            <div class="form-group fg-col-4 fg-label-nowrap">
               <label id="condominio-situacao-label">Situação *</label>
               <div
                 class="cad-segment"
@@ -119,6 +89,44 @@ import { EnderecoWidgetComponent } from '../../shared/endereco-widget/endereco-w
                   (click)="definirAtivo(0)">Inativo</button>
               </div>
               <input type="hidden" [(ngModel)]="model.ativo" name="ativo" required />
+            </div>
+            <div class="condominio-linha-nome-dominio">
+              <div class="form-group">
+                <label>Nome *</label>
+                <input type="text" [(ngModel)]="model.nome" name="nome" maxlength="255" [readonly]="fieldDisabled('nome')" required />
+              </div>
+              <div class="form-group">
+                <label>Domínio *</label>
+                <input type="text" [(ngModel)]="model.dominio" name="dominio" maxlength="255"
+                  [readonly]="campoSomenteLeitura('dominio')" [class.readonly]="campoSomenteLeitura('dominio')" required placeholder="ex.: residencial-verde (URL app.../residencial-verde)" />
+              </div>
+            </div>
+            <div class="form-group fg-col-4">
+              <label>CNPJ</label>
+              <app-documento-input [(ngModel)]="model.cNPJ" name="cNPJ" tipo="cnpj" [disabled]="fieldDisabled('cNPJ') || campoSomenteLeitura('cNPJ')" />
+            </div>
+            <div class="form-group fg-col-4">
+              <label>Área Terreno *</label>
+              <input type="number" [(ngModel)]="model.areaTerreno" name="areaTerreno" step="0.001" [readonly]="fieldDisabled('areaTerreno')" required />
+            </div>
+            <div class="form-group fg-col-4">
+              <label>Área Total Edificada *</label>
+              <input type="number" [(ngModel)]="model.areaTotalEdificada" name="areaTotalEdificada" step="0.001" [readonly]="fieldDisabled('areaTotalEdificada')" required />
+            </div>
+            <div class="form-group fg-col-4">
+              <label>Área Total Unidades</label>
+              <input type="number" [(ngModel)]="model.areaTotalUnidades" name="areaTotalUnidades" step="0.001"
+                [readonly]="campoSomenteLeitura('areaTotalUnidades')" [class.readonly]="campoSomenteLeitura('areaTotalUnidades')" tabindex="-1" />
+            </div>
+            <div class="form-group fg-col-4">
+              <label>Quantidade Total Unidades</label>
+              <input type="number" [(ngModel)]="model.quantidadeTotalUnidades" name="quantidadeTotalUnidades"
+                [readonly]="campoSomenteLeitura('quantidadeTotalUnidades')" [class.readonly]="campoSomenteLeitura('quantidadeTotalUnidades')" tabindex="-1" />
+            </div>
+            <div class="form-group fg-col-4">
+              <label>Quantidade total de vagas</label>
+              <input type="number" min="0" step="1" [(ngModel)]="model.quantidadeVagas" name="quantidadeVagas"
+                [readonly]="fieldDisabled('quantidadeVagas')" />
             </div>
           </div>
           </div>
@@ -174,8 +182,12 @@ export class CondominioFormComponent implements OnInit {
   canDelete = true;
   aba: 'dados' | 'endereco' = 'dados';
   private readonly camposDados = new Set([
-    'dataInativacao', 'areaTotalUnidades', 'quantidadeTotalUnidades', 'nome', 'cNPJ',
+    'dataInativacao', 'areaTotalUnidades', 'quantidadeTotalUnidades', 'quantidadeVagas', 'nome', 'cNPJ',
     'areaTerreno', 'areaTotalEdificada', 'ativo', 'dominio'
+  ]);
+
+  private readonly camposSomenteLeituraEdicao = new Set([
+    'areaTotalUnidades', 'quantidadeTotalUnidades', 'cNPJ', 'dominio', 'ativo',
   ]);
   
 
@@ -227,13 +239,16 @@ export class CondominioFormComponent implements OnInit {
 
   fieldDisabled(field: string): boolean {
     if (!this.canEdit) return true;
-    if (!this.isEdit) return false;
-    const roFields: string[] = ['areaTotalUnidades','quantidadeTotalUnidades','cNPJ','dominio','ativo'];
-    return roFields.includes(field);
+    return false;
+  }
+
+  campoSomenteLeitura(field: string): boolean {
+    if (!this.canEdit) return true;
+    return this.isEdit && this.camposSomenteLeituraEdicao.has(field);
   }
 
   get situacaoDesabilitada(): boolean {
-    return this.fieldDisabled('ativo');
+    return this.campoSomenteLeitura('ativo');
   }
 
   definirAtivo(valor: 0 | 1): void {
@@ -254,6 +269,11 @@ export class CondominioFormComponent implements OnInit {
     if (!f.valid) {
       this.aba = this.abaDoErro(f);
       this.toast.showError('Preencha os campos obrigatórios antes de gravar.');
+      return;
+    }
+    if (!this.quantidadeVagasValida()) {
+      this.aba = 'dados';
+      this.toast.showError('Quantidade total de vagas deve ser um inteiro maior ou igual a zero, ou deixe em branco.');
       return;
     }
     const numeroTexto = String(this.model.numeroEndereco ?? '').trim();
@@ -328,9 +348,18 @@ export class CondominioFormComponent implements OnInit {
     });
   }
 
+  private quantidadeVagasValida(): boolean {
+    const v = this.model.quantidadeVagas;
+    if (v === null || v === undefined) return true;
+    return Number.isFinite(v) && v >= 0 && Number.isInteger(v);
+  }
+
   private payloadParaGravar(): Condominio {
     const payload: Condominio = { ...this.model, ativo: this.model.ativo === 0 ? 0 : 1 };
     if (!this.isEdit) delete payload.idCondominio;
+    if (this.model.quantidadeVagas === null || this.model.quantidadeVagas === undefined) {
+      payload.quantidadeVagas = null;
+    }
     (Object.keys(payload) as (keyof Condominio)[]).forEach(chave => {
       if (payload[chave] === '') delete payload[chave];
     });

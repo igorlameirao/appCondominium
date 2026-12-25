@@ -8,6 +8,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/constants/asset_paths.dart';
 import '../../../units/application/selected_unit_notifier.dart';
 import '../../../context/presentation/context_switch_sheets.dart';
+import '../../../context/presentation/home_context_switch_availability.dart';
 import '../../domain/models/home_models.dart';
 import '../providers/conta_foto_perfil_provider.dart';
 import '../providers/home_notification_badge_provider.dart';
@@ -31,6 +32,8 @@ class HomeHeader extends ConsumerWidget {
     final singleCondominio =
         vinculos != null && vinculos.length <= 1;
     final showCondominioSwitcher = !singleCondominio;
+    final trocaContextoBloqueada =
+        ref.watch(homePrincipalCarregandoParaTrocaContextoProvider);
     final badgeCount = ref.watch(homeNotificationBadgeCountProvider);
 
     return Row(
@@ -76,7 +79,9 @@ class HomeHeader extends ConsumerWidget {
               _CondominiumNameRow(
                 name: condominium.name,
                 showSwitcher: showCondominioSwitcher,
-                onTap: () => showTrocarCondominioSheet(context, ref),
+                onTap: showCondominioSwitcher && !trocaContextoBloqueada
+                    ? () => showTrocarCondominioSheet(context, ref)
+                    : null,
               ),
             ],
           ),
@@ -118,7 +123,7 @@ class _CondominiumNameRow extends StatelessWidget {
 
   final String name;
   final bool showSwitcher;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -150,7 +155,7 @@ class _CondominiumNameRow extends StatelessWidget {
     }
 
     return Semantics(
-      button: true,
+      button: onTap != null,
       label: 'Trocar condomínio. Atual: $name',
       child: InkWell(
       onTap: onTap,

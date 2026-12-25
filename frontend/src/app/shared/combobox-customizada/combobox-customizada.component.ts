@@ -77,7 +77,8 @@ const MAX_ENTRADAS_CACHE_REMOTO = 32;
     <div
       class="combo"
       [class.aberto]="open"
-      [class.desabilitado]="interacaoDesabilitada"
+      [class.desabilitado]="campoDesabilitado || optionsLoading"
+      [class.combo--aguardando-opcoes]="optionsLoading"
       [class.combo--invalido]="invalido"
       [class.combo--acima]="abreAcima">
       <div class="combo-display" #display>
@@ -89,24 +90,28 @@ const MAX_ENTRADAS_CACHE_REMOTO = 32;
           [(ngModel)]="search"
           [ngModelOptions]="{ standalone: true }"
           (mousedown)="aoMouseDownInput($event)"
-          (focus)="abrir()"
+          (focus)="aoFocoInput()"
           (blur)="onInputBlur()"
           (input)="onSearch()"
           (keydown)="aoKeydown($event)"
+          (paste)="aoColar($event)"
           role="combobox"
           [attr.aria-expanded]="open"
           [attr.aria-controls]="listboxId"
           [attr.aria-activedescendant]="activeDescendantId"
           [attr.aria-autocomplete]="'list'"
+          [attr.aria-busy]="optionsLoading || null"
+          [attr.aria-disabled]="campoDesabilitado || null"
           [placeholder]="effectivePlaceholder"
-          [disabled]="interacaoDesabilitada"
+          [disabled]="campoDesabilitado"
+          [readonly]="optionsLoading"
           [required]="required"
           [attr.aria-label]="ariaLabel || null"
           autocomplete="off" />
         <button
           type="button"
           class="combo-clear"
-          *ngIf="allowClear && temValorSelecionado && !interacaoDesabilitada"
+          *ngIf="allowClear && temValorSelecionado && !interacaoBloqueada"
           (mousedown)="$event.preventDefault()"
           (click)="clear()"
           tabindex="-1"
@@ -121,7 +126,7 @@ const MAX_ENTRADAS_CACHE_REMOTO = 32;
           ▼
         </button>
       </div>
-      @if (open && !interacaoDesabilitada) {
+      @if (open && !interacaoBloqueada) {
         <div class="combo-panel" #painel [ngStyle]="painelEstilo">
           <div class="combo-lista" role="listbox" [attr.id]="listboxId">
             @for (o of visibleOptions; track o.value; let i = $index) {
@@ -302,8 +307,18 @@ export class ComboboxCustomizadaComponent implements ControlValueAccessor, OnCha
     return this.inputId || this.name;
   }
 
+  /** `disabled` nativo no input — remove o campo da ordem de tabulação. */
+  get campoDesabilitado(): boolean {
+    return this.disabled || this.optionsBlocked;
+  }
+
+  /** Bloqueia abertura, seleção e edição (inclui carregamento de opções dependentes). */
+  get interacaoBloqueada(): boolean {
+    return this.campoDesabilitado || this.optionsLoading;
+  }
+
   get interacaoDesabilitada(): boolean {
-    return this.disabled || this.optionsBlocked || this.optionsLoading;
+    return this.interacaoBloqueada;
   }
 
   get effectivePlaceholder(): string {
@@ -344,7 +359,7 @@ export class ComboboxCustomizadaComponent implements ControlValueAccessor, OnCha
   }
 
   get invalido(): boolean {
-    if (this.interacaoDesabilitada) return false;
+    if (this.interacaoBloqueada) return false;
     return this.required && this.valorConsideradoVazio(this.value);
   }
 
@@ -495,8 +510,29 @@ export class ComboboxCustomizadaComponent implements ControlValueAccessor, OnCha
     this.fechar();
   }
 
+  aoFocoInput(): void {
+    if (this.interacaoBloqueada) return;
+    this.abrir();
+  }
+
+  aoColar(ev: ClipboardEvent): void {
+    if (this.optionsLoading) ev.preventDefault();
+  }
+
   aoKeydown(ev: KeyboardEvent): void {
-    if (this.interacaoDesabilitada) return;
+    if (this.campoDesabilitado) return;
+    if (this.optionsLoading) {
+      if (ev.key === 'Tab') {
+        if (this.open) {
+          this.pulouCommitNoBlur = true;
+          this.syncSearchFromValue();
+          this.fechar();
+        }
+        return;
+      }
+      ev.preventDefault();
+      return;
+    }
     switch (ev.key) {
       case 'ArrowDown':
         ev.preventDefault();
@@ -532,7 +568,7 @@ export class ComboboxCustomizadaComponent implements ControlValueAccessor, OnCha
 
   aoEnter(ev: Event): void {
     const tecla = ev as KeyboardEvent;
-    if (tecla.shiftKey || this.interacaoDesabilitada) return;
+    if (tecla.shiftKey || this.interacaoBloqueada) return;
     if (this.open) {
       ev.preventDefault();
       ev.stopPropagation();
@@ -573,7 +609,7 @@ export class ComboboxCustomizadaComponent implements ControlValueAccessor, OnCha
 
   /** Recolhe ao clicar na área de texto com o painel já aberto (combo local). Em busca remota com mínimo atingido, mantém o painel para não ocultar resultados durante a digitação. */
   aoMouseDownInput(event: MouseEvent): void {
-    if (this.interacaoDesabilitada) return;
+    if (this.interacaoBloqueada) return;
     if (
       this.open &&
       this.buscaRemotaAtiva &&
@@ -590,7 +626,7 @@ export class ComboboxCustomizadaComponent implements ControlValueAccessor, OnCha
   alternarPainelSeta(event: MouseEvent): void {
     event.preventDefault();
     event.stopPropagation();
-    if (this.interacaoDesabilitada) return;
+    if (this.interacaoBloqueada) return;
     if (this.open) {
       this.fechar();
       return;
@@ -605,7 +641,7 @@ export class ComboboxCustomizadaComponent implements ControlValueAccessor, OnCha
       this.recolocandoFoco = false;
       return;
     }
-    if (this.interacaoDesabilitada) return;
+    if (this.interacaoBloqueada) return;
     this.cvaOnTouched();
     this.open = true;
     this.filtrarPorTexto = false;
@@ -657,6 +693,7 @@ export class ComboboxCustomizadaComponent implements ControlValueAccessor, OnCha
   }
 
   onSearch(): void {
+    if (this.optionsLoading) return;
     this.filtrarPorTexto = true;
     if (this.fetchItems) {
       this.aplicarFiltroHibridoRemoto();
@@ -1027,7 +1064,7 @@ export class ComboboxCustomizadaComponent implements ControlValueAccessor, OnCha
   }
 
   private executarFetchInterno(cargaInicial: boolean, consultaEfetiva?: string): void {
-    if (!this.fetchItems || this.interacaoDesabilitada) return;
+    if (!this.fetchItems || this.interacaoBloqueada) return;
     const q = cargaInicial ? '' : (consultaEfetiva ?? this.search.trim());
     const min = this.minBuscaEfetivo;
     if (!cargaInicial && min > 0 && q.length < min) return;
@@ -1151,7 +1188,7 @@ export class ComboboxCustomizadaComponent implements ControlValueAccessor, OnCha
 
   /** Com input focado e termo válido, exibe o painel (loading/resultados) sem exigir novo clique. */
   private garantirPainelAbertoNaBuscaRemota(): void {
-    if (!this.buscaRemotaAtiva || this.interacaoDesabilitada) return;
+    if (!this.buscaRemotaAtiva || this.interacaoBloqueada) return;
     if (this.search.trim().length < this.minBuscaEfetivo) return;
     if (!this.inputBuscaTemFoco()) return;
 

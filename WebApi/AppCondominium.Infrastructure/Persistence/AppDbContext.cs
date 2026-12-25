@@ -16,6 +16,8 @@ public partial class AppDbContext
         _tenantContext = tenantContext;
     }
 
+    public DbSet<AuditoriaLog> AuditoriaLog { get; set; } = null!;
+
     public DbSet<Pessoa> Pessoa { get; set; } = null!;
     public DbSet<PerfilAcesso> PerfilAcesso { get; set; } = null!;
     public DbSet<PermissionKey> PermissionKey { get; set; } = null!;
@@ -52,6 +54,13 @@ public partial class AppDbContext
     public DbSet<ChamadoNotificacaoEntrega> ChamadoNotificacaoEntrega { get; set; } = null!;
     public DbSet<AppBanner> AppBanner { get; set; } = null!;
     public DbSet<CondominioAppSyncRevision> CondominioAppSyncRevision { get; set; } = null!;
+    public DbSet<VeiculoTipo> VeiculoTipo { get; set; } = null!;
+    public DbSet<VeiculoFabricante> VeiculoFabricante { get; set; } = null!;
+    public DbSet<VeiculoModelo> VeiculoModelo { get; set; } = null!;
+    public DbSet<Veiculo> Veiculo { get; set; } = null!;
+    public DbSet<Vaga> Vaga { get; set; } = null!;
+    public DbSet<VeiculoMovimentacao> VeiculoMovimentacao { get; set; } = null!;
+    public DbSet<VeiculoMovimentacaoHistorico> VeiculoMovimentacaoHistorico { get; set; } = null!;
 
     partial void ConfigureEntityKeys(ModelBuilder modelBuilder);
     partial void ConfigureTenantQueryFilters(ModelBuilder modelBuilder);
@@ -329,6 +338,37 @@ public partial class AppDbContext
             e.HasQueryFilter(x => x.IdCondominio == CurrentTenantId);
         });
 
+        modelBuilder.Entity<VeiculoTipo>(e =>
+        {
+            e.ToTable("VeiculoTipo");
+            e.HasKey(x => x.IdVeiculoTipo);
+            e.Property(x => x.Nome).HasMaxLength(50).IsRequired();
+            e.HasIndex(x => x.Nome).IsUnique().HasDatabaseName("uq_VeiculoTipo_Nome");
+            e.HasIndex(x => x.Ativo).HasDatabaseName("idx_VeiculoTipo_Ativo");
+        });
+
+        modelBuilder.Entity<VeiculoFabricante>(e =>
+        {
+            e.ToTable("VeiculoFabricante");
+            e.HasKey(x => x.IdVeiculoFabricante);
+            e.Property(x => x.Nome).HasMaxLength(100).IsRequired();
+            e.HasIndex(x => x.Nome).HasDatabaseName("idx_VeiculoFabricante_Nome");
+            e.HasIndex(x => x.Excluido).HasDatabaseName("idx_VeiculoFabricante_Excluido");
+        });
+
+        modelBuilder.Entity<VeiculoModelo>(e =>
+        {
+            e.ToTable("VeiculoModelo");
+            e.HasKey(x => x.IdVeiculoModelo);
+            e.Property(x => x.Nome).HasMaxLength(100).IsRequired();
+            e.HasIndex(x => new { x.IdVeiculoFabricante, x.Nome }).HasDatabaseName("idx_VeiculoModelo_Fab_Nome");
+            e.HasIndex(x => x.Excluido).HasDatabaseName("idx_VeiculoModelo_Excluido");
+            e.HasOne(x => x.Fabricante).WithMany(f => f.Modelos).HasForeignKey(x => x.IdVeiculoFabricante)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Tipo).WithMany(t => t.Modelos).HasForeignKey(x => x.IdVeiculoTipo)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
         modelBuilder.Entity<Chamado>(e =>
         {
             e.ToTable("Chamado");
@@ -455,6 +495,81 @@ public partial class AppDbContext
             b.Property(e => e.Ativo).IsRequired();
             b.HasIndex(e => e.CodigoBanco).IsUnique().HasDatabaseName("uq_Banco_CodigoBanco");
             b.HasIndex(e => e.ISPB).IsUnique().HasDatabaseName("uq_Banco_ISPB");
+        });
+
+        modelBuilder.Entity<Veiculo>(e =>
+        {
+            e.ToTable("Veiculo");
+            e.HasKey(x => x.IdVeiculo);
+            e.Property(x => x.Placa).HasMaxLength(50).IsRequired();
+            e.HasIndex(x => new { x.IdCondominio, x.Placa }).IsUnique()
+                .HasDatabaseName("uq_Veiculo_Condo_Placa");
+            e.HasOne(x => x.Modelo).WithMany().HasForeignKey(x => x.IdVeiculoModelo)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasOne(x => x.Unidade).WithMany().HasForeignKey(x => x.IdUnidade)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasQueryFilter(x => x.IdCondominio == CurrentTenantId);
+        });
+
+        modelBuilder.Entity<Vaga>(e =>
+        {
+            e.ToTable("Vaga");
+            e.HasKey(x => x.IdVaga);
+            e.Property(x => x.CodigoVaga).HasMaxLength(30).IsRequired();
+            e.HasIndex(x => new { x.IdCondominio, x.CodigoVaga }).IsUnique()
+                .HasDatabaseName("uq_Vaga_Condo_Codigo");
+            e.HasOne(x => x.Unidade).WithMany().HasForeignKey(x => x.IdUnidade)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasQueryFilter(x => x.IdCondominio == CurrentTenantId);
+        });
+
+        modelBuilder.Entity<VeiculoMovimentacao>(e =>
+        {
+            e.ToTable("VeiculoMovimentacao");
+            e.HasKey(x => x.IdVeiculoMovimentacao);
+            e.Property(x => x.IdVeiculoMovimentacao).ValueGeneratedOnAdd();
+            e.Property(x => x.DataHoraEntrada).HasColumnType("datetime(3)");
+            e.HasIndex(x => new { x.IdCondominio, x.IdVeiculo }).IsUnique()
+                .HasDatabaseName("uq_VeiculoMov_Condo_Veiculo");
+            e.HasOne(x => x.Veiculo).WithMany().HasForeignKey(x => x.IdVeiculo)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasQueryFilter(x => x.IdCondominio == CurrentTenantId);
+        });
+
+        modelBuilder.Entity<VeiculoMovimentacaoHistorico>(e =>
+        {
+            e.ToTable("VeiculoMovimentacaoHistorico");
+            e.HasKey(x => x.IdVeiculoMovimentacao);
+            e.Property(x => x.IdVeiculoMovimentacao).ValueGeneratedNever();
+            e.Property(x => x.DataHoraEntrada).HasColumnType("datetime(3)");
+            e.Property(x => x.DataHoraSaida).HasColumnType("datetime(3)");
+            e.HasOne(x => x.Veiculo).WithMany().HasForeignKey(x => x.IdVeiculo)
+                .OnDelete(DeleteBehavior.Restrict);
+            e.HasIndex(x => new { x.IdCondominio, x.DataHoraSaida })
+                .HasDatabaseName("idx_VeiculoMovHist_Condo_Saida");
+            e.HasQueryFilter(x => x.IdCondominio == CurrentTenantId);
+        });
+
+        modelBuilder.Entity<AuditoriaLog>(e =>
+        {
+            e.ToTable("AuditoriaLog");
+            e.HasKey(x => x.IdAuditoria);
+            e.Property(x => x.IdAuditoria).ValueGeneratedOnAdd();
+            e.Property(x => x.Entidade).HasMaxLength(64).IsRequired();
+            e.Property(x => x.EntidadeId).HasMaxLength(64).IsRequired();
+            e.Property(x => x.TipoOperacao).HasConversion<byte>();
+            e.Property(x => x.Acao).HasMaxLength(40).IsRequired();
+            e.Property(x => x.DataHora).HasColumnType("datetime(3)");
+            e.Property(x => x.Origem).HasConversion<byte>();
+            e.Property(x => x.Ip).HasMaxLength(45);
+            e.Property(x => x.Dados).HasColumnType("json");
+            e.HasIndex(x => new { x.IdCondominio, x.DataHora, x.IdAuditoria })
+                .HasDatabaseName("idx_AuditoriaLog_Condo_Data");
+            e.HasIndex(x => new { x.IdCondominio, x.Entidade, x.EntidadeId, x.DataHora })
+                .HasDatabaseName("idx_AuditoriaLog_Condo_Entidade");
+            e.HasIndex(x => new { x.IdCondominio, x.IdPessoaAtor, x.DataHora })
+                .HasDatabaseName("idx_AuditoriaLog_Condo_Pessoa");
+            e.HasQueryFilter(x => x.IdCondominio == CurrentTenantId);
         });
 
         base.OnModelCreating(modelBuilder);

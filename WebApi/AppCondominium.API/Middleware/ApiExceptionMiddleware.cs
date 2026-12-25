@@ -182,14 +182,47 @@ public sealed class ApiExceptionMiddleware
         return false;
     }
 
+    private static string MensagemDuplicidadeCodigoVaga(string mysql)
+    {
+        // Formato típico: Duplicate entry '1-VAGA-001' for key 'uq_Vaga_Condo_Codigo'
+        const string marker = "Duplicate entry '";
+        var i = mysql.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
+        if (i >= 0)
+        {
+            var start = i + marker.Length;
+            var end = mysql.IndexOf('\'', start);
+            if (end > start)
+            {
+                var entry = mysql[start..end];
+                var sep = entry.IndexOf('-');
+                if (sep >= 0 && sep < entry.Length - 1)
+                {
+                    var codigo = entry[(sep + 1)..];
+                    if (!string.IsNullOrWhiteSpace(codigo))
+                        return $"Já existe uma vaga cadastrada com o código {codigo} neste condomínio.";
+                }
+            }
+        }
+
+        return "Já existe uma vaga cadastrada com este código neste condomínio.";
+    }
+
     private static string MensagemDuplicidade(string mysql)
     {
         if (mysql.Contains("IdxCKTipoUnidade", StringComparison.OrdinalIgnoreCase))
             return "Já existe um tipo de unidade com esta descrição neste condomínio.";
+        if (mysql.Contains("uq_Unidade_Condo_BlocoNumero", StringComparison.OrdinalIgnoreCase))
+            return "Já existe uma unidade com este número neste condomínio para o mesmo bloco.";
+        if (mysql.Contains("uq_Bloco_Condo_DescricaoNorm", StringComparison.OrdinalIgnoreCase))
+            return "Já existe um bloco com esta descrição neste condomínio.";
         if (mysql.Contains("uq_Condominio_Nome", StringComparison.OrdinalIgnoreCase))
             return "Já existe um condomínio com este nome.";
         if (mysql.Contains("uq_Condominio_CNPJ", StringComparison.OrdinalIgnoreCase))
             return "Já existe um condomínio com este CNPJ.";
+        if (mysql.Contains("uq_Veiculo_Condo_Placa", StringComparison.OrdinalIgnoreCase))
+            return "A placa informada já está cadastrada neste condomínio.";
+        if (mysql.Contains("uq_Vaga_Condo_Codigo", StringComparison.OrdinalIgnoreCase))
+            return MensagemDuplicidadeCodigoVaga(mysql);
         return "Já existe um registro com os mesmos dados. Verifique os campos informados.";
     }
 

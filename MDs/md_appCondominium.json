@@ -2699,6 +2699,395 @@
         "EscopoTenant": "Global"
       },
       {
+        "Entidade": "VeiculoTipo",
+        "RotuloEntidade": "Tipo de Veículo",
+        "Gerar CRUD": "Não",
+        "PerfisAcesso": [
+          "Administrador"
+        ],
+        "EscopoTenant": "Global",
+        "Campos": [
+          {
+            "Campo": "IdVeiculoTipo",
+            "RotuloCampo": "Id Tipo de Veículo",
+            "TipoDado": "INT - Unsigned - Auto incremental",
+            "Obrigatorio": "Sim",
+            "Indice": "Primary Key"
+          },
+          {
+            "Campo": "Nome",
+            "RotuloCampo": "Nome",
+            "TipoDado": "VARCHAR(50)",
+            "Filtro": "Sim",
+            "Obrigatorio": "Sim",
+            "Indice": "Unique Key"
+          },
+          {
+            "Campo": "Ativo",
+            "RotuloCampo": "Ativo",
+            "TipoDado": "BOOLEAN",
+            "Filtro": "Sim",
+            "Obrigatorio": "Sim",
+            "Indice": "Index"
+          }
+        ],
+        "Regras": [
+          {
+            "Regra": "RN-VEICULO-CATALOGO 01",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "DDL, seed dos seis tipos SCO e import de fabricantes/modelos: database/migrations/20261218_veiculo_catalogos_globais.sql aplicado de forma idempotente por dotnet run --project WebApi/AppCondominium.Tools -- migrate-veiculo-catalogo (inspeção: inspect-veiculo-catalogo). Não há bootstrap de schema na subida da API."
+          },
+          {
+            "Regra": "RN-VEICULOTIPO 01",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "CRUD manual em /api/veiculotipo e telas /veiculotipo com PermissionKey VEICULOTIPO (módulo Plataforma em docs/rbac/). Listagens e GET /ativos ordenam por Nome. Menu lateral: grupo Veículos (ícone car) com links Tipos de veículos, Fabricantes e Modelos; visibilidade por Visualizar em cada chave."
+          },
+          {
+            "Regra": "RN-VEICULOTIPO 02",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Seed SCO: IdVeiculoTipo 1–6 fixos (Moto, Carro, Ônibus, Caminhão, Quadriciclo, UTV), alinhados ao byte Tipo na importação SCO de VeiculoModelo. Tipos adicionais recebem identificador auto incremental a partir de 7."
+          },
+          {
+            "Regra": "RN-VEICULOTIPO 03",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Exclusão física (DELETE). Bloqueada quando existir VeiculoModelo ativo (Excluido=0) com o IdVeiculoTipo; para impedir novos vínculos sem apagar modelos, inativar o tipo (Ativo=false)."
+          }
+        ]
+      },
+      {
+        "Entidade": "VeiculoFabricante",
+        "RotuloEntidade": "Fabricante de Veículo",
+        "Gerar CRUD": "Não",
+        "PerfisAcesso": [
+          "Administrador"
+        ],
+        "EscopoTenant": "Global",
+        "Campos": [
+          {
+            "Campo": "IdVeiculoFabricante",
+            "RotuloCampo": "Id Fabricante",
+            "TipoDado": "INT - Unsigned - Auto incremental",
+            "Obrigatorio": "Sim",
+            "Indice": "Primary Key"
+          },
+          {
+            "Campo": "Nome",
+            "RotuloCampo": "Nome",
+            "TipoDado": "VARCHAR(100)",
+            "Filtro": "Sim",
+            "Obrigatorio": "Sim",
+            "Indice": "Index"
+          },
+          {
+            "Campo": "Excluido",
+            "RotuloCampo": "Excluído",
+            "TipoDado": "BOOLEAN",
+            "Obrigatorio": "Sim",
+            "Indice": "Index"
+          }
+        ],
+        "IndicesEspeciais": [
+          {
+            "Indice": "uq_VeiculoFabricante_NomeAtivo",
+            "Tipo": "Unique Key",
+            "Campos": [
+              "Nome"
+            ],
+            "MensagemErroViolacao": "Já existe um fabricante ativo com este nome."
+          }
+        ],
+        "Regras": [
+          {
+            "Regra": "RN-VEICULOFABRICANTE 01",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "CRUD manual em /api/veiculofabricante e /veiculofabricante com PermissionKey VEICULOFABRICANTE. Situação na UI: Ativo/Inativo mapeada ao campo Excluido (Ativo = Excluido false). Listagem paginada aceita filtro ativo (todas, true, false) e ordena por Nome. Alteração grava Nome e Ativo via PUT; transação compatível com MySqlRetryingExecutionStrategy (EfTransacaoCompativel)."
+          },
+          {
+            "Regra": "RN-VEICULOFABRICANTE 02",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Exclusão lógica (Excluido=true). GET /situacao informa nome livre, ativo ou excluído. Inclusão com nome de registro excluído exige ConfirmarRestauracao no POST para reativar o mesmo IdVeiculoFabricante."
+          },
+          {
+            "Regra": "RN-VEICULOFABRICANTE 03",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Validação port SCO (VeiculoCatalogoValidacao): nome normalizado, sem versão ou motorização no texto. Unicidade de fabricante ativo garantida por índice único em coluna gerada NomeAtivo (NULL quando Excluido=1), transação RepeatableRead na gravação e tratamento de DuplicateKeyEntry (HTTP 409)."
+          },
+          {
+            "Regra": "RN-VEICULOFABRICANTE 04",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Importação inicial: 68 fabricantes a partir de database/scripts/sco_NovaTabelaVeiculosMd001.reference.sql quando a tabela está vazia (ferramenta migrate-veiculo-catalogo)."
+          }
+        ]
+      },
+      {
+        "Entidade": "VeiculoModelo",
+        "RotuloEntidade": "Modelo de Veículo",
+        "Gerar CRUD": "Não",
+        "PerfisAcesso": [
+          "Administrador"
+        ],
+        "EscopoTenant": "Global",
+        "Campos": [
+          {
+            "Campo": "IdVeiculoModelo",
+            "RotuloCampo": "Id Modelo",
+            "TipoDado": "INT - Unsigned - Auto incremental",
+            "Obrigatorio": "Sim",
+            "Indice": "Primary Key"
+          },
+          {
+            "Campo": "Nome",
+            "RotuloCampo": "Nome",
+            "TipoDado": "VARCHAR(100)",
+            "Filtro": "Sim",
+            "Obrigatorio": "Sim",
+            "Indice": "Index"
+          },
+          {
+            "Campo": "IdVeiculoFabricante",
+            "RotuloCampo": "Fabricante",
+            "TipoDado": "INT - Unsigned",
+            "Filtro": "Sim",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "VeiculoFabricante",
+            "ExibirForeignKey": "Sim"
+          },
+          {
+            "Campo": "IdVeiculoTipo",
+            "RotuloCampo": "Tipo de veículo",
+            "TipoDado": "INT - Unsigned",
+            "Filtro": "Sim",
+            "Obrigatorio": "Sim",
+            "Indice": "Foreign Key",
+            "EntidadeForeignKey": "VeiculoTipo",
+            "ExibirForeignKey": "Sim"
+          },
+          {
+            "Campo": "Excluido",
+            "RotuloCampo": "Excluído",
+            "TipoDado": "BOOLEAN",
+            "Obrigatorio": "Sim",
+            "Indice": "Index"
+          }
+        ],
+        "IndicesEspeciais": [
+          {
+            "Indice": "uq_VeiculoModelo_Fab_NomeAtivo",
+            "Tipo": "Unique Key",
+            "Campos": [
+              "IdVeiculoFabricante",
+              "Nome"
+            ],
+            "MensagemErroViolacao": "Já existe um modelo ativo com este nome para o fabricante selecionado."
+          }
+        ],
+        "Regras": [
+          {
+            "Regra": "RN-VEICULOMODELO 01",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "CRUD manual em /api/veiculomodelo e /veiculomodelo com PermissionKey VEICULOMODELO. Listagem com nome do fabricante e do tipo, filtros por fabricante, tipo e situação (campo Excluido exposto como Ativo); ordenação por fabricante e nome do modelo. Formulário com segmento Ativo/Inativo (Excluido). Gravação via EfTransacaoCompativel."
+          },
+          {
+            "Regra": "RN-VEICULOMODELO 02",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Inclusão e alteração exigem VeiculoFabricante e VeiculoTipo ativos (não excluído / Ativo=true). GET /situacao e ConfirmarRestauracao seguem o mesmo padrão de exclusão lógica do fabricante, escopado por IdVeiculoFabricante."
+          },
+          {
+            "Regra": "RN-VEICULOMODELO 03",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Unicidade de modelo ativo por fabricante via índice único (IdVeiculoFabricante, NomeAtivo) com NomeAtivo gerado; concorrência com RepeatableRead e DuplicateKeyEntry (HTTP 409). Validação de nome sem versão/motorização (port SCO)."
+          },
+          {
+            "Regra": "RN-VEICULOMODELO 04",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Importação inicial: 309 modelos do arquivo de referência SCO quando VeiculoFabricante está vazio; FKs IdVeiculoFabricante e IdVeiculoTipo devem existir (tipos 1–6 semeados antes)."
+          }
+        ]
+      },
+      {
+        "Entidade": "Veiculo",
+        "RotuloEntidade": "Veículo do condomínio",
+        "Gerar CRUD": "Não",
+        "PerfisAcesso": ["Administrador", "Síndico", "Funcionário Administração"],
+        "EscopoTenant": "Condomínio",
+        "Regras": [
+          {
+            "Regra": "RN-VEICULO 01",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "API /api/veiculo com PermissionKey VEICULO. Cadastro pelo condomínio; sem DELETE físico; inativação via Ativo. Placa única por tenant (padrão ABC1234/ABC1D23 ou identificação temporária). Unidade opcional. VeiculoModelo obrigatório. Cor: enum fixo TINYINT."
+          },
+          {
+            "Regra": "RN-VEICULO 02",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Troca de placa e transferência de unidade via PUT; auditoria centralizada com ações TROCAR_PLACA e TRANSFERIR_UNIDADE (substituem ALTERAR automático na mesma gravação). Movimentação aberta não é reescrita na transferência."
+          }
+        ]
+      },
+      {
+        "Entidade": "Vaga",
+        "RotuloEntidade": "Vaga",
+        "Gerar CRUD": "Não",
+        "PerfisAcesso": ["Administrador", "Síndico", "Funcionário Administração"],
+        "EscopoTenant": "Condomínio",
+        "Regras": [
+          {
+            "Regra": "RN-VAGA 01",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "API /api/vaga com PermissionKey VAGA. Vínculo permanente Vaga×Unidade; sem vínculo Veículo×Vaga. Status Ativo/Inativo/Interditada. Código único por condomínio."
+          }
+        ]
+      },
+      {
+        "Entidade": "VeiculoMovimentacao",
+        "RotuloEntidade": "Movimentação veicular (presente)",
+        "Gerar CRUD": "Não",
+        "PerfisAcesso": ["Funcionário Administração", "Síndico"],
+        "EscopoTenant": "Condomínio",
+        "Regras": [
+          {
+            "Regra": "RN-VEICULO-MOV 01",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Ocupação = registros em VeiculoMovimentacao. IdVeiculoMovimentacao BIGINT único entre corrente e histórico; sequência persistente via AUTO_INCREMENT InnoDB na tabela corrente (migration 20261222_veiculos_mov_id_autoincrement.sql), sem tabela auxiliar. Entrada obtém ID gerado pelo banco; saída avulsa reserva ID com insert+delete transiente na corrente na mesma transação; checkout move o mesmo ID ao histórico. Cancelamento de entrada: DELETE na corrente apenas, sem VeiculoMovimentacaoHistorico; trilha em AuditoriaLog (CancelarEntrada). DELETE não retrocede AUTO_INCREMENT — IDs não reutilizados após cancelamento. GET_LOCK por tenant serializa reserva na saída avulsa. Entrada/saída normal sem AuditoriaLog (skip-list); operações excepcionais via IAuditService."
+          }
+        ]
+      },
+      {
+        "Entidade": "VeiculoMovimentacaoHistorico",
+        "RotuloEntidade": "Histórico veicular",
+        "Gerar CRUD": "Não",
+        "PerfisAcesso": ["Funcionário Administração", "Síndico"],
+        "EscopoTenant": "Condomínio",
+        "Regras": [
+          {
+            "Regra": "RN-VEICULO-HIST 01",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Checkout transacional preserva IdVeiculoMovimentacao. Saída avulsa nasce só no histórico (entrada nula), com ID da sequência da corrente. Cancelamento de entrada não grava histórico (somente AuditoriaLog). Cancelamento de saída restaura corrente com o mesmo ID; cancelamento de saída avulsa não reabre entrada."
+          }
+        ]
+      },
+      {
+        "Entidade": "AuditoriaLog",
+        "RotuloEntidade": "Auditoria",
+        "Gerar CRUD": "Não",
+        "PerfisAcesso": [
+          "Administrador"
+        ],
+        "EscopoTenant": "Misto",
+        "Campos": [
+          { "Campo": "IdAuditoria", "RotuloCampo": "Id Auditoria", "TipoDado": "BIGINT - Unsigned - Auto incremental", "Obrigatorio": "Sim", "Indice": "Primary Key" },
+          { "Campo": "IdCondominio", "RotuloCampo": "Condomínio", "TipoDado": "INT - Unsigned", "Obrigatorio": "Não", "Indice": "Index" },
+          { "Campo": "Entidade", "RotuloCampo": "Entidade", "TipoDado": "VARCHAR(64)", "Filtro": "Sim", "Obrigatorio": "Sim", "Indice": "" },
+          { "Campo": "EntidadeId", "RotuloCampo": "Registro", "TipoDado": "VARCHAR(64)", "Filtro": "Sim", "Obrigatorio": "Sim", "Indice": "" },
+          { "Campo": "TipoOperacao", "RotuloCampo": "Tipo", "TipoDado": "TINYINT UNSIGNED", "Filtro": "Sim", "Obrigatorio": "Sim", "Enum": ["Inclusão", "Alteração", "Exclusão", "Ação de negócio"], "Indice": "" },
+          { "Campo": "Acao", "RotuloCampo": "Ação", "TipoDado": "VARCHAR(40)", "Filtro": "Sim", "Obrigatorio": "Sim", "Indice": "" },
+          { "Campo": "IdPessoaAtor", "RotuloCampo": "Pessoa ator", "TipoDado": "INT - Unsigned", "Filtro": "Sim", "Obrigatorio": "Não", "Indice": "" },
+          { "Campo": "IdVinculoAtor", "RotuloCampo": "Vínculo ator", "TipoDado": "INT - Unsigned", "Obrigatorio": "Não", "Indice": "" },
+          { "Campo": "IdPerfilAtor", "RotuloCampo": "Perfil ator", "TipoDado": "INT - Unsigned", "Obrigatorio": "Não", "Indice": "" },
+          { "Campo": "DataHora", "RotuloCampo": "Data/hora", "TipoDado": "DATETIME(3)", "Filtro": "Sim", "Obrigatorio": "Sim", "Indice": "" },
+          { "Campo": "Origem", "RotuloCampo": "Origem", "TipoDado": "TINYINT UNSIGNED", "Filtro": "Sim", "Obrigatorio": "Sim", "Enum": ["Web", "App", "Api", "Processo interno"], "Indice": "" },
+          { "Campo": "Ip", "RotuloCampo": "IP", "TipoDado": "VARCHAR(45)", "Obrigatorio": "Não", "Indice": "" },
+          { "Campo": "Dados", "RotuloCampo": "Dados", "TipoDado": "JSON", "Obrigatorio": "Não", "Indice": "" }
+        ],
+        "IndicesEspeciais": [
+          {
+            "Indice": "idx_AuditoriaLog_Condo_Data",
+            "Tipo": "Index",
+            "Campos": [
+              "IdCondominio",
+              "DataHora",
+              "IdAuditoria"
+            ]
+          },
+          {
+            "Indice": "idx_AuditoriaLog_Condo_Entidade",
+            "Tipo": "Index",
+            "Campos": [
+              "IdCondominio",
+              "Entidade",
+              "EntidadeId",
+              "DataHora"
+            ]
+          },
+          {
+            "Indice": "idx_AuditoriaLog_Condo_Pessoa",
+            "Tipo": "Index",
+            "Campos": [
+              "IdCondominio",
+              "IdPessoaAtor",
+              "DataHora"
+            ]
+          }
+        ],
+        "Regras": [
+          {
+            "Regra": "RN-AUDITORIA 01",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Tabela append-only de 13 campos (Dados JSON opcional), sem FK física e sem CRUD gerado. EscopoTenant Misto: IdCondominio preenchido amarra o evento ao tenant ativo na captura; IdCondominio NULL identifica operações de catálogo global (plataforma). TipoOperacao: 1 Inclusão, 2 Alteração, 3 Exclusão, 4 Ação de negócio. Origem: 1 Web, 2 App, 3 Api, 4 Processo interno. A coluna Ação usa códigos estáveis (ex.: INCLUIR, ALTERAR, EXCLUIR) e, para veículos futuros, TROCAR_PLACA, TRANSFERIR_UNIDADE, SAIDA_AVULSA, LIBERACAO_EXCEPCIONAL, CANCELAR_ENTRADA, CANCELAR_SAIDA conforme AuditoriaAcoes; CANCELAR_ENTRADA e CANCELAR_SAIDA exigem justificativa quando usadas."
+          },
+          {
+            "Regra": "RN-AUDITORIA 02",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "DDL idempotente em database/migrations/20261221_auditoria_log.sql, espelhada em database/schema.sql, aplicada por dotnet run --project WebApi/AppCondominium.Tools -- migrate-auditoria (inspeção: inspect-auditoria). Os três índices compostos idx_AuditoriaLog_Condo_Data, idx_AuditoriaLog_Condo_Entidade e idx_AuditoriaLog_Condo_Pessoa acompanham a tabela. Os scripts dos triggers trg_AuditoriaLog_bu e trg_AuditoriaLog_bd permanecem em AppCondominium.Tools/AuditoriaMigration para implantação futura conforme RN-AUDITORIA 03."
+          },
+          {
+            "Regra": "RN-AUDITORIA 03",
+            "Tipo": "Pendência",
+            "Descricao": "Em 2026-12-21 decidiu-se adiar a criação dos triggers de imutabilidade no RDS sco-mysql. No schema condominium a tabela AuditoriaLog existe sem triggers (log_bin_trust_function_creators permanece 0). A proteção contra UPDATE/DELETE pela aplicação vale no SaveChanges (RN-AUDITORIA 05); a imutabilidade em SQL direto depende dos triggers. O adiamento não impede a conclusão da homologação funcional formal dos demais itens do roteiro (menu, RBAC, captura, consultas tenant e plataforma, rollback transacional). Permanecem pendentes e não aprovados apenas os testes de imutabilidade diretamente no MySQL: Mysql_schema_indices_triggers_e_json (asserção de triggers) e Mysql_update_delete_direto_sao_bloqueados. A implantação futura dos triggers exige autorização específica para alterar temporariamente log_bin_trust_function_creators no parameter group já associado à instância, criar os triggers somente em condominium e devolver o parâmetro a 0."
+          },
+          {
+            "Regra": "RN-AUDITORIA 04",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Captura centralizada no SaveChanges de AppDbContext (partial AppDbContext.Auditoria): AuditoriaChangeProcessor materializa linhas na mesma transação da alteração de negócio; falha ao gravar o log aborta o commit (testado em Mysql_rollback_se_log_falhar_desfaz_negocio). Allowlist: Condominio, Unidade, Pessoa, PessoaVinculo, PerfilAcesso, PessoaPermissaoExcecao, ConfiguracaoCondominio, VeiculoTipo, VeiculoFabricante, VeiculoModelo, PermissionKey; entidades folded Pessoafisica, PessoaJuridica e PerfilPermissao participam da captura; skip-list exclui AuditoriaLog, históricos operacionais (ChamadoHistorico, ChamadoHistoricoArquivo, EncomendaEvento e notificações correlatas, ChamadoNotificacaoEntrega) e movimentações de veículo (VeiculoMovimentacao, VeiculoMovimentacaoHistorico) para evitar ruído. Entidades globais gravam IdCondominio NULL. MontarDados grava inclusão/exclusão com snapshot de propriedades escalares; alteração somente com pares de/para nos campos modificados. CompletarChavesTemporarias atualiza chaves primárias no JSON sem coerção de tipos. Ações de negócio explícitas usam IAuditService/IAuditoriaCaptura. Anti-duplicidade pós-chave evita dois logs idênticos no mesmo SaveChanges. Dados passam por AuditoriaSensitiveData (mascaramento de senhas, tokens e campos sensíveis no JSON)."
+          },
+          {
+            "Regra": "RN-AUDITORIA 05",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Imutabilidade na aplicação: qualquer UPDATE ou DELETE rastreado em AuditoriaLog no ChangeTracker lança InvalidOperationException (AuditoriaLog é imutável). Não há endpoints de inclusão, alteração ou exclusão expostos ao cliente para esta entidade."
+          },
+          {
+            "Regra": "RN-AUDITORIA 06",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Consulta unificada somente leitura em /api/auditoria: GET paginado com filtros (dataInicio, dataFim, entidade, entidadeId, tipoOperacao, acao, idPessoaAtor, origem, modulo) e GET /{idAuditoria} exigem AUDITORIALOG/Visualizar e RequireTenantId. Retornam registros com IdCondominio igual ao tenant ativo e registros globais (IdCondominio NULL) somente das entidades em AuditoriaEntityCatalog.GlobaisCompartilhadosConsulta (inicialmente VeiculoTipo, VeiculoFabricante e VeiculoModelo). Não expõem logs de outros condomínios nem globais administrativos internos (ex.: PermissionKey, PerfilAcesso, PerfilPermissao). Usa IgnoreQueryFilters em AuditoriaLog por causa do filtro EF do tenant. Detalhe e listagem aplicam a mesma regra; outro tenant ou global interno → 404. Sem permissão, 403. Ordenação: DataHora e IdAuditoria decrescentes; pageSize máximo 100."
+          },
+          {
+            "Regra": "RN-AUDITORIA 07",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "RBAC unificado: única permissionKey AUDITORIALOG (módulo Administração, rota /auditoria), tipo Administracao, somente Visualizar aplicável (Incluir, Alterar e Excluir não se aplicam). Não existe AUDITORIALOGPLATAFORMA no catálogo nem no menu. PerfisAcesso da entidade cita apenas Administrador, coerente com RN-RBAC 04 e com a semente em docs/rbac/concessoes-perfil.json. Outros perfis ou pessoas acessam com AUDITORIALOG/Visualizar via PerfilPermissao ou PessoaPermissaoExcecao no condomínio ativo; a autorização não amplia o isolamento de tenant. Administrador (RN-RBAC 01) mantém acesso total no tenant. Menu lateral: item Auditoria com Visualizar em AUDITORIALOG. Slug reservado auditoria em RESERVED_TENANT_SLUGS."
+          },
+          {
+            "Regra": "RN-AUDITORIA 08",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Contexto do ator (AuditoriaContexto): após JWT válido, IdPessoa vem do NameIdentifier; IdCondominio do ICondominioContext; IdPerfil prioriza claim idPerfil quando válido no tenant (ITenantAccessService) senão o snapshot de IPermissionResolver; IdVinculo opcional via cabeçalho X-Id-Vinculo quando pertencer à pessoa no condomínio. Origem Web/App vem do cabeçalho declarado X-Origem-Cliente (Web no auth.interceptor Angular, App no auth_interceptor Flutter) e não comprova o canal; ausência de autenticação HTTP classifica Origem Api; workers sem HttpContext usam Processo interno. IP confiável usa RemoteIpAddress sem encadear X-Forwarded-For não validado (AuditoriaIpResolver). Processos internos (ex.: sincronização de PermissionKey) podem registrar auditoria com captura habilitada fora de requisição."
+          },
+          {
+            "Regra": "RN-AUDITORIA 09",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Módulo funcional na consulta é derivado da entidade (AuditoriaEntityCatalog.ModuloDe): Condominio, Pessoas, Permissoes, Veiculos ou Geral; filtro modulo na API aplica esse agrupamento sem coluna própria. Captura permanece para todos os globais da allowlist (incluindo PermissionKey e PerfilPermissao), mas a consulta unificada só compartilha VeiculoTipo, VeiculoFabricante e VeiculoModelo (GlobaisCompartilhadosConsulta). ObterTenantAsync aplica o mesmo predicado da listagem. Em logs globais compartilhados, responsável, IP e IDs de ator só aparecem quando o IdPessoaAtor tem vínculo ativo no tenant; JSON de Dados passa por SanitizarJsonCatalogoGlobalCompartilhado removendo vestígios de tenant/pessoa (IdCondominio, CPFCNPJ, e-mail, telefone, NomeAtor), mas preservando campos de negócio do próprio registro (ex.: Nome do catálogo). Detalhe expõe LinhasDados (Campo / Valor ou Campo / Valor anterior / Novo valor) montadas por AuditoriaDadosApresentacao.MontarLinhasAsync a partir do JSON sanitizado: omite apenas a PK da entidade do log e IdAuditoria; demais campos Id* permanecem e, quando possível, exibem rótulo amigável via AuditoriaDadosFkCache (consultas em lote com filtro IdCondominio no tenant para vínculos e condomínio). Valores escalares passam por AuditoriaValorFormatador (datas dd/MM/yyyy ou dd/MM/yyyy HH:mm:ss pt-BR, booleanos JSON e strings históricas true/false/0/1 como Sim/Não, enums conhecidos Origem/TipoOperacao/EscopoPapel com descrição amigável). Detalhe inclui VinculoAtorRotulo (pessoa e papel no tenant) além de IdVinculoAtor; sem JSON bruto na UI. Chamados, encomendas e demais domínios fora da allowlist de captura não geram AuditoriaLog até extensão explícita."
+          },
+          {
+            "Regra": "RN-AUDITORIA 10",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "Testes automatizados: Tier A AuditoriaCapturaTests inclui consulta unificada (tenant + catálogos globais compartilhados, exclusão de globais administrativos internos e de outro condomínio), EntidadeId definitivo após inclusão (sem chaves temporárias do EF, ex. valores próximos a 2147484649), sanitização, imutabilidade, resolução tardia de ator/perfil/vínculo/tenant, ciclo de vida VeiculoTipo e LinhasDados em alteração de Unidade; AuditoriaValorFormatadorTests cobre formatação pt-BR isolada. Tier B AuditoriaIntegracaoMySqlTests com APP_TEST_MYSQL_CONNECTION: aprovados Mysql_rollback_se_log_falhar_desfaz_negocio, Mysql_retry_apos_falha_no_commit_nao_duplica, Mysql_concorrencia_duas_inclusoes_nao_duplicam_o_mesmo_fato e Mysql_pessoa_e_vinculo_mesma_transacao. Pendentes: imutabilidade no MySQL (RN-AUDITORIA 03) Mysql_schema_indices_triggers_e_json e Mysql_update_delete_direto_sao_bloqueados; pendência técnica futura isolar Tier B em base/schema dedicado ou fixture descartável para não deixar resíduos de teste na base condominium de desenvolvimento (sem apagar registros legítimos existentes)."
+          },
+          {
+            "Regra": "RT-AUDITORIA 01",
+            "Tipo": "Regra de Tela",
+            "Descricao": "Angular em features/auditoria: rota somente leitura /auditoria com guard AUDITORIALOG/Visualizar. Subtítulo: Histórico de operações realizadas no sistema. Filtros de período com app-campo-data-hora (padrão MDATEC, máscara dd/MM/aaaa e hora). Listagem paginada com filtros de módulo, tipo de operação, entidade, ID do registro, ação, responsável (id pessoa) e origem; colunas com rótulos amigáveis preservando códigos internos entre parênteses apenas quando acrescentam contexto (evitar exibição redundante tipo 52 (52)). Responsável substitui ator/pessoa. Datas exibidas com pipe apiUtcDate e dd/MM/yyyy HH:mm:ss. Detalhe: vínculo do ator via vinculoAtorRotulo quando disponível; grade LinhasDados da API (inclusão: Campo/Valor; alteração: Campo/Valor anterior/Novo valor; exclusão: Campo/Valor antes da exclusão; ação de negócio: Campo/Valor), com rótulos de campo amigáveis e booleanos como Sim/Não — sem bloco JSON bruto. Sem edição, exclusão ou exportação."
+          },
+          {
+            "Regra": "RT-AUDITORIA 02",
+            "Tipo": "Regra de Tela",
+            "Descricao": "Homologação funcional formal (MDATEC): roteiro com menu único Auditoria, RBAC AUDITORIALOG, captura na allowlist, consulta unificada (tenant + catálogos globais compartilhados), UI com filtros e rótulos homologados e rollback transacional pode ser concluído independentemente de RN-AUDITORIA 03. UPDATE/DELETE direto no MySQL permanece fora do escopo até triggers."
+          },
+          {
+            "Regra": "RN-AUDITORIA 11",
+            "Tipo": "Regra de Negócio",
+            "Descricao": "EntidadeId persistido após o primeiro SaveChanges de negócio: FormatarId e CompletarChavesTemporarias usam PropertyEntry.IsTemporary do EF (sem limiar numérico fixo). Após sincronizar, ExigirEntidadeIdsDefinitivos aborta a transação se restar __tmp__ ou PK temporária, preservando atomicidade negócio+auditoria. Registros legados com EntidadeId anômalo (ex. 2147484649 por falha anterior de sincronização) permanecem; não excluir manualmente."
+          }
+        ]
+      },
+      {
         "Entidade": "DadosBancarios",
         "RotuloEntidade": "Dados Bancários",
         "Gerar CRUD": "Sim",

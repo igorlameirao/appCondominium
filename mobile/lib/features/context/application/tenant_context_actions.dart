@@ -5,6 +5,7 @@ import '../../auth/application/auth_session_notifier.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../auth/domain/login_destino.dart';
 import '../../units/application/selected_unit_notifier.dart';
+import '../../veiculos/application/veiculo_providers.dart';
 import 'context_invalidation.dart';
 
 final tenantContextActionsProvider = Provider<TenantContextActions>(
@@ -33,6 +34,7 @@ class TenantContextActions {
             condominioNome: condominioNome ?? _ref.read(authSessionProvider).condominioNome,
           );
       invalidateTenantScopedCachesFromRef(_ref);
+      _invalidateVeiculoCaches(_ref);
       await _ref.read(selectedUnitProvider.notifier).refreshAfterLogin();
       return null;
     } on AppFailure catch (e) {
@@ -50,6 +52,7 @@ class TenantContextActions {
             condominioNome: _ref.read(authSessionProvider).condominioNome,
           );
       invalidateTenantScopedCachesFromRef(_ref);
+      _invalidateVeiculoCaches(_ref);
       await _ref.read(selectedUnitProvider.notifier).refreshAfterLogin();
       return null;
     } on AppFailure catch (e) {
@@ -57,6 +60,16 @@ class TenantContextActions {
     } catch (_) {
       return 'Não foi possível trocar o perfil. Tente novamente.';
     }
+  }
+
+  void _invalidateVeiculoCaches(Ref ref) {
+    ref.invalidate(veiculosMoradorProvider);
+    ref.invalidate(vagasMoradorProvider);
+    ref.invalidate(veiculoPainelPortariaProvider);
+    ref.invalidate(portariaUnidadesVeiculoLookupProvider);
+    ref.invalidate(portariaPresentesListaNotifierProvider);
+    ref.invalidate(portariaHistoricoListaNotifierProvider);
+    ref.invalidate(moradorHistoricoListaNotifierProvider);
   }
 
   /// Decide se a troca de condomínio exige seleção de perfil antes da API.

@@ -22,7 +22,7 @@ function idCondominioNoToken(token: string): number | null {
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
   const condominio = inject(CondominioContextService);
-  let headers = req.headers;
+  let headers = req.headers.set('X-Origem-Cliente', 'Web');
   const token = auth.token;
   if (token && !requisicaoCredenciaisPublicas(req.url)) {
     headers = headers.set('Authorization', `Bearer ${token}`);

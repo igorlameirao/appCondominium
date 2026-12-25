@@ -1,0 +1,21 @@
+---
+description: Não deixar AppCondominium.API em background após testes do agente
+alwaysApply: true
+---
+
+# API local — não bloquear build do Visual Studio
+
+Erro típico: **MSB3027** — DLL bloqueada por `AppCondominium.API`.
+
+## Ao usar a API nesta sessão
+
+1. **Preferir** `dotnet test` / `WebApplicationFactory` em vez de `dotnet run` longo em background.
+2. Se iniciar `dotnet run` no projeto `WebApi/AppCondominium.API`, usar perfil/porta explícitos e **não** abrir segunda instância.
+3. **Antes de encerrar a tarefa** (ou quando o utilizador for compilar no VS), executar:
+   `powershell -File scripts/stop-appcondominium-api.ps1`
+4. Se o utilizador reportar MSB3027, executar o script **de imediato** — sem pedir confirmação.
+
+## Não fazer
+
+- Deixar `dotnet run` com `block_until_ms: 0` na API sem plano de parar ao terminar.
+- Assumir que o utilizador já parou o processo do agente.

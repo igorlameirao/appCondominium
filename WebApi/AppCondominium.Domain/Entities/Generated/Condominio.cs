@@ -11,6 +11,8 @@ public class Condominio
     public decimal? AreaTotalEdificada { get; set; }
     public decimal? AreaTotalUnidades { get; set; }
     public uint? QuantidadeTotalUnidades { get; set; }
+    public int? QuantidadeVagas { get; set; }
+    public byte ModoControleLimiteVagas { get; set; }
     public string? CNPJ { get; set; }
     public string? Dominio { get; set; }
     public byte? Ativo { get; set; }

@@ -49,6 +49,7 @@ export const RESERVED_TENANT_SLUGS = new Set([
   'entradasaidamaterialconsumo',
   'fila-email',
   'configuracao-email',
+  'auditoria',
   'convites',
   'funcaocolaborador',
   'ocupantes-proprietarios',

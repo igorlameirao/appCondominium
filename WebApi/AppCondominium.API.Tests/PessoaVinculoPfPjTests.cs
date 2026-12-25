@@ -53,14 +53,15 @@ public class PessoaVinculoPfPjTests
         var vinculo = new PessoaVinculo
         {
             IdPessoa = 6,
-            CodigoPapelVinculo = PapelVinculoCodigos.DependenteUnidade,
+            CodigoPapelVinculo = PapelVinculoCodigos.FamiliarUnidade,
             IdCondominio = 1,
             IdUnidade = 10,
             DataInicio = new DateOnly(2024, 1, 1),
             Responsavel = 0
         };
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => svc.ValidarAntesGravarAsync(vinculo, true));
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => svc.ValidarAntesGravarAsync(vinculo, true));
+        Assert.Contains("descontinuado", ex.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     private static async Task<AppDbContext> Criar()

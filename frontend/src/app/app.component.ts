@@ -66,6 +66,17 @@ export class AppComponent implements OnInit {
       { label: 'Bairro', route: '/bairro' },
       { label: 'Condomínio', route: '/condominio' }
     ]},
+    { label: 'Veículos e Vagas', icon: 'car', links: [
+      { label: 'Veículos', route: '/veiculo' },
+      { label: 'Vagas', route: '/vaga' },
+      { label: 'Controle veicular', route: '/veiculoacesso' },
+      { label: 'Histórico veicular', route: '/veiculohistorico' },
+    ]},
+    { label: 'Catálogo de veículos', icon: 'layers', links: [
+      { label: 'Tipos de veículos', route: '/veiculotipo' },
+      { label: 'Fabricantes', route: '/veiculofabricante' },
+      { label: 'Modelos', route: '/veiculomodelo' },
+    ]},
     { label: 'Condomínio', icon: 'building', links: [
       { label: 'Banners', route: '/app-banner' },
       { label: 'Configuração', route: '/configuracaocondominio' }, { label: 'Bloco', route: '/bloco' },
@@ -116,7 +127,8 @@ export class AppComponent implements OnInit {
     ]},
     { label: 'Administração', icon: 'settings', links: [
       { label: 'Fila de E-mails', route: '/fila-email' },
-      { label: 'Configuração SMTP', route: '/configuracao-email' }
+      { label: 'Configuração SMTP', route: '/configuracao-email' },
+      { label: 'Auditoria', route: '/auditoria' }
     ]},
     { label: 'Permissões', icon: 'shield', links: [
       { label: 'Por perfil', route: '/gerenciamento-permissoes/perfil' },
@@ -483,6 +495,7 @@ export class AppComponent implements OnInit {
     if (path.startsWith('gerenciamento-permissoes')) return 'PERMISSOES_GERENCIAR';
     const segment = path.split('/')[0];
     if (segment === 'app-banner') return 'APPBANNER';
+    if (segment === 'auditoria') return 'AUDITORIALOG';
     const contexto = contextosDeMenu().find(c => c.routeLista.replace(/^\//, '').split('/')[0] === segment);
     if (contexto) return contexto.permissionKey;
     return segment.toUpperCase();

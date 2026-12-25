@@ -13,7 +13,7 @@ abstract final class HomeDemoData {
     resident: HomeResidentContext(
       displayName: 'Danilo',
       roleLabel: 'Morador',
-      unitLabel: 'Torre A — Apto 302',
+      unitLabel: 'Torre A — Unidade 302',
     ),
     featuredHighlights: [
       HomeFeaturedHighlight(
@@ -174,9 +174,19 @@ abstract final class HomeDemoData {
           icon: Icons.inventory_2_outlined,
         ),
         HomeDrawerNavItem(
+          id: 'veiculos-morador',
+          label: 'Veículos da unidade',
+          icon: Icons.directions_car_outlined,
+        ),
+        HomeDrawerNavItem(
           id: 'encomendas-portaria',
           label: 'Encomendas — portaria',
           icon: Icons.local_shipping_outlined,
+        ),
+        HomeDrawerNavItem(
+          id: 'veiculos-portaria',
+          label: 'Veículos — portaria',
+          icon: Icons.local_parking_outlined,
         ),
         HomeDrawerNavItem(
           id: 'chamados',

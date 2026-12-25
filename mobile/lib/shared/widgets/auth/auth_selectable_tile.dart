@@ -12,6 +12,8 @@ class AuthSelectableTile extends StatelessWidget {
     required this.onTap,
     this.selected = false,
     this.enabled = true,
+    this.processing = false,
+    this.processingMessage,
   });
 
   final String title;
@@ -19,6 +21,8 @@ class AuthSelectableTile extends StatelessWidget {
   final VoidCallback onTap;
   final bool selected;
   final bool enabled;
+  final bool processing;
+  final String? processingMessage;
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +41,7 @@ class AuthSelectableTile extends StatelessWidget {
               : Colors.white.withValues(alpha: 0.92)),
       borderRadius: BorderRadius.circular(AppSpacing.fieldRadius),
       child: InkWell(
-        onTap: enabled ? onTap : null,
+        onTap: enabled && !processing ? onTap : null,
         borderRadius: BorderRadius.circular(AppSpacing.fieldRadius),
         child: Container(
           width: double.infinity,
@@ -65,7 +69,20 @@ class AuthSelectableTile extends StatelessWidget {
                             : AppColors.textNavy,
                       ),
                     ),
-                    if (subtitle != null) ...[
+                    if (processing &&
+                        processingMessage != null &&
+                        processingMessage!.isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        processingMessage!,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: isDark
+                              ? AppColors.textMutedDark
+                              : AppColors.textMutedLight,
+                        ),
+                      ),
+                    ] else if (subtitle != null) ...[
                       const SizedBox(height: 2),
                       Text(
                         subtitle!,
@@ -80,7 +97,13 @@ class AuthSelectableTile extends StatelessWidget {
                   ],
                 ),
               ),
-              if (selected)
+              if (processing)
+                const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              else if (selected)
                 const Icon(
                   Icons.check_circle_rounded,
                   color: AppColors.cyanBright,

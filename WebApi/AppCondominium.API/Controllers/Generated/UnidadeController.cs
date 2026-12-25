@@ -31,15 +31,29 @@ public class UnidadeController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<Unidade>> Create([FromBody] Unidade entity, CancellationToken ct = default)
     {
-        var created = await _repo.AddAsync(entity, ct);
-        return CreatedAtAction(nameof(GetById), new { idUnidade = created.IdUnidade }, created);
+        try
+        {
+            var created = await _repo.AddAsync(entity, ct);
+            return CreatedAtAction(nameof(GetById), new { idUnidade = created.IdUnidade }, created);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 
     [HttpPut("{idUnidade}")]
-    public async Task<IActionResult> Update([FromRoute] uint? idUnidade, [FromBody] Unidade entity, CancellationToken ct = default)
+   public async Task<IActionResult> Update([FromRoute] uint? idUnidade, [FromBody] Unidade entity, CancellationToken ct = default)
     {
-        await _repo.UpdateAsync(entity, ct);
-        return NoContent();
+        try
+        {
+            await _repo.UpdateAsync(entity, ct);
+            return NoContent();
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 
     [HttpDelete("{idUnidade}")]

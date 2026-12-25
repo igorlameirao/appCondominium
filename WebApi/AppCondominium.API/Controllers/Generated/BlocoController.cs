@@ -31,15 +31,29 @@ public class BlocoController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<Bloco>> Create([FromBody] Bloco entity, CancellationToken ct = default)
     {
-        var created = await _repo.AddAsync(entity, ct);
-        return CreatedAtAction(nameof(GetById), new { idBloco = created.IdBloco }, created);
+        try
+        {
+            var created = await _repo.AddAsync(entity, ct);
+            return CreatedAtAction(nameof(GetById), new { idBloco = created.IdBloco }, created);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 
     [HttpPut("{idBloco}")]
     public async Task<IActionResult> Update([FromRoute] uint? idBloco, [FromBody] Bloco entity, CancellationToken ct = default)
     {
-        await _repo.UpdateAsync(entity, ct);
-        return NoContent();
+        try
+        {
+            await _repo.UpdateAsync(entity, ct);
+            return NoContent();
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 
     [HttpDelete("{idBloco}")]

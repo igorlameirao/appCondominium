@@ -13,6 +13,15 @@ var migrateConviteAcesso = args.Any(a => string.Equals(a, "migrate-convite-acess
 var migrateEmailModule = args.Any(a => string.Equals(a, "migrate-email-module", StringComparison.OrdinalIgnoreCase));
 var migrateRecuperacaoSenha = args.Any(a => string.Equals(a, "migrate-recuperacao-senha", StringComparison.OrdinalIgnoreCase));
 var migrateMaterialTables = args.Any(a => string.Equals(a, "migrate-material-tables", StringComparison.OrdinalIgnoreCase));
+var migrateVeiculoCatalogo = args.Any(a => string.Equals(a, "migrate-veiculo-catalogo", StringComparison.OrdinalIgnoreCase));
+var inspectVeiculoCatalogo = args.Any(a => string.Equals(a, "inspect-veiculo-catalogo", StringComparison.OrdinalIgnoreCase));
+var migrateVeiculosModulo = args.Any(a => string.Equals(a, "migrate-veiculos-modulo", StringComparison.OrdinalIgnoreCase));
+var migrateVeiculosMovAutoincrement = args.Any(a => string.Equals(a, "migrate-veiculos-mov-autoincrement", StringComparison.OrdinalIgnoreCase));
+var inspectVeiculosModulo = args.Any(a => string.Equals(a, "inspect-veiculos-modulo", StringComparison.OrdinalIgnoreCase));
+var migrateAuditoria = args.Any(a => string.Equals(a, "migrate-auditoria", StringComparison.OrdinalIgnoreCase));
+var inspectAuditoria = args.Any(a => string.Equals(a, "inspect-auditoria", StringComparison.OrdinalIgnoreCase));
+var cleanupAuditoriaPlataformaRbac = args.Any(a =>
+    string.Equals(a, "cleanup-rbac-auditoria-plataforma", StringComparison.OrdinalIgnoreCase));
 var migrateAppBanner = args.Any(a => string.Equals(a, "migrate-app-banner", StringComparison.OrdinalIgnoreCase));
 var diagnoseAppBannerCriar = args.Any(a => string.Equals(a, "diagnose-app-banner-criar", StringComparison.OrdinalIgnoreCase));
 var diagnoseAppBannerPublicacao = args.Any(a => string.Equals(a, "diagnose-app-banner-publicacao", StringComparison.OrdinalIgnoreCase));
@@ -20,6 +29,9 @@ var inspectMaterialTables = args.Any(a => string.Equals(a, "inspect-material-tab
 var transferSmtpFromSco = args.Any(a => string.Equals(a, "transfer-smtp-from-sco", StringComparison.OrdinalIgnoreCase));
 var diagnoseSmtp = args.Any(a => string.Equals(a, "diagnose-smtp", StringComparison.OrdinalIgnoreCase));
 var diagnoseLogin = args.Any(a => string.Equals(a, "diagnose-login", StringComparison.OrdinalIgnoreCase));
+var diagnoseUnidadeBlocoUnicidade = args.Any(a => string.Equals(a, "diagnose-unidade-bloco-unicidade", StringComparison.OrdinalIgnoreCase));
+var probeUnidadeConsulta = args.Any(a => string.Equals(a, "probe-unidade-consulta", StringComparison.OrdinalIgnoreCase));
+var probeVeiculoModulo = args.Any(a => string.Equals(a, "probe-veiculo-modulo", StringComparison.OrdinalIgnoreCase));
 var allowDropLegacy = args.Any(a => string.Equals(a, "--allow-drop-legacy", StringComparison.OrdinalIgnoreCase));
 var dropColumns = args.Any(a => string.Equals(a, "--drop-columns", StringComparison.OrdinalIgnoreCase));
 var apiDir = EncontrarApi();
@@ -69,6 +81,30 @@ try
     if (migrateMaterialTables)
         return await MaterialTablesMigration.EnsureAsync(host.Services, logger, CancellationToken.None);
 
+    if (inspectVeiculoCatalogo)
+        return await VeiculoCatalogoMigration.InspectAsync(host.Services, logger, CancellationToken.None);
+
+    if (migrateVeiculoCatalogo)
+        return await VeiculoCatalogoMigration.EnsureAsync(host.Services, logger, CancellationToken.None);
+
+    if (inspectVeiculosModulo)
+        return await VeiculoModuloMigration.InspectAsync(host.Services, logger, CancellationToken.None);
+
+    if (migrateVeiculosModulo)
+        return await VeiculoModuloMigration.EnsureAsync(host.Services, logger, CancellationToken.None);
+
+    if (migrateVeiculosMovAutoincrement)
+        return await VeiculoModuloMigration.EnsureAutoIncrementAsync(host.Services, logger, CancellationToken.None);
+
+    if (inspectAuditoria)
+        return await AuditoriaMigration.InspectAsync(host.Services, logger, CancellationToken.None);
+
+    if (migrateAuditoria)
+        return await AuditoriaMigration.EnsureAsync(host.Services, logger, CancellationToken.None);
+
+    if (cleanupAuditoriaPlataformaRbac)
+        return await AuditoriaMigration.RemoverPermissionKeyAuditoriaPlataformaAsync(host.Services, logger, CancellationToken.None);
+
     if (migrateAppBanner)
         return await AppBannerAwsMigration.EnsureAsync(host.Services, logger, CancellationToken.None);
 
@@ -87,6 +123,15 @@ try
     if (diagnoseLogin)
         return await LoginDiagnose.RunAsync(host.Services, CancellationToken.None);
 
+    if (diagnoseUnidadeBlocoUnicidade)
+        return await UnidadeBlocoUnicidadeDiagnose.RunAsync(host.Services, logger, CancellationToken.None);
+
+    if (probeUnidadeConsulta)
+        return await UnidadeConsultaProbe.RunAsync(host.Services, logger, CancellationToken.None);
+
+    if (probeVeiculoModulo)
+        return await VeiculoModuloProbe.RunAsync(host.Services, logger, CancellationToken.None);
+
     using var scope = host.Services.CreateScope();
     var migrator = scope.ServiceProvider.GetRequiredService<BlobToS3Migrator>();
     await migrator.RunAsync(dropColumns, CancellationToken.None);
@@ -101,6 +146,10 @@ catch (Exception ex)
     : migrateRecuperacaoSenha ? "Migração RecuperacaoSenha/RDS"
     : inspectMaterialTables ? "Inspeção tabelas material"
     : migrateMaterialTables ? "Migração tabelas AlocacaoMaterial / EntradaSaidaMaterialConsumo"
+    : inspectVeiculoCatalogo ? "Inspeção catálogos veículo"
+    : migrateVeiculoCatalogo ? "Migração catálogos veículo"
+    : inspectAuditoria ? "Inspeção AuditoriaLog"
+    : migrateAuditoria ? "Migração AuditoriaLog"
     : transferSmtpFromSco ? "Transferência SMTP SCO→AppCondominium"
     : "Migração de BLOBs para o S3";
   logger.LogError(ex, "{Ctx} interrompida.", ctx);
