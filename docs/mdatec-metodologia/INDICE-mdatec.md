@@ -18,6 +18,7 @@ Estados de entrega: IMPLEMENTADO → VALIDADO_TECNICAMENTE → homologação V/R
 |---------|--------|
 | Form / casca `cad-*` / migração visual | `padronizacao-formularios` |
 | Lista, viewport, pageSize, HTTP duplicado | `listagens-sge-viewport` |
+| Carregamento consulta paginada SGE (loading, indicador, rodapé) | `listagens-sge-viewport` + [`listagem-sge-carregamento-consulta.md`](listagem-sge-carregamento-consulta.md) |
 | Homologação UI / pré-entrega visual | `validacao-visual-ux` |
 | Protegidos, catálogo, impacto shared | `prevencao-regressoes` |
 | Obrigatórios no controle | `campos-obrigatorios` |

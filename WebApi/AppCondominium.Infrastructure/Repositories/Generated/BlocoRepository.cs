@@ -3,6 +3,7 @@ using AppCondominium.Application.Common;
 using AppCondominium.Application.Interfaces;
 using AppCondominium.Domain.Entities;
 using AppCondominium.Infrastructure.Persistence;
+using AppCondominium.Infrastructure.Services;
 
 namespace AppCondominium.Infrastructure.Repositories.Generated;
 
@@ -48,6 +49,7 @@ public class BlocoRepository
     {
         var tenantId = _condominio.RequireTenantId();
         entity.IdCondominio = tenantId;
+        await BlocoGravacaoValidacao.GarantirAsync(_ctx, tenantId, entity, idBlocoAtual: null, ct);
 
         await _ctx.Set<Bloco>().AddAsync(entity, ct);
         await _ctx.SaveChangesAsync(ct);
@@ -58,6 +60,7 @@ public class BlocoRepository
     {
         var tenantId = _condominio.RequireTenantId();
         entity.IdCondominio = tenantId;
+        await BlocoGravacaoValidacao.GarantirAsync(_ctx, tenantId, entity, entity.IdBloco, ct);
         _ctx.Set<Bloco>().Update(entity);
         await _ctx.SaveChangesAsync(ct);
     }

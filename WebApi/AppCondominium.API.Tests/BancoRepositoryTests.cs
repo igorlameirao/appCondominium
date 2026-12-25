@@ -18,7 +18,9 @@ public class BancoRepositoryTests
             IdBanco = 1,
             CodigoBanco = "001",
             DigitoVerificador = "0",
-            Nome = "Banco Teste Zeros"
+            Nome = "Banco Teste Zeros",
+            ISPB = "00000001",
+            Ativo = 1,
         });
         await db.SaveChangesAsync();
 
@@ -34,7 +36,14 @@ public class BancoRepositoryTests
     public async Task GetByIdAsync_nao_confunde_codigo_sem_zeros_com_armazenado_com_zeros()
     {
         await using var db = await CriarDbAsync();
-        db.Banco.Add(new Banco { CodigoBanco = "001", DigitoVerificador = "0", Nome = "Com zeros" });
+        db.Banco.Add(new Banco
+        {
+            CodigoBanco = "001",
+            DigitoVerificador = "0",
+            Nome = "Com zeros",
+            ISPB = "00000002",
+            Ativo = 1,
+        });
         await db.SaveChangesAsync();
 
         var repo = new BancoRepository(db, new TenantMutavel(1));

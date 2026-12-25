@@ -10,13 +10,23 @@ import {
   SequenciaConsultaListaPaginada,
   ajustarTamanhoPaginaLista,
   agendarPrimeiraCargaLista,
-  respostaListaPaginadaCoerente,
 } from '../../shared/lista-sge/lista-sge-pagina.util';
 import {
-  iniciarCarregamentoLista,
-  finalizarCarregamentoListaSucesso,
-  finalizarCarregamentoListaErro,
-} from '../../shared/lista-sge/lista-sge-erro.util';
+  processarErroConsultaPaginada,
+  processarSucessoConsultaPaginada,
+} from '../../shared/lista-sge/lista-sge-consulta-paginada.util';
+import {
+  gradeListaEmAtualizacao,
+  indicadorListaModoSobreposicao,
+  indicadorListaModoVazio,
+  iniciarConsultaLista,
+  podeDispararConsulta,
+  rotuloAreaLista,
+  type EstadoConsultaLista,
+  type MotivoConsultaLista,
+} from '../../shared/lista-sge/lista-sge-carregamento.util';
+import { LstAcoesFiltroComponent } from '../../shared/lista-sge/lst-acoes-filtro.component';
+import { LstIndicadorCarregamentoComponent } from '../../shared/lista-sge/lst-indicador-carregamento.component';
 import { PagedResult } from '../../core/models/paged-result';
 import { CategoriaChamadoService } from './categoriachamado.service';
 import { CategoriaChamado } from './categoriachamado.model';
@@ -36,6 +46,8 @@ import { LstSituacaoCadastralComponent } from '../../shared/lst-situacao-cadastr
     Paginacao,
     ConfirmarExclusaoComponent,
     LstSituacaoCadastralComponent,
+    LstAcoesFiltroComponent,
+    LstIndicadorCarregamentoComponent,
   ],
   template: `
     <div class="content-wrapper lst-wrapper" lstSgeViewport [tamanhoPagina]="pageSize" (tamanhoPaginaChange)="aplicarTamanhoPagina($event)" [totalItens]="totalCount" [itensNaPagina]="paged?.items?.length ?? 0" [filtrosRecolhidos]="filtrosRecolhidos">
@@ -77,13 +89,21 @@ import { LstSituacaoCadastralComponent } from '../../shared/lst-situacao-cadastr
                 </div>
               </div>
               <div class="lst-filtros__acoes">
-                <button type="button" class="btn-filtrar" (click)="applyFilter()">Filtrar</button>
-                <button type="button" class="btn-limpar" (click)="clearFilter()">Limpar</button>
+                <app-lst-acoes-filtro
+                  [estado]="estadoConsulta"
+                  (filtrar)="applyFilter()"
+                  (limpar)="clearFilter()" />
               </div>
             </div>
           </div>
-          <div class="lst-tabela__scroll" [class.is-loading]="loading">
-            <table class="lst-grade" *ngIf="paged?.items?.length && !erroCarregamento; else lstEmpty">
+          <div class="lst-tabela__scroll" [class.is-atualizando-grade]="atualizandoGrade">
+            <ng-container *ngIf="paged?.items?.length && !erroCarregamento; else lstEmpty">
+            <app-lst-indicador-carregamento
+              *ngIf="indicadorSobreGrade"
+              modo="sobreposicao"
+              [visivel]="loading"
+              [mensagem]="mensagemAreaCarregamento" />
+            <table class="lst-grade">
               <thead>
                 <tr>
                   <th scope="col" class="lst-col--conteudo">Nome</th>
@@ -110,8 +130,13 @@ import { LstSituacaoCadastralComponent } from '../../shared/lst-situacao-cadastr
                 </tr>
               </tbody>
             </table>
+            </ng-container>
             <ng-template #lstEmpty>
-              <p class="lst-vazio" *ngIf="loading">Carregando...</p>
+              <app-lst-indicador-carregamento
+                *ngIf="indicadorAreaVazia"
+                modo="vazio"
+                [visivel]="loading"
+                [mensagem]="mensagemAreaCarregamento" />
               <div class="lst-vazio lst-vazio--bloco lst-vazio--erro" *ngIf="!loading && erroCarregamento" role="alert">
                 <app-icone nome="alert-circle" [tamanho]="28" />
                 <p class="lst-vazio__titulo">Falha ao carregar</p>
@@ -121,7 +146,7 @@ import { LstSituacaoCadastralComponent } from '../../shared/lst-situacao-cadastr
             </ng-template>
           </div>
           <div class="lst-rodape">
-            <app-paginacao modo="sge" rotulo="categorias" [pagina]="page" [total]="totalCount" [tamanho]="pageSize" (paginaChange)="loadPage($event)" />
+            <app-paginacao modo="sge" rotulo="categorias" [pagina]="page" [total]="totalCount" [tamanho]="pageSize" (paginaChange)="loadPage($event, undefined, 'paginar')" [consultaEmAndamento]="loading" />
           </div>
         </section>
       </div>
@@ -129,10 +154,34 @@ import { LstSituacaoCadastralComponent } from '../../shared/lst-situacao-cadastr
     </div>
   `,
 })
-export class CategoriaChamadoListComponent implements OnInit {
+export class CategoriaChamadoListComponent implements OnInit, EstadoConsultaLista {
   paged: PagedResult<CategoriaChamado> | null = null;
   loading = false;
   erroCarregamento: string | null = null;
+  motivoConsulta: MotivoConsultaLista | null = null;
+  possuiResultadosAnteriores = false;
+  readonly sequenciaConsulta = new SequenciaConsultaListaPaginada();
+
+  get estadoConsulta(): EstadoConsultaLista {
+    return this;
+  }
+
+  get mensagemAreaCarregamento(): string {
+    return rotuloAreaLista(this);
+  }
+
+  get atualizandoGrade(): boolean {
+    return gradeListaEmAtualizacao(this);
+  }
+
+  get indicadorSobreGrade(): boolean {
+    return indicadorListaModoSobreposicao(this);
+  }
+
+  get indicadorAreaVazia(): boolean {
+    return indicadorListaModoVazio(this);
+  }
+
   page = 1;
   pageSize = TAMANHO_PAGINA_LISTA_PADRAO;
   filtrosRecolhidos = false;
@@ -142,7 +191,6 @@ export class CategoriaChamadoListComponent implements OnInit {
   confirmarExclusao = false;
   excluindo = false;
   itemExcluir: CategoriaChamado | null = null;
-  private readonly sequenciaConsulta = new SequenciaConsultaListaPaginada();
 
   constructor(
     private service: CategoriaChamadoService,
@@ -164,42 +212,32 @@ export class CategoriaChamadoListComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    agendarPrimeiraCargaLista(() => this.loadPage(1));
+    agendarPrimeiraCargaLista(() => this.loadPage(1, undefined, 'inicial'));
   }
 
   applyFilter(): void {
-    this.page = 1;
-    this.loadPage(1);
+    if (!podeDispararConsulta(this, 'filtrar')) return;
+    this.loadPage(1, undefined, 'filtrar');
   }
 
   clearFilter(): void {
+    if (!podeDispararConsulta(this, 'limpar')) return;
     this.filterText = '';
     this.filtroAtivo = '__todas__';
-    this.page = 1;
-    this.loadPage(1);
+    this.loadPage(1, undefined, 'limpar');
   }
 
-  loadPage(p: number, tamanhoPagina?: number): void {
-    this.page = p;
-    const size = tamanhoPagina ?? this.pageSize;
-    if (size !== this.pageSize) {
-      this.pageSize = size;
-    }
-    const pedido = this.sequenciaConsulta.iniciar(this.page, size);
-    iniciarCarregamentoLista(this);
+  loadPage(p: number, tamanhoPagina?: number, motivo: MotivoConsultaLista = 'paginar'): void {
+    if (!podeDispararConsulta(this, motivo)) return;
+        const paginaPedido = p;
+    const tamanhoPedido = tamanhoPagina ?? this.pageSize;
+    const pedido = this.sequenciaConsulta.iniciar(paginaPedido, tamanhoPedido);
+    iniciarConsultaLista(this, motivo);
     const f = this.filterText.trim().length >= 3 ? this.filterText.trim() : undefined;
     const ativo = this.filtroAtivo === '__todas__' ? null : this.filtroAtivo === '1';
-    this.service.getPaged(this.page, size, f, ativo).subscribe({
-      next: r => {
-        if (!this.sequenciaConsulta.aindaVigente(pedido.sequencia)) return;
-        if (!respostaListaPaginadaCoerente(pedido, r)) return;
-        this.paged = r;
-        finalizarCarregamentoListaSucesso(this);
-      },
-      error: e => {
-        if (!this.sequenciaConsulta.aindaVigente(pedido.sequencia)) return;
-        finalizarCarregamentoListaErro(this, e);
-      },
+    this.service.getPaged(paginaPedido, tamanhoPedido, f, ativo).subscribe({
+      next: r => processarSucessoConsultaPaginada(this, pedido, r),
+      error: e => processarErroConsultaPaginada(this, pedido, e),
     });
   }
 
@@ -209,11 +247,13 @@ export class CategoriaChamadoListComponent implements OnInit {
       total: this.totalCount,
       tamanhoPagina: this.pageSize,
       itens: this.paged?.items ?? [],
-      carregar: (tamanho: number) => this.loadPage(this.page, tamanho),
+      carregar: (tamanho: number) => this.loadPage(this.page, tamanho, 'redimensionar'),
     };
-    ajustarTamanhoPaginaLista(ctx, novo);
-    this.page = ctx.pagina;
-    this.pageSize = ctx.tamanhoPagina;
+    const agendou = ajustarTamanhoPaginaLista(ctx, novo);
+    if (!agendou) {
+      this.page = ctx.pagina;
+      this.pageSize = ctx.tamanhoPagina;
+    }
   }
 
   goNovo(): void {
@@ -221,10 +261,12 @@ export class CategoriaChamadoListComponent implements OnInit {
   }
 
   goEdit(item: CategoriaChamado): void {
+    if (this.loading) return;
     this.router.navigate(['/categoriachamado', item.idCategoriaChamado]);
   }
 
   solicitarExclusao(item: CategoriaChamado): void {
+    if (this.loading) return;
     this.itemExcluir = item;
     this.confirmarExclusao = true;
   }

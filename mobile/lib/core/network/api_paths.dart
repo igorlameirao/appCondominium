@@ -82,6 +82,30 @@ abstract final class ApiPaths {
   static const unidadeListagem = '/api/unidade';
   static const localListagem = '/api/local';
 
+  static const moradorVeiculos = '/api/morador/veiculos';
+  static const moradorVeiculosVagas = '/api/morador/veiculos/vagas';
+  static const moradorVeiculosMovimentacoes =
+      '/api/morador/veiculos/movimentacoes';
+
+  static const veiculoAcessoPainel = '/api/veiculoacesso/painel';
+  static const veiculoAcessoPresentes = '/api/veiculoacesso/presentes';
+  static const veiculoAcessoPresentesConsulta =
+      '/api/veiculoacesso/presentes/consulta';
+  static const veiculoAcessoPesquisa = '/api/veiculoacesso/pesquisa';
+  static const veiculoAcessoEntradaPrecheck =
+      '/api/veiculoacesso/entrada/prechecagem';
+  static const veiculoAcessoEntrada = '/api/veiculoacesso/entrada';
+  static const veiculoAcessoSaida = '/api/veiculoacesso/saida';
+  static const veiculoAcessoSaidaAvulsa = '/api/veiculoacesso/saida-avulsa';
+
+  static String veiculoAcessoCancelarEntrada(int idVeiculoMovimentacao) =>
+      '/api/veiculoacesso/presentes/$idVeiculoMovimentacao';
+
+  static const veiculoHistorico = '/api/veiculohistorico';
+
+  static String veiculoHistoricoCancelarSaida(int idVeiculoMovimentacao) =>
+      '/api/veiculohistorico/$idVeiculoMovimentacao';
+
   static const moradorChamados = '/api/morador/chamados';
   static const moradorChamadosMeus = '/api/morador/chamados/meus';
   static const moradorChamadosPublicos = '/api/morador/chamados/publicos';

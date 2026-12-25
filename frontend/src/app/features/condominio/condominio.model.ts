@@ -12,6 +12,7 @@ export interface Condominio {
   areaTotalEdificada?: number;
   areaTotalUnidades?: number;
   quantidadeTotalUnidades?: number;
+  quantidadeVagas?: number | null;
   cNPJ?: string;
   dominio?: string;
   ativo?: number;

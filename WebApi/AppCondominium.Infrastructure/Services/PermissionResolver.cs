@@ -65,10 +65,10 @@ public class PermissionResolver : IPermissionResolver
         CancellationToken ct)
     {
         if (acessoTotal)
-            return new PermissionSnapshot(true, nome, Array.Empty<string>());
+            return new PermissionSnapshot(true, nome, Array.Empty<string>(), idPerfil);
 
         if (idPerfil == null)
-            return new PermissionSnapshot(false, nome, Array.Empty<string>());
+            return new PermissionSnapshot(false, nome, Array.Empty<string>(), idPerfil);
 
         var keys = await _db.PermissionKey.AsNoTracking().ToListAsync(ct);
         var matriz = await _db.PerfilPermissao.AsNoTracking()
@@ -91,7 +91,7 @@ public class PermissionResolver : IPermissionResolver
                     claims.Add($"{key.Chave}:{acao}");
             }
         }
-        return new PermissionSnapshot(false, nome, claims);
+        return new PermissionSnapshot(false, nome, claims, idPerfil);
     }
 
     public async Task<IReadOnlyList<PermissaoLinha>> MatrizPerfilAsync(uint idPerfil, CancellationToken ct = default)

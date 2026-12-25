@@ -1,12 +1,28 @@
 import { Component, OnInit } from '@angular/core';
 import { ListaSgeViewport } from '../../shared/lista-sge/lista-sge-viewport.directive';
 import { Paginacao } from '../../shared/paginacao';
-import { TAMANHO_PAGINA_LISTA_PADRAO, ajustarTamanhoPaginaLista, agendarPrimeiraCargaLista } from '../../shared/lista-sge/lista-sge-pagina.util';
 import {
-  iniciarCarregamentoLista,
-  finalizarCarregamentoListaSucesso,
-  finalizarCarregamentoListaErro,
-} from '../../shared/lista-sge/lista-sge-erro.util';
+  TAMANHO_PAGINA_LISTA_PADRAO,
+  SequenciaConsultaListaPaginada,
+  ajustarTamanhoPaginaLista,
+  agendarPrimeiraCargaLista,
+} from '../../shared/lista-sge/lista-sge-pagina.util';
+import {
+  processarErroConsultaPaginada,
+  processarSucessoConsultaPaginada,
+} from '../../shared/lista-sge/lista-sge-consulta-paginada.util';
+import {
+  gradeListaEmAtualizacao,
+  indicadorListaModoSobreposicao,
+  indicadorListaModoVazio,
+  iniciarConsultaLista,
+  podeDispararConsulta,
+  rotuloAreaLista,
+  type EstadoConsultaLista,
+  type MotivoConsultaLista,
+} from '../../shared/lista-sge/lista-sge-carregamento.util';
+import { LstAcoesFiltroComponent } from '../../shared/lista-sge/lst-acoes-filtro.component';
+import { LstIndicadorCarregamentoComponent } from '../../shared/lista-sge/lst-indicador-carregamento.component';
 import { CommonModule } from '@angular/common';
 import { Icone } from '../../shared/icone';
 import { FormsModule } from '@angular/forms';
@@ -18,7 +34,7 @@ import { PapelVinculo } from './papelvinculo.model';
 @Component({
   selector: 'app-papelvinculo-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, Icone, ListaSgeViewport, Paginacao],
+  imports: [CommonModule, FormsModule, RouterLink, Icone, ListaSgeViewport, Paginacao, LstAcoesFiltroComponent, LstIndicadorCarregamentoComponent],
   template: `
     <div class="content-wrapper lst-wrapper" lstSgeViewport [tamanhoPagina]="pageSize" (tamanhoPaginaChange)="aplicarTamanhoPagina($event)" [totalItens]="totalCount" [itensNaPagina]="paged?.items?.length ?? 0" [filtrosRecolhidos]="filtrosRecolhidos">
       <div class="lst-page">
@@ -52,13 +68,21 @@ import { PapelVinculo } from './papelvinculo.model';
                 </div>
               </div>
               <div class="lst-filtros__acoes">
-                <button type="button" class="btn-filtrar" (click)="applyFilter()">Filtrar</button>
-                <button type="button" class="btn-limpar" (click)="clearFilter()">Limpar</button>
+                <app-lst-acoes-filtro
+                  [estado]="estadoConsulta"
+                  (filtrar)="applyFilter()"
+                  (limpar)="clearFilter()" />
               </div>
             </div>
           </div>
-          <div class="lst-tabela__scroll" [class.is-loading]="loading">
-            <table class="lst-grade" *ngIf="paged?.items?.length && !erroCarregamento; else lstEmpty">
+          <div class="lst-tabela__scroll" [class.is-atualizando-grade]="atualizandoGrade">
+            <ng-container *ngIf="paged?.items?.length && !erroCarregamento; else lstEmpty">
+            <app-lst-indicador-carregamento
+              *ngIf="indicadorSobreGrade"
+              modo="sobreposicao"
+              [visivel]="loading"
+              [mensagem]="mensagemAreaCarregamento" />
+            <table class="lst-grade">
               <thead><tr><th scope="col">Código</th><th scope="col" class="lst-col--conteudo">Descrição</th><th scope="col">Escopo</th><th scope="col" class="lst-grade__acoes">Ações</th></tr></thead>
               <tbody>
                 <tr *ngFor="let item of paged?.items" class="row-click" (dblclick)="goEdit(item)">
@@ -71,8 +95,13 @@ import { PapelVinculo } from './papelvinculo.model';
                 </tr>
               </tbody>
             </table>
+            </ng-container>
             <ng-template #lstEmpty>
-              <p class="lst-vazio" *ngIf="loading">Carregando...</p>
+              <app-lst-indicador-carregamento
+                *ngIf="indicadorAreaVazia"
+                modo="vazio"
+                [visivel]="loading"
+                [mensagem]="mensagemAreaCarregamento" />
               <div class="lst-vazio lst-vazio--bloco lst-vazio--erro" *ngIf="!loading && erroCarregamento" role="alert">
                 <app-icone nome="alert-circle" [tamanho]="28" />
                 <p class="lst-vazio__titulo">Falha ao carregar</p>
@@ -82,16 +111,40 @@ import { PapelVinculo } from './papelvinculo.model';
             </ng-template>
           </div>
           <div class="lst-rodape">
-            <app-paginacao modo="sge" rotulo="papel de vínculos" [pagina]="page" [total]="totalCount" [tamanho]="pageSize" (paginaChange)="loadPage($event)" />
+            <app-paginacao modo="sge" rotulo="papel de vínculos" [pagina]="page" [total]="totalCount" [tamanho]="pageSize" (paginaChange)="loadPage($event, undefined, 'paginar')" [consultaEmAndamento]="loading" />
           </div>
         </section>
       </div>
     </div>
   `,})
-export class PapelVinculoListComponent implements OnInit {
+export class PapelVinculoListComponent implements OnInit, EstadoConsultaLista {
   paged: PagedResult<PapelVinculo> | null = null;
   loading = false;
   erroCarregamento: string | null = null;
+  motivoConsulta: MotivoConsultaLista | null = null;
+  possuiResultadosAnteriores = false;
+  readonly sequenciaConsulta = new SequenciaConsultaListaPaginada();
+
+  get estadoConsulta(): EstadoConsultaLista {
+    return this;
+  }
+
+  get mensagemAreaCarregamento(): string {
+    return rotuloAreaLista(this);
+  }
+
+  get atualizandoGrade(): boolean {
+    return gradeListaEmAtualizacao(this);
+  }
+
+  get indicadorSobreGrade(): boolean {
+    return indicadorListaModoSobreposicao(this);
+  }
+
+  get indicadorAreaVazia(): boolean {
+    return indicadorListaModoVazio(this);
+  }
+
   page = 1;
   pageSize = TAMANHO_PAGINA_LISTA_PADRAO;
   filtrosRecolhidos = false;
@@ -101,23 +154,29 @@ export class PapelVinculoListComponent implements OnInit {
 
   constructor(private service: PapelVinculoService, private router: Router) {}
 
-  ngOnInit(): void { agendarPrimeiraCargaLista(() => this.loadPage(1)); }
+  ngOnInit(): void { agendarPrimeiraCargaLista(() => this.loadPage(1, undefined, 'inicial')); }
 
-  applyFilter(): void { this.page = 1; this.loadPage(1); }
+  applyFilter(): void {
+    if (!podeDispararConsulta(this, 'filtrar')) return;
+    this.loadPage(1, undefined, 'filtrar');
+  }
   clearFilter(): void {
+    if (!podeDispararConsulta(this, 'limpar')) return;
     this.filterText = '';
-    this.page = 1;
-    this.loadPage(1);
+    this.loadPage(1, undefined, 'limpar');
   }
 
 
-  loadPage(p: number): void {
-    this.page = p;
-    iniciarCarregamentoLista(this);
+  loadPage(p: number, tamanhoPagina?: number, motivo: MotivoConsultaLista = 'paginar'): void {
+    if (!podeDispararConsulta(this, motivo)) return;
+    const paginaPedido = p;
+    const tamanhoPedido = tamanhoPagina ?? this.pageSize;
+    const pedido = this.sequenciaConsulta.iniciar(paginaPedido, tamanhoPedido);
+    iniciarConsultaLista(this, motivo);
     const f = this.filterText.trim().length >= 3 ? this.filterText.trim() : undefined;
-    this.service.getPaged(this.page, this.pageSize, f).subscribe({
-      next: (r) => { this.paged = r; finalizarCarregamentoListaSucesso(this); },
-      error: (e) => finalizarCarregamentoListaErro(this, e)
+    this.service.getPaged(paginaPedido, tamanhoPedido, f).subscribe({
+      next: r => processarSucessoConsultaPaginada(this, pedido, r),
+      error: e => processarErroConsultaPaginada(this, pedido, e)
     });
   }
 
@@ -127,15 +186,18 @@ export class PapelVinculoListComponent implements OnInit {
       total: this.totalCount,
       tamanhoPagina: this.pageSize,
       itens: this.paged?.items ?? [],
-      carregar: () => this.loadPage(this.page),
+      carregar: (tamanho: number) => this.loadPage(this.page, tamanho, 'redimensionar'),
     };
-    ajustarTamanhoPaginaLista(ctx, novo);
-    this.page = ctx.pagina;
-    this.pageSize = ctx.tamanhoPagina;
+    const agendou = ajustarTamanhoPaginaLista(ctx, novo);
+    if (!agendou) {
+      this.page = ctx.pagina;
+      this.pageSize = ctx.tamanhoPagina;
+    }
   }
 
   goNovo(): void { this.router.navigate(['/papelvinculo', 'novo']); }
   goEdit(item: PapelVinculo): void {
+    if (this.loading) return;
     this.router.navigate(['/papelvinculo', item.codigoPapelVinculo]);
   }
 }

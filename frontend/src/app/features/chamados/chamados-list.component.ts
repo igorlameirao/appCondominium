@@ -11,13 +11,23 @@ import {
   SequenciaConsultaListaPaginada,
   ajustarTamanhoPaginaLista,
   agendarPrimeiraCargaLista,
-  respostaListaPaginadaCoerente,
 } from '../../shared/lista-sge/lista-sge-pagina.util';
 import {
-  iniciarCarregamentoLista,
-  finalizarCarregamentoListaSucesso,
-  finalizarCarregamentoListaErro,
-} from '../../shared/lista-sge/lista-sge-erro.util';
+  gradeListaEmAtualizacao,
+  indicadorListaModoSobreposicao,
+  indicadorListaModoVazio,
+  iniciarConsultaLista,
+  podeDispararConsulta,
+  rotuloAreaLista,
+  type EstadoConsultaLista,
+  type MotivoConsultaLista,
+} from '../../shared/lista-sge/lista-sge-carregamento.util';
+import {
+  processarErroConsultaPaginada,
+  processarSucessoConsultaPaginada,
+} from '../../shared/lista-sge/lista-sge-consulta-paginada.util';
+import { LstAcoesFiltroComponent } from '../../shared/lista-sge/lst-acoes-filtro.component';
+import { LstIndicadorCarregamentoComponent } from '../../shared/lista-sge/lst-indicador-carregamento.component';
 import { ComboboxCustomizadaComponent, ComboboxOption } from '../../shared/combobox-customizada/combobox-customizada.component';
 import { CampoDataComponent } from '../../shared/campo-data/campo-data.component';
 import { ChamadosService } from './chamados.service';
@@ -42,7 +52,19 @@ import { ApiUtcDatePipe } from '../../core/pipes/api-utc-date.pipe';
 @Component({
   selector: 'app-chamados-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, Icone, ListaSgeViewport, Paginacao, ComboboxCustomizadaComponent, CampoDataComponent, ApiUtcDatePipe],
+  imports: [
+    CommonModule,
+    FormsModule,
+    RouterLink,
+    Icone,
+    ListaSgeViewport,
+    Paginacao,
+    ComboboxCustomizadaComponent,
+    CampoDataComponent,
+    ApiUtcDatePipe,
+    LstAcoesFiltroComponent,
+    LstIndicadorCarregamentoComponent,
+  ],
   styleUrl: './chamados-list.component.css',
   styles: [CHAMADO_SITUACAO_BADGE_STYLES],
   template: `
@@ -130,13 +152,20 @@ import { ApiUtcDatePipe } from '../../core/pipes/api-utc-date.pipe';
                     <option *ngFor="let o of fkReabertura" [ngValue]="o.value">{{ o.label }}</option>
                   </select>
                 </div>
-                <button type="button" class="btn-filtrar" (click)="applyFilter()">Filtrar</button>
-                <button type="button" class="btn-limpar" (click)="clearFilter()">Limpar</button>
+                <app-lst-acoes-filtro
+                  [estado]="estadoConsulta"
+                  (filtrar)="applyFilter()"
+                  (limpar)="clearFilter()" />
               </div>
             </div>
           </div>
-          <div class="lst-tabela__scroll" [class.is-loading]="loading">
+          <div class="lst-tabela__scroll" [class.is-atualizando-grade]="atualizandoGrade">
             <ng-container *ngIf="!erroCarregamento; else lstErro">
+              <app-lst-indicador-carregamento
+                *ngIf="indicadorSobreGrade"
+                modo="sobreposicao"
+                [visivel]="loading"
+                [mensagem]="mensagemAreaCarregamento" />
               <!-- Grade estrutural sempre presente: largura/cabeçalho não dependem dos registros. -->
               <table class="lst-grade">
                 <thead>
@@ -181,7 +210,11 @@ import { ApiUtcDatePipe } from '../../core/pipes/api-utc-date.pipe';
                   </tr>
                 </tbody>
               </table>
-              <p class="lst-vazio" *ngIf="loading && !(paged?.items?.length)">Carregando...</p>
+              <app-lst-indicador-carregamento
+                *ngIf="indicadorAreaVazia"
+                modo="vazio"
+                [visivel]="loading"
+                [mensagem]="mensagemAreaCarregamento" />
               <p class="lst-vazio" *ngIf="!loading && !(paged?.items?.length)">Nenhum chamado encontrado.</p>
             </ng-container>
             <ng-template #lstErro>
@@ -193,17 +226,40 @@ import { ApiUtcDatePipe } from '../../core/pipes/api-utc-date.pipe';
             </ng-template>
           </div>
           <div class="lst-rodape" *ngIf="paged !== null">
-            <app-paginacao modo="sge" rotulo="chamados" [pagina]="page" [total]="totalCount" [tamanho]="pageSize" (paginaChange)="loadPage($event)" />
+            <app-paginacao modo="sge" rotulo="chamados" [pagina]="page" [total]="totalCount" [tamanho]="pageSize" [consultaEmAndamento]="loading" (paginaChange)="loadPage($event, undefined, 'paginar')" />
           </div>
         </section>
       </div>
     </div>
   `,
 })
-export class ChamadosListComponent implements OnInit, OnDestroy {
+export class ChamadosListComponent implements OnInit, OnDestroy, EstadoConsultaLista {
   paged: PagedResult<ChamadoResumo> | null = null;
   loading = false;
   erroCarregamento: string | null = null;
+  motivoConsulta: MotivoConsultaLista | null = null;
+  possuiResultadosAnteriores = false;
+
+  get estadoConsulta(): EstadoConsultaLista {
+    return this;
+  }
+
+  get mensagemAreaCarregamento(): string {
+    return rotuloAreaLista(this);
+  }
+
+  get atualizandoGrade(): boolean {
+    return gradeListaEmAtualizacao(this);
+  }
+
+  get indicadorSobreGrade(): boolean {
+    return indicadorListaModoSobreposicao(this);
+  }
+
+  get indicadorAreaVazia(): boolean {
+    return indicadorListaModoVazio(this);
+  }
+
   page = 1;
   pageSize = TAMANHO_PAGINA_LISTA_PADRAO;
   filtrosRecolhidos = false;
@@ -236,7 +292,7 @@ export class ChamadosListComponent implements OnInit, OnDestroy {
   ];
   private todasUnidades: ComboboxOption[] = [];
   private todasUnidadesBloco = new Map<number, number>();
-  private readonly sequenciaConsulta = new SequenciaConsultaListaPaginada();
+  readonly sequenciaConsulta = new SequenciaConsultaListaPaginada();
   readonly rotuloSituacao = rotuloSituacaoChamado;
   readonly rotuloVisibilidade = rotuloVisibilidadeChamado;
   readonly classeSituacao = classeBadgeSituacaoChamado;
@@ -260,7 +316,7 @@ export class ChamadosListComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.carregarCombos();
-    agendarPrimeiraCargaLista(() => this.loadPage(1));
+    agendarPrimeiraCargaLista(() => this.loadPage(1, undefined, 'inicial'));
   }
 
   ngOnDestroy(): void {
@@ -375,11 +431,12 @@ export class ChamadosListComponent implements OnInit, OnDestroy {
   }
 
   applyFilter(): void {
-    this.page = 1;
-    this.loadPage(1);
+    if (!podeDispararConsulta(this, 'filtrar')) return;
+    this.loadPage(1, undefined, 'filtrar');
   }
 
   clearFilter(): void {
+    if (!podeDispararConsulta(this, 'limpar')) return;
     this.filtroProtocolo = '';
     this.filtroSolicitante = undefined;
     this.rotuloSolicitanteSelecionado = '';
@@ -395,24 +452,21 @@ export class ChamadosListComponent implements OnInit, OnDestroy {
     this.filtroPeriodoAte = '';
     this.filtroReabertura = '__todas__';
     this.atualizarUnidadesFiltro();
-    this.page = 1;
-    this.loadPage(1);
+    this.loadPage(1, undefined, 'limpar');
   }
 
-  loadPage(p: number, tamanhoPagina?: number): void {
-    this.page = p;
-    const size = tamanhoPagina ?? this.pageSize;
-    if (size !== this.pageSize) {
-      this.pageSize = size;
-    }
-    const pedido = this.sequenciaConsulta.iniciar(this.page, size);
-    iniciarCarregamentoLista(this);
+  loadPage(p: number, tamanhoPagina?: number, motivo: MotivoConsultaLista = 'paginar'): void {
+    if (!podeDispararConsulta(this, motivo)) return;
+    const paginaPedido = p;
+    const tamanhoPedido = tamanhoPagina ?? this.pageSize;
+    const pedido = this.sequenciaConsulta.iniciar(paginaPedido, tamanhoPedido);
+    iniciarConsultaLista(this, motivo);
     const situacao = this.filtroSituacao === FILTRO_SITUACAO_TODAS ? null : Number(this.filtroSituacao);
     const reab = this.filtroReabertura === '__todas__' ? null : this.filtroReabertura === '1';
     this.service
       .listarAdmin({
-        page: this.page,
-        pageSize: size,
+        page: paginaPedido,
+        pageSize: tamanhoPedido,
         protocolo: this.filtroProtocolo.trim() || null,
         idPessoaAutor: this.filtroSolicitante ?? null,
         idCategoriaChamado: this.filtroCategoria ?? null,
@@ -424,17 +478,8 @@ export class ChamadosListComponent implements OnInit, OnDestroy {
         reaberturaPendente: reab,
       })
       .subscribe({
-        next: r => {
-          if (!this.sequenciaConsulta.aindaVigente(pedido.sequencia)) return;
-          if (respostaListaPaginadaCoerente(pedido, r)) {
-            this.paged = r;
-          }
-          finalizarCarregamentoListaSucesso(this);
-        },
-        error: e => {
-          if (!this.sequenciaConsulta.aindaVigente(pedido.sequencia)) return;
-          finalizarCarregamentoListaErro(this, e);
-        },
+        next: r => processarSucessoConsultaPaginada(this, pedido, r),
+        error: e => processarErroConsultaPaginada(this, pedido, e),
       });
   }
 
@@ -444,13 +489,13 @@ export class ChamadosListComponent implements OnInit, OnDestroy {
       total: this.totalCount,
       tamanhoPagina: this.pageSize,
       itens: this.paged?.items ?? [],
-      carregar: (tamanho: number) => this.loadPage(this.page, tamanho),
+      carregar: (tamanho: number) => this.loadPage(this.page, tamanho, 'redimensionar'),
     };
-    const agendouConsulta = ajustarTamanhoPaginaLista(ctx, novo);
-    this.page = ctx.pagina;
-    this.pageSize = ctx.tamanhoPagina;
-    // is-loading homologado só com consulta; sem agendamento não altera loading.
-    if (agendouConsulta) iniciarCarregamentoLista(this);
+    const agendou = ajustarTamanhoPaginaLista(ctx, novo);
+    if (!agendou) {
+      this.page = ctx.pagina;
+      this.pageSize = ctx.tamanhoPagina;
+    }
   }
 
   goNovo(): void {
@@ -458,6 +503,7 @@ export class ChamadosListComponent implements OnInit, OnDestroy {
   }
 
   goDetalhe(item: ChamadoResumo, event?: Event): void {
+    if (this.loading) return;
     event?.stopPropagation();
     const id = item.idChamado;
     if (id == null || this.idChamadoNavegando === id) return;

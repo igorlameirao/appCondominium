@@ -107,6 +107,8 @@ class AuthSessionNotifier extends Notifier<AuthSession> {
     await logout(sessionExpired: true);
   }
 
+  bool get hasActiveAuthenticatedSession => state.isAuthenticated;
+
   Future<void> handleForbiddenFromApi() async {
     // Mantém sessão; apenas sinaliza na camada de apresentação quando necessário.
   }

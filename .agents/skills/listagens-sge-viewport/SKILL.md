@@ -33,6 +33,28 @@ Listagens proporcionais ao conteúdo — alinhado a `validacao-visual-ux` / `pad
 6. `ajustarTamanhoPaginaLista`: reload **após** `pageSize` sincronizado (ex. `queueMicrotask` + `carregar(tamanho)`). Confirmar utilitários com `grep` no projeto ativo.
 7. **Não** mascarar com `pageSize` fixo, debounce ou tolerância de pixels antes de investigar ciclo.
 
+## Carregamento de consultas (obrigatório em listagens SGE paginadas)
+
+Listagens com `lst-wrapper`, `lstSgeViewport` e `getPaged` **devem** usar os utilitários e componentes homologados (não duplicar spinners locais nem `app-list-loading-modal` para consulta paginada). Detalhe: `docs/mdatec-metodologia/listagem-sge-carregamento-consulta.md` (canónico em `.cursor/skills`).
+
+| Artefacto | Função |
+|-----------|--------|
+| `lista-sge-carregamento.util.ts` | `EstadoConsultaLista`, `iniciarConsultaLista`, `podeDispararConsulta`, rótulos, `gradeListaEmAtualizacao`, modos do indicador |
+| `lista-sge-consulta-paginada.util.ts` | `processarSucessoConsultaPaginada` / `processarErroConsultaPaginada` — atualiza `paged`, `page` e `pageSize` **juntos** no sucesso; erro preserva estado exibido |
+| `SequenciaConsultaListaPaginada` | Descartar respostas HTTP obsoletas |
+| `app-lst-acoes-filtro` | Filtrar/Limpar com spinner no ícone (substitui `::before`), bloqueio concorrente |
+| `app-lst-indicador-carregamento` | Modo `vazio` (1ª carga) ou `sobreposicao` (atualização); painel compacto sem reflow |
+| `app-paginacao` `[consultaEmAndamento]` | Bloqueio de página durante consulta |
+
+**Regras de UI durante `loading`:**
+
+- Manter registros, contador do rodapé, `page` e `pageSize` exibidos da **última resposta válida** até o sucesso da consulta em curso (não atribuir `this.page` / `this.pageSize` antes do HTTP).
+- Opacidade só no `tbody` quando `possuiResultadosAnteriores`; indicador legível por cima.
+- Redimensionamento viewport: só `motivo === 'redimensionar'` pode disparar consulta concorrente; `aplicarTamanhoPagina` só atualiza `page`/`pageSize` localmente quando **não** agenda reload.
+- **`app-list-loading-modal`:** apenas operações **bloqueantes** (gravar, excluir em massa, fluxos modais), não listagem paginada.
+
+**Integração mínima na feature:** `implements EstadoConsultaLista`, `sequenciaConsulta`, `loadPage(p, tamanho?, motivo)`, getters `estadoConsulta` / indicador, template alinhado aos pilotos Unidades/Veículos/Auditoria.
+
 ## Consultas duplicadas e HTTP
 
 **Sintomas:** duas `getPaged` na abertura; consulta ao expandir menu; overlay após dados visíveis; rodapé desalinhado do número de linhas.
@@ -59,3 +81,5 @@ Listagens proporcionais ao conteúdo — alinhado a `validacao-visual-ux` / `pad
 - Script/regex em massa em `LISTA_HOST_ESTILOS` sem classificar modo por tela.
 - Dois subagents no mesmo escopo de listagem.
 - Apresentar hipótese de causa raiz sem evidência de código ou execução.
+- Importar `finalizarConsultaListaSucesso/Erro` em listagens que já usam `processarSucesso/ErroConsultaPaginada`.
+- `this.page = 1` em `applyFilter`/`clearFilter` antes do sucesso HTTP.

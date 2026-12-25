@@ -28,7 +28,7 @@ class ApiClient {
     _dio.interceptors.addAll([
       AuthInterceptor(tokenStorage),
       if (sessionNotifier != null)
-        SessionErrorInterceptor(sessionNotifier),
+        SessionErrorInterceptor(sessionNotifier, tokenStorage),
       ErrorInterceptor(),
       if (config.enableApiLogging) SensitiveLogInterceptor(),
     ]);

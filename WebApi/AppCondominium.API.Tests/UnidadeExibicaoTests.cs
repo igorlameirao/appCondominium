@@ -26,7 +26,7 @@ public class UnidadeExibicaoTests
     }
 
     [Fact]
-    public void MapaDescricoesExibicao_colisao_recebe_sufixo_id()
+    public void MapaDescricoesExibicao_mesmo_rotulo_base_permanece_canonico()
     {
         var map = UnidadeExibicao.MapaDescricoesExibicao(new[]
         {
@@ -34,8 +34,8 @@ public class UnidadeExibicaoTests
             (58u, (string?)null, (uint?)101),
         });
 
-        Assert.Equal("Unidade 101 #2", map[2]);
-        Assert.Equal("Unidade 101 #58", map[58]);
+        Assert.Equal("Unidade 101", map[2]);
+        Assert.Equal("Unidade 101", map[58]);
     }
 
     [Fact]

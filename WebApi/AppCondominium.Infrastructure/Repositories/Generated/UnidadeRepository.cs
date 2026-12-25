@@ -3,6 +3,8 @@ using AppCondominium.Application.Common;
 using AppCondominium.Application.Interfaces;
 using AppCondominium.Domain.Entities;
 using AppCondominium.Infrastructure.Persistence;
+using AppCondominium.Infrastructure.Services;
+using AppCondominium.Infrastructure.Services.Veiculos;
 
 namespace AppCondominium.Infrastructure.Repositories.Generated;
 
@@ -30,43 +32,78 @@ public class UnidadeRepository
     {
         var tenantId = _condominio.RequireTenantId();
 
-        var query =
-            from u in _ctx.Unidade.AsNoTracking()
-            where u.IdCondominio == tenantId
-            join b in _ctx.Bloco.AsNoTracking() on u.IdBloco equals b.IdBloco into bj
-            from b in bj.DefaultIfEmpty()
-            select new { u, BlocoDescricao = b != null ? b.Descricao : null };
+        var query = ConsultaEnriquecida(tenantId);
+
+        if (!string.IsNullOrWhiteSpace(filter) && filter.Trim().Length >= 3)
+        {
+            var termo = filter.Trim().ToLowerInvariant();
+            query = query.Where(u =>
+                (u.BlocoDescricao != null && u.BlocoDescricao.ToLower().Contains(termo))
+                || (u.Numero != null && u.Numero.ToString()!.Contains(termo)));
+        }
 
         var total = await query.CountAsync(ct);
         var pageRows = await query
             .OrderBy(x => x.BlocoDescricao ?? string.Empty)
-            .ThenBy(x => x.u.Numero ?? uint.MaxValue)
-            .ThenBy(x => x.u.IdUnidade)
+            .ThenBy(x => x.Numero ?? uint.MaxValue)
+            .ThenBy(x => x.IdUnidade)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync(ct);
 
-        var items = MapearConsultaComExibicao(pageRows.Select(x => (x.u, x.BlocoDescricao)).ToList());
-        return new PagedResult<UnidadeConsultaDto> { Items = items, TotalCount = total, Page = page, PageSize = pageSize };
+        PreencherDescricaoExibicaoLote(pageRows);
+        return new PagedResult<UnidadeConsultaDto> { Items = pageRows, TotalCount = total, Page = page, PageSize = pageSize };
     }
 
     public async Task<UnidadeConsultaDto?> GetConsultaByIdAsync(uint? idUnidade, CancellationToken ct = default)
     {
         var tenantId = _condominio.RequireTenantId();
 
-        var row = await (
-            from u in _ctx.Unidade.AsNoTracking()
-            where u.IdCondominio == tenantId && u.IdUnidade == idUnidade
-            join b in _ctx.Bloco.AsNoTracking() on u.IdBloco equals b.IdBloco into bj
-            from b in bj.DefaultIfEmpty()
-            select new { u, BlocoDescricao = b != null ? b.Descricao : null })
+        var dto = await ConsultaEnriquecida(tenantId)
+            .Where(x => x.IdUnidade == idUnidade)
             .FirstOrDefaultAsync(ct);
 
-        if (row == null)
+        if (dto == null)
             return null;
 
-        var items = MapearConsultaComExibicao(new List<(Unidade u, string? BlocoDescricao)> { (row.u, row.BlocoDescricao) });
-        return items[0];
+        PreencherDescricaoExibicaoLote(new List<UnidadeConsultaDto> { dto });
+        return dto;
+    }
+
+    private IQueryable<UnidadeConsultaDto> ConsultaEnriquecida(uint tenantId) =>
+        from u in _ctx.Unidade.AsNoTracking()
+        where u.IdCondominio == tenantId
+        join b in _ctx.Bloco.AsNoTracking() on u.IdBloco equals b.IdBloco into bj
+        from b in bj.DefaultIfEmpty()
+        join t in _ctx.TipoUnidade.AsNoTracking() on u.IdTipoUnidade equals t.IdTipoUnidade into tj
+        from t in tj.DefaultIfEmpty()
+        join h in _ctx.Hidrometro.AsNoTracking() on u.IdHidrometro equals h.IdHidrometro into hj
+        from h in hj.DefaultIfEmpty()
+        select new UnidadeConsultaDto
+        {
+            IdUnidade = u.IdUnidade,
+            IdCondominio = u.IdCondominio,
+            IdBloco = u.IdBloco,
+            Numero = u.Numero,
+            IdTipoUnidade = u.IdTipoUnidade,
+            IdHidrometro = u.IdHidrometro,
+            QuantidadeVagas = u.QuantidadeVagas,
+            BlocoDescricao = b != null ? b.Descricao : null,
+            TipoUnidadeDescricao = t != null ? t.Descricao : null,
+            HidrometroIdentificacao = h != null ? h.NumeroSerie : null,
+        };
+
+    private static void PreencherDescricaoExibicaoLote(IList<UnidadeConsultaDto> items)
+    {
+        if (items.Count == 0)
+            return;
+
+        var blocoPorId = items
+            .Where(d => d.IdBloco != null)
+            .GroupBy(d => d.IdBloco!.Value)
+            .ToDictionary(g => g.Key, g => g.First().BlocoDescricao);
+
+        UnidadeExibicao.PreencherDescricoesExibicao(items, blocoPorId);
     }
 
     public async Task<Unidade?> GetByIdAsync(uint? idUnidade, CancellationToken ct = default)
@@ -75,31 +112,11 @@ public class UnidadeRepository
         return await q.FirstOrDefaultAsync(e => e.IdUnidade == idUnidade, ct);
     }
 
-    private static List<UnidadeConsultaDto> MapearConsultaComExibicao(IReadOnlyList<(Unidade u, string? BlocoDescricao)> rows)
-    {
-        var dtos = rows.Select(x => new UnidadeConsultaDto
-        {
-            IdUnidade = x.u.IdUnidade,
-            IdCondominio = x.u.IdCondominio,
-            IdBloco = x.u.IdBloco,
-            Numero = x.u.Numero,
-            IdTipoUnidade = x.u.IdTipoUnidade,
-            IdHidrometro = x.u.IdHidrometro,
-        }).ToList();
-
-        var blocoPorId = rows
-            .Where(x => x.u.IdBloco != null)
-            .GroupBy(x => x.u.IdBloco!.Value)
-            .ToDictionary(g => g.Key, g => g.First().BlocoDescricao);
-
-        UnidadeExibicao.PreencherDescricoesExibicao(dtos, blocoPorId);
-        return dtos;
-    }
-
     public async Task<Unidade> AddAsync(Unidade entity, CancellationToken ct = default)
     {
         var tenantId = _condominio.RequireTenantId();
         entity.IdCondominio = tenantId;
+        await UnidadeGravacaoValidacao.GarantirAsync(_ctx, tenantId, entity, idUnidadeAtual: null, ct);
 
         await _ctx.Set<Unidade>().AddAsync(entity, ct);
         await _ctx.SaveChangesAsync(ct);
@@ -110,8 +127,24 @@ public class UnidadeRepository
     {
         var tenantId = _condominio.RequireTenantId();
         entity.IdCondominio = tenantId;
-        _ctx.Set<Unidade>().Update(entity);
-        await _ctx.SaveChangesAsync(ct);
+        await UnidadeGravacaoValidacao.GarantirAsync(_ctx, tenantId, entity, entity.IdUnidade, ct);
+
+        await EfTransacaoCompativel.ExecutarAsync(_ctx, async () =>
+        {
+            if (entity.IdUnidade is uint idUnidade)
+            {
+                var atual = await _ctx.Unidade.AsNoTracking()
+                    .FirstOrDefaultAsync(u => u.IdUnidade == idUnidade, ct);
+                if (atual != null && atual.QuantidadeVagas != entity.QuantidadeVagas)
+                {
+                    await VagaUnidadeVinculoValidacao.GarantirQuantidadeUnidadeAsync(
+                        _ctx, idUnidade, entity.QuantidadeVagas, ct);
+                }
+            }
+
+            _ctx.Set<Unidade>().Update(entity);
+            await _ctx.SaveChangesAsync(ct);
+        }, ct);
     }
 
     public async Task<bool> DeleteAsync(uint? idUnidade, CancellationToken ct = default)

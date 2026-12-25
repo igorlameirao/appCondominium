@@ -26,6 +26,39 @@ public class AuthContextoTests
     }
 
     [Fact]
+    public async Task Minhas_unidades_proprietario_sem_morador_id_vinculo_nulo()
+    {
+        await using var db = await SeedMinhasUnidadesAsync();
+        var hoje = PessoaVinculoAtivo.HojeUtc();
+        const uint pessoaProprietaria = 40;
+        const uint unidade = 105;
+        db.Unidade.Add(new Unidade
+        {
+            IdUnidade = unidade,
+            IdCondominio = 1,
+            IdBloco = 1,
+            Numero = 505,
+        });
+        db.PessoaVinculo.Add(new PessoaVinculo
+        {
+            IdVinculo = 4001,
+            IdPessoa = pessoaProprietaria,
+            IdCondominio = 1,
+            IdUnidade = unidade,
+            CodigoPapelVinculo = PapelVinculoCodigos.Proprietario,
+            DataInicio = new DateOnly(2024, 1, 1),
+            Responsavel = 0,
+        });
+        await db.SaveChangesAsync();
+
+        var items = await QueryMinhasUnidadesComVinculoAsync(
+            db, new TenantFixo(1), pessoaProprietaria, hoje);
+
+        var item = Assert.Single(items, i => i.IdUnidade == unidade);
+        Assert.Null(item.IdVinculo);
+    }
+
+    [Fact]
     public async Task Minhas_unidades_proprietario_tem_pode_ver_financeiro()
     {
         await using var db = await SeedMinhasUnidadesAsync();
@@ -121,8 +154,19 @@ public class AuthContextoTests
         uint idPessoa,
         DateOnly hoje)
     {
+        var rows = await QueryMinhasUnidadesComVinculoAsync(db, condominio, idPessoa, hoje);
+        return rows.Select(r => (r.IdUnidade, r.Descricao)).ToList();
+    }
+
+    private static async Task<List<(uint IdUnidade, string Descricao, uint? IdVinculo)>>
+        QueryMinhasUnidadesComVinculoAsync(
+            AppDbContext db,
+            ICondominioContext condominio,
+            uint idPessoa,
+            DateOnly hoje)
+    {
         var idCondominio = condominio.RequireTenantId();
-        return await (
+        var raw = await (
             from v in db.PessoaVinculo.IgnoreQueryFilters()
             join u in db.Unidade.IgnoreQueryFilters() on v.IdUnidade equals u.IdUnidade
             join b in db.Bloco.IgnoreQueryFilters() on u.IdBloco equals b.IdBloco into blocoJoin
@@ -135,10 +179,28 @@ public class AuthContextoTests
                   && v.DataInicio <= hoje
                   && (v.DataFim == null || v.DataFim >= hoje)
             orderby b != null ? b.Descricao : null, u.Numero, u.IdUnidade
-            select new ValueTuple<uint, string>(
-                u.IdUnidade!.Value,
-                FormatarDescricao(b != null ? b.Descricao : null, u.Numero)))
-            .ToListAsync();
+            select new
+            {
+                IdUnidade = u.IdUnidade!.Value,
+                IdVinculo = v.IdVinculo!.Value,
+                CodigoPapelVinculo = v.CodigoPapelVinculo!.Value,
+                BlocoDescricao = b != null ? b.Descricao : null,
+                u.Numero,
+            }).ToListAsync();
+
+        return raw
+            .GroupBy(x => x.IdUnidade)
+            .Select(g =>
+            {
+                var morador = g.FirstOrDefault(x =>
+                    x.CodigoPapelVinculo == PapelVinculoCodigos.Morador);
+                var first = g.First();
+                return (
+                    g.Key,
+                    FormatarDescricao(first.BlocoDescricao, first.Numero),
+                    morador?.IdVinculo);
+            })
+            .ToList();
     }
 
     private static string FormatarDescricao(string? bloco, uint? numero)
@@ -147,7 +209,7 @@ public class AuthContextoTests
         if (!string.IsNullOrWhiteSpace(bloco))
             partes.Add(bloco.Trim());
         if (numero.HasValue)
-            partes.Add($"Apto {numero}");
+            partes.Add($"Unidade {numero}");
         return partes.Count > 0 ? string.Join(" — ", partes) : "Unidade";
     }
 

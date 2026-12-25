@@ -127,7 +127,7 @@ select[required]:has(> option.opt-placeholder:checked) {
   box-shadow: none !important;
 }
 
-input:not([required]):not(.readonly):not([disabled]):not([type="checkbox"]):not([type="radio"]):not(.mat-mdc-input-element),
+input:not([required]):not(.readonly):not([disabled]):not([type="checkbox"]):not([type="radio"]):not(.combo-input):not(.mat-mdc-input-element),
 select:not([required]),
 textarea:not([required]) {
   border: 1px solid #000 !important;
@@ -1763,4 +1763,32 @@ app-ocorrencia-list .checkin-filtros-panel .filtro-periodo .periodo-inputs input
   cursor: pointer;
   opacity: 1;
   filter: invert(32%) sepia(51%) saturate(747%) hue-rotate(146deg) brightness(96%) contrast(97%);
+}
+
+/* Combos opcionais no cadastro: input:not([required]) acima pinta .combo-input de preto; obrigatórios têm [required]. */
+html body .cad-wrapper .cad-card .form-group .combo:not(.desabilitado) input.combo-input,
+html body .cad-wrapper .cad-card .form-group .combo:not(.desabilitado) .combo-input,
+html body .cad-wrapper .cad-painel-card .form-group .combo:not(.desabilitado) input.combo-input,
+html body .cad-wrapper .cad-painel-card .form-group .combo:not(.desabilitado) .combo-input {
+  border: 1px solid var(--cad-campo-borda, #cbd5e1) !important;
+  box-shadow: none !important;
+  height: var(--cad-campo-altura, 38px);
+  min-height: var(--cad-campo-altura, 38px);
+}
+
+html body .cad-wrapper .cad-card .form-group .combo:not(.desabilitado) .combo-display:focus-within input.combo-input,
+html body .cad-wrapper .cad-card .form-group .combo:not(.desabilitado) .combo-display:focus-within .combo-input,
+html body .cad-wrapper .cad-painel-card .form-group .combo:not(.desabilitado) .combo-display:focus-within input.combo-input,
+html body .cad-wrapper .cad-painel-card .form-group .combo:not(.desabilitado) .combo-display:focus-within .combo-input {
+  outline: none;
+  border-color: var(--cad-primary, #0e7490) !important;
+  box-shadow: var(--cad-focus-ring, 0 0 0 3px rgba(14, 116, 144, 0.18)) !important;
+}
+
+html body .cad-wrapper .cad-card .form-group .combo.combo--invalido input.combo-input,
+html body .cad-wrapper .cad-card .form-group .combo.combo--invalido .combo-input,
+html body .cad-wrapper .cad-painel-card .form-group .combo.combo--invalido input.combo-input,
+html body .cad-wrapper .cad-painel-card .form-group .combo.combo--invalido .combo-input {
+  border: 1px solid var(--cad-campo-erro, #dc3545) !important;
+  box-shadow: none !important;
 }

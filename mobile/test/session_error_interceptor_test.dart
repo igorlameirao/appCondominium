@@ -57,10 +57,13 @@ void main() {
     await container.read(authSessionProvider.notifier).restore();
 
     final notifier = container.read(authSessionProvider.notifier);
-    final interceptor = SessionErrorInterceptor(notifier);
+    final interceptor = SessionErrorInterceptor(notifier, storage);
 
     final err = DioException(
-      requestOptions: RequestOptions(path: '/api/bloco'),
+      requestOptions: RequestOptions(
+        path: '/api/bloco',
+        headers: {'Authorization': 'Bearer $token'},
+      ),
       response: Response(
         requestOptions: RequestOptions(path: '/api/bloco'),
         statusCode: 401,
@@ -85,8 +88,10 @@ void main() {
     await storage.persistAuthenticatedSession(token: token, session: _session);
     await container.read(authSessionProvider.notifier).restore();
 
-    final interceptor =
-        SessionErrorInterceptor(container.read(authSessionProvider.notifier));
+    final interceptor = SessionErrorInterceptor(
+      container.read(authSessionProvider.notifier),
+      storage,
+    );
 
     final err = DioException(
       requestOptions: RequestOptions(path: '/api/auth/login'),
@@ -98,6 +103,43 @@ void main() {
 
     await interceptor.onError(err, _PassthroughHandler());
     expect(container.read(authSessionProvider).isAuthenticated, isTrue);
+  });
+
+  test('401 de token antigo não desloga nova sessão', () async {
+    final storage = TokenStorage(InMemorySecureKeyValueStore());
+    final container = await _container(storage);
+    addTearDown(container.dispose);
+
+    final oldToken = fakeJwt(
+      expUnixSeconds: unixSecondsFromNow(const Duration(hours: 1)),
+      idCondominio: 1,
+    );
+    final newToken = fakeJwt(
+      expUnixSeconds: unixSecondsFromNow(const Duration(hours: 2)),
+      idCondominio: 1,
+    );
+    await storage.persistAuthenticatedSession(token: newToken, session: _session);
+    await container.read(authSessionProvider.notifier).restore();
+
+    final interceptor = SessionErrorInterceptor(
+      container.read(authSessionProvider.notifier),
+      storage,
+    );
+
+    final err = DioException(
+      requestOptions: RequestOptions(
+        path: '/api/bloco',
+        headers: {'Authorization': 'Bearer $oldToken'},
+      ),
+      response: Response(
+        requestOptions: RequestOptions(path: '/api/bloco'),
+        statusCode: 401,
+      ),
+    );
+
+    await interceptor.onError(err, _PassthroughHandler());
+    expect(container.read(authSessionProvider).isAuthenticated, isTrue);
+    expect(container.read(authSessionProvider).sessionExpiredNotice, isFalse);
   });
 
   test('403 não desloga', () async {
@@ -112,8 +154,10 @@ void main() {
     await storage.persistAuthenticatedSession(token: token, session: _session);
     await container.read(authSessionProvider.notifier).restore();
 
-    final interceptor =
-        SessionErrorInterceptor(container.read(authSessionProvider.notifier));
+    final interceptor = SessionErrorInterceptor(
+      container.read(authSessionProvider.notifier),
+      storage,
+    );
 
     final err = DioException(
       requestOptions: RequestOptions(path: '/api/bloco'),

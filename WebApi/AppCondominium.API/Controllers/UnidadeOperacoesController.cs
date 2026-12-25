@@ -2,6 +2,7 @@ using AppCondominium.API.Authorization;
 using AppCondominium.Application.Interfaces;
 using AppCondominium.Domain.Entities;
 using AppCondominium.Infrastructure.Persistence;
+using AppCondominium.Infrastructure.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -97,17 +98,25 @@ public class UnidadeOperacoesController : ControllerBase
         var tenantId = _condominio.RequireTenantId();
         var plano = await MontarPlanoCopiaAsync(tenantId, req.IdBlocoOrigem, req.IdBlocoDestino, ct);
 
-        foreach (var (origem, _) in plano.Criar)
+        try
         {
-            var nova = new Unidade
+            foreach (var (origem, _) in plano.Criar)
             {
-                IdCondominio = tenantId,
-                IdBloco = req.IdBlocoDestino,
-                IdTipoUnidade = origem.IdTipoUnidade,
-                Numero = origem.Numero,
-                IdHidrometro = null,
-            };
-            await _db.Unidade.AddAsync(nova, ct);
+                var nova = new Unidade
+                {
+                    IdCondominio = tenantId,
+                    IdBloco = req.IdBlocoDestino,
+                    IdTipoUnidade = origem.IdTipoUnidade,
+                    Numero = origem.Numero,
+                    IdHidrometro = null,
+                };
+                await UnidadeGravacaoValidacao.GarantirAsync(_db, tenantId, nova, idUnidadeAtual: null, ct);
+                await _db.Unidade.AddAsync(nova, ct);
+            }
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
         }
 
         foreach (var (origem, destino) in plano.Alterar)

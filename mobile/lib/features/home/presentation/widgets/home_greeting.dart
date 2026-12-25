@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../context/presentation/home_context_switch_availability.dart';
 import '../../domain/models/home_models.dart';
 import '../theme/home_layout.dart';
 import '../theme/home_surface.dart';
 
-class HomeGreeting extends StatelessWidget {
+class HomeGreeting extends ConsumerWidget {
   const HomeGreeting({
     super.key,
     required this.resident,
@@ -17,7 +19,12 @@ class HomeGreeting extends StatelessWidget {
   final VoidCallback? onUnitTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final trocaContextoBloqueada =
+        ref.watch(homePrincipalCarregandoParaTrocaContextoProvider);
+    final unitTap =
+        trocaContextoBloqueada ? null : onUnitTap;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -32,7 +39,7 @@ class HomeGreeting extends StatelessWidget {
         ),
         SizedBox(height: HomeLayout.greetingSubtitleGap(viewport)),
         InkWell(
-          onTap: onUnitTap,
+          onTap: unitTap,
           borderRadius: BorderRadius.circular(8),
           child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 2),
@@ -55,7 +62,7 @@ class HomeGreeting extends StatelessWidget {
                         ),
                   ),
                 ),
-                if (onUnitTap != null)
+                if (unitTap != null)
                   Icon(
                     Icons.swap_horiz_rounded,
                     size: 16,

@@ -3,6 +3,7 @@ import 'package:appcondominium_mobile/core/security/secure_key_value_store.dart'
 import 'package:appcondominium_mobile/core/security/token_storage.dart';
 import 'package:appcondominium_mobile/features/auth/data/models/auth_dtos.dart';
 import 'package:appcondominium_mobile/features/home/domain/models/home_models.dart';
+import 'package:appcondominium_mobile/features/context/presentation/context_switch_sheet_coordinator.dart';
 import 'package:appcondominium_mobile/features/home/presentation/widgets/home_header.dart';
 import 'package:appcondominium_mobile/features/units/application/selected_unit_notifier.dart';
 import 'package:flutter/material.dart';
@@ -47,6 +48,7 @@ void main() {
   late SharedPreferences prefs;
 
   setUp(() async {
+    ContextSwitchSheetCoordinator.instance.reset();
     SharedPreferences.setMockInitialValues({});
     prefs = await SharedPreferences.getInstance();
   });
@@ -76,7 +78,8 @@ void main() {
       expect(find.byIcon(Icons.keyboard_arrow_down_rounded), findsNothing);
     });
 
-    testWidgets('vínculos carregando: exibe seta e toque abre seletor',
+    testWidgets(
+        'vínculos carregando: ignora toque até concluir carregamento',
         (tester) async {
       await tester.pumpWidget(
         _headerHarness(
@@ -106,8 +109,12 @@ void main() {
       await tester.pump();
 
       expect(find.byIcon(Icons.keyboard_arrow_down_rounded), findsOneWidget);
-      await tester.tap(find.text('Condomínio Alpha'));
+      await tester.tap(find.byIcon(Icons.keyboard_arrow_down_rounded));
       await tester.pump();
+      expect(find.text('Trocar condomínio'), findsNothing);
+
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.keyboard_arrow_down_rounded));
       await tester.pumpAndSettle();
 
       expect(find.text('Trocar condomínio'), findsOneWidget);
@@ -141,7 +148,7 @@ void main() {
 
       expect(find.byIcon(Icons.keyboard_arrow_down_rounded), findsOneWidget);
 
-      await tester.tap(find.text('Condomínio Alpha'));
+      await tester.tap(find.byIcon(Icons.keyboard_arrow_down_rounded));
       await tester.pumpAndSettle();
 
       expect(find.text('Trocar condomínio'), findsOneWidget);

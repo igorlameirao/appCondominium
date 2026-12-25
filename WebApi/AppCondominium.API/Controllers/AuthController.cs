@@ -105,7 +105,7 @@ public class AuthController : ControllerBase
         var pessoa = await _db.Pessoa.IgnoreQueryFilters()
             .FirstOrDefaultAsync(p => p.IdPessoa == pf.IdPessoa, ct);
         var nome = pessoa?.Nome ?? email;
-        var token = BuildToken(pf.IdPessoa.Value, req.IdCondominio.Value, sessao.Perfil, nome, sessao.AcessoTotal, sessao.Permissoes);
+        var token = BuildToken(pf.IdPessoa.Value, req.IdCondominio.Value, sessao.Perfil, nome, sessao.AcessoTotal, sessao.Permissoes, sessao.IdPerfil);
         _condominio.SetCondominio(req.IdCondominio.Value);
         return Ok(new LoginResponse(token, req.IdCondominio.Value, sessao.Perfil, nome, sessao.AcessoTotal, sessao.Permissoes));
     }
@@ -133,7 +133,7 @@ public class AuthController : ControllerBase
             sessao = await _permissions.SnapshotAsync(idPessoa.Value, req.IdCondominio, ct);
         }
 
-        var token = BuildToken(idPessoa.Value, req.IdCondominio, sessao.Perfil, nome, sessao.AcessoTotal, sessao.Permissoes);
+        var token = BuildToken(idPessoa.Value, req.IdCondominio, sessao.Perfil, nome, sessao.AcessoTotal, sessao.Permissoes, sessao.IdPerfil);
         _condominio.SetCondominio(req.IdCondominio);
         return Ok(new LoginResponse(token, req.IdCondominio, sessao.Perfil, nome, sessao.AcessoTotal, sessao.Permissoes));
     }
@@ -161,7 +161,7 @@ public class AuthController : ControllerBase
 
         var nome = User.Identity?.Name ?? "";
         var sessao = await _permissions.SnapshotPorPerfilAsync(idPessoa.Value, idCondominio, req.IdPerfil, ct);
-        var token = BuildToken(idPessoa.Value, idCondominio, sessao.Perfil, nome, sessao.AcessoTotal, sessao.Permissoes);
+        var token = BuildToken(idPessoa.Value, idCondominio, sessao.Perfil, nome, sessao.AcessoTotal, sessao.Permissoes, sessao.IdPerfil);
         _condominio.SetCondominio(idCondominio);
         return Ok(new LoginResponse(token, idCondominio, sessao.Perfil, nome, sessao.AcessoTotal, sessao.Permissoes));
     }
@@ -246,8 +246,7 @@ public class AuthController : ControllerBase
             .ToListAsync(ct);
 
         var map = UnidadeExibicao.MapaDescricoesExibicao(
-            raw.Select(x => (x.IdUnidade, x.BlocoDescricao, x.Numero)),
-            rotuloNumero: "Apto");
+            raw.Select(x => (x.IdUnidade, x.BlocoDescricao, x.Numero)));
 
         var items = raw
             .GroupBy(i => i.IdUnidade)
@@ -315,7 +314,8 @@ public class AuthController : ControllerBase
         string perfil,
         string nome,
         bool acessoTotal,
-        IReadOnlyList<string> permissoes)
+        IReadOnlyList<string> permissoes,
+        uint? idPerfil = null)
     {
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(
             _config["Jwt:Key"] ?? "AppCondominium-ChaveSecreta-JWT-Minimo32Caracteres!"));
@@ -327,6 +327,8 @@ public class AuthController : ControllerBase
             new(ClaimTypes.Role, perfil),
             new("idCondominio", idCondominio.ToString())
         };
+        if (idPerfil is uint perfilId && perfilId > 0)
+            claims.Add(new Claim("idPerfil", perfilId.ToString()));
         if (acessoTotal)
             claims.Add(new Claim(PermissionClaimTypes.AcessoTotal, "1"));
         else

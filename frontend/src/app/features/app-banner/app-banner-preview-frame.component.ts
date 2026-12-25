@@ -40,7 +40,7 @@ const NAV = [
         <p class="abf-greet-t">Olá, Maria!</p>
         <p class="abf-greet-u">
           <app-icone nome="user" [tamanho]="11" />
-          <span>Morador • Apto 1204</span>
+          <span>Morador • Unidade 1204</span>
         </p>
       </div>
       <ng-content />

@@ -61,8 +61,8 @@
     minmax(6.25rem, auto);
 }
 
-:host .lst-filtros__grade--chamados-l2 > .btn-filtrar,
-:host .lst-filtros__grade--chamados-l2 > .btn-limpar {
+:host .lst-filtros__grade--chamados-l2 .btn-filtrar,
+:host .lst-filtros__grade--chamados-l2 .btn-limpar {
   width: 100%;
   height: var(--cad-campo-altura, 38px);
   min-height: var(--cad-campo-altura, 38px);
@@ -87,8 +87,8 @@
     grid-column: 1 / -1;
   }
 
-  :host .lst-filtros__grade--chamados-l2 > .btn-filtrar,
-  :host .lst-filtros__grade--chamados-l2 > .btn-limpar {
+  :host .lst-filtros__grade--chamados-l2 .btn-filtrar,
+  :host .lst-filtros__grade--chamados-l2 .btn-limpar {
     grid-column: auto;
   }
 }
@@ -111,8 +111,8 @@
     grid-template-columns: 1fr;
   }
 
-  :host .lst-filtros__grade--chamados-l2 > .btn-filtrar,
-  :host .lst-filtros__grade--chamados-l2 > .btn-limpar {
+  :host .lst-filtros__grade--chamados-l2 .btn-filtrar,
+  :host .lst-filtros__grade--chamados-l2 .btn-limpar {
     width: 100%;
   }
 }

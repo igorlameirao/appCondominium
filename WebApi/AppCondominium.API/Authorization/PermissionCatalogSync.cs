@@ -34,6 +34,9 @@ public class PermissionCatalogSync : IHostedService
         {
             using var scope = _services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var captura = scope.ServiceProvider.GetService<AppCondominium.Application.Interfaces.IAuditoriaCaptura>();
+            if (captura != null)
+                captura.SuprimirCaptura = true;
             await SyncAsync(db, dir, cancellationToken);
         }
         catch (Exception ex)

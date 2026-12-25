@@ -31,7 +31,7 @@ import { catchError, concatMap, finalize, from, of, tap } from 'rxjs';
             <span aria-current="page">Incluir em lote</span>
           </nav>
           <h1 class="cad-titulo">Incluir unidades em lote</h1>
-          <p class="cad-subtitulo">Cadastre várias unidades com o mesmo bloco e tipo, informando os números separados por vírgula</p>
+          <p class="cad-subtitulo">Cadastre várias unidades com o mesmo tipo, com ou sem bloco, informando os números separados por vírgula</p>
         </header>
 
         <section class="cad-card form-page">
@@ -53,13 +53,12 @@ import { catchError, concatMap, finalize, from, of, tap } from 'rxjs';
               <form id="loteForm" novalidate (ngSubmit)="submit(f)" #f="ngForm">
                 <div class="form-grid">
                   <div style="grid-column: 1 / span 6; grid-row: 1" class="form-group fg-col-6">
-                    <label>Bloco *</label>
+                    <label>Bloco</label>
                     <app-combobox-customizada
                       [options]="fk_idBloco"
                       [(value)]="idBloco"
                       name="idBloco"
-                      [disabled]="!podeGravar"
-                      [required]="true" />
+                      [disabled]="!podeGravar" />
                   </div>
                   <div style="grid-column: 7 / span 6; grid-row: 1" class="form-group fg-col-6">
                     <label>Tipo Unidade *</label>
@@ -151,8 +150,8 @@ export class UnidadeLoteComponent implements OnInit {
       this.toast.showError('Informe ao menos um número de unidade válido (separados por vírgula).');
       return;
     }
-    if (this.idBloco == null || this.idTipoUnidade == null) {
-      this.toast.showError('Selecione o bloco e o tipo de unidade.');
+    if (this.idTipoUnidade == null) {
+      this.toast.showError('Selecione o tipo de unidade.');
       return;
     }
 
@@ -167,13 +166,14 @@ export class UnidadeLoteComponent implements OnInit {
     this.progressAtual = 0;
     let gravados = 0;
     let falhas = 0;
+    let ultimaFalha: string | null = null;
 
     from(numeros)
       .pipe(
         concatMap((numero) => {
           const item: Unidade = {
             idCondominio,
-            idBloco: this.idBloco,
+            idBloco: this.idBloco ?? undefined,
             idTipoUnidade: this.idTipoUnidade,
             numero,
           };
@@ -183,8 +183,13 @@ export class UnidadeLoteComponent implements OnInit {
               this.progressAtual++;
               this.progressMessage = `Gravando unidades (${this.progressAtual} de ${this.progressTotal})...`;
             }),
-            catchError(() => {
+            catchError((e: unknown) => {
               falhas++;
+              ultimaFalha = (typeof (e as any)?.error === 'string' ? (e as any).error : null)
+                ?? (e as any)?.error?.title
+                ?? (e as any)?.error?.message
+                ?? (e as any)?.message
+                ?? null;
               this.progressAtual++;
               this.progressMessage = `Gravando unidades (${this.progressAtual} de ${this.progressTotal})...`;
               return of(null);
@@ -206,11 +211,12 @@ export class UnidadeLoteComponent implements OnInit {
             return;
           }
           if (gravados > 0) {
-            this.toast.showError(`${gravados} unidade(s) gravada(s) e ${falhas} falha(s). Verifique os números e tente novamente.`);
+            this.toast.showError(ultimaFalha
+              ?? `${gravados} unidade(s) gravada(s) e ${falhas} falha(s). Verifique os números e tente novamente.`);
             this.router.navigate(['/unidade']);
             return;
           }
-          this.toast.showError('Não foi possível gravar as unidades. Verifique os dados e tente novamente.');
+          this.toast.showError(ultimaFalha ?? 'Não foi possível gravar as unidades. Verifique os dados e tente novamente.');
         },
       });
   }

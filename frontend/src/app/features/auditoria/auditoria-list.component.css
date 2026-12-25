@@ -1,0 +1,210 @@
+:host .lst-page--auditoria {
+  width: 100%;
+  max-width: 100%;
+  align-self: stretch;
+  margin-inline: 0;
+}
+
+:host .lst-page--auditoria .lst-painel {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+:host .lst-page--auditoria .lst-tabela__scroll {
+  min-width: 0;
+  max-width: 100%;
+  /* Evita que a barra vertical reduza a área útil e “estoure” tabela width:100%. */
+  scrollbar-gutter: stable;
+}
+
+/*
+ * lista-sge: .lst-grade { min-width: min-content } e th/td { width: 1px } (:not(.lst-col--conteudo))
+ * têm especificidade maior que seletores curtos da feature — colgroup % é ignorado; rem em <col> domina.
+ */
+:host .lst-page--auditoria table.lst-grade {
+  table-layout: fixed;
+  width: 100%;
+  min-width: 0;
+}
+
+:host .lst-page--auditoria table.lst-grade th:not(.lst-col--conteudo),
+:host .lst-page--auditoria table.lst-grade td:not(.lst-col--conteudo) {
+  width: unset !important;
+}
+
+:host .lst-page--auditoria table.lst-grade .lst-grade__acoes {
+  width: auto;
+  min-width: 0;
+}
+
+/* lista-sge: .lst-acoes min-width 64px (dois botões) > ~5% da tabela — overflow horizontal residual. */
+:host .lst-page--auditoria table.lst-grade .lst-acoes {
+  min-width: 0;
+  max-width: 100%;
+  gap: 0;
+}
+
+:host .lst-page--auditoria table.lst-grade td:not(.lst-col--aud-data):not(.lst-grade__acoes) {
+  max-width: 0;
+}
+
+:host .lst-filtros__corpo--auditoria {
+  container-type: inline-size;
+  container-name: auditoria-filtros;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+:host .lst-filtros__grade--auditoria-l1,
+:host .lst-filtros__grade--auditoria-l2 {
+  display: grid;
+  gap: 12px 16px;
+  align-items: end;
+  width: 100%;
+}
+
+:host .lst-filtros__grade--auditoria-l1 > .form-group,
+:host .lst-filtros__grade--auditoria-l2 > .form-group {
+  flex: none;
+  width: auto;
+  max-width: none;
+  min-width: 0;
+}
+
+:host .lst-filtros__grade--auditoria-l1 > .form-group > label,
+:host .lst-filtros__grade--auditoria-l2 > .form-group > label {
+  white-space: nowrap;
+}
+
+:host .lst-filtros__grade--auditoria-l1 {
+  grid-template-columns:
+    minmax(10rem, 1.15fr)
+    minmax(10rem, 1.15fr)
+    minmax(7rem, 0.85fr)
+    minmax(8.5rem, 1fr)
+    minmax(7.5rem, 0.9fr);
+}
+
+:host .lst-filtros__grade--auditoria-l2 {
+  grid-template-columns:
+    minmax(7rem, 1fr)
+    minmax(6rem, 0.75fr)
+    minmax(6rem, 0.75fr)
+    minmax(0, 1.65fr)
+    minmax(6.25rem, auto)
+    minmax(6.25rem, auto);
+}
+
+:host .lst-filtros__grade--auditoria-l2 > .btn-filtrar,
+:host .lst-filtros__grade--auditoria-l2 > .btn-limpar {
+  width: 100%;
+  height: var(--cad-campo-altura, 38px);
+  min-height: var(--cad-campo-altura, 38px);
+  align-self: end;
+}
+
+:host .lst-page--auditoria table.lst-grade col.lst-col--aud-data {
+  width: 14%;
+}
+:host .lst-page--auditoria table.lst-grade col.lst-col--aud-modulo {
+  width: 9%;
+}
+:host .lst-page--auditoria table.lst-grade col.lst-col--aud-entidade {
+  width: 16%;
+}
+:host .lst-page--auditoria table.lst-grade col.lst-col--aud-registro {
+  width: 12%;
+}
+:host .lst-page--auditoria table.lst-grade col.lst-col--aud-tipo {
+  width: 8%;
+}
+:host .lst-page--auditoria table.lst-grade col.lst-col--aud-acao {
+  width: 10%;
+}
+:host .lst-page--auditoria table.lst-grade col.lst-col--aud-responsavel {
+  width: 20%;
+}
+:host .lst-page--auditoria table.lst-grade col.lst-col--aud-origem {
+  width: 6%;
+}
+:host .lst-page--auditoria table.lst-grade col.lst-col--aud-acoes {
+  width: 5%;
+}
+
+:host .lst-page--auditoria table.lst-grade th.lst-col--aud-data,
+:host .lst-page--auditoria table.lst-grade td.lst-col--aud-data {
+  max-width: none;
+  overflow: hidden;
+  text-overflow: clip;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  font-size: 12.5px;
+  padding-inline: 8px;
+}
+
+:host .lst-page--auditoria table.lst-grade th.lst-grade__acoes,
+:host .lst-page--auditoria table.lst-grade td.lst-grade__acoes {
+  max-width: none;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  padding-inline: 8px;
+  /* Coluna única de ação: sticky right gera folga horizontal sem segunda coluna fixa. */
+  position: static;
+  right: auto;
+}
+
+:host .auditoria-list__celula-truncada {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@container auditoria-filtros (max-width: 1024px) {
+  :host .lst-filtros__grade--auditoria-l1 {
+    grid-template-columns: minmax(9rem, 1fr) minmax(9rem, 1fr) minmax(7rem, 1fr);
+  }
+
+  :host .lst-filtros__grade--auditoria-l1 > .form-group:nth-child(4),
+  :host .lst-filtros__grade--auditoria-l1 > .form-group:nth-child(5) {
+    grid-column: span 1;
+  }
+
+  :host .lst-filtros__grade--auditoria-l2 {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+
+  :host .lst-filtros__grade--auditoria-l2 > .form-group:nth-child(4) {
+    grid-column: 1 / -1;
+  }
+}
+
+@container auditoria-filtros (max-width: 640px) {
+  :host .lst-filtros__grade--auditoria-l1,
+  :host .lst-filtros__grade--auditoria-l2 {
+    grid-template-columns: 1fr;
+  }
+
+  :host .lst-filtros__grade--auditoria-l1 > .form-group,
+  :host .lst-filtros__grade--auditoria-l2 > .form-group {
+    grid-column: auto;
+  }
+
+  :host .lst-filtros__grade--auditoria-l1 > .form-group > label,
+  :host .lst-filtros__grade--auditoria-l2 > .form-group > label {
+    white-space: normal;
+  }
+}
+
+@media (max-width: 720px) {
+  :host .lst-filtros__grade--auditoria-l2 > .btn-filtrar,
+  :host .lst-filtros__grade--auditoria-l2 > .btn-limpar {
+    width: 100%;
+  }
+}

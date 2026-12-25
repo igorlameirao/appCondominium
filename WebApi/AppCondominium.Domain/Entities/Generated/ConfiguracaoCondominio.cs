@@ -7,4 +7,7 @@ public class ConfiguracaoCondominio
     public string? CorPadrao { get; set; }
     public int? RetencaoHistoricoEncomendasMeses { get; set; }
     public int? RetencaoFotosEncomendasMeses { get; set; }
+    public string? MensagemAlertaLimiteUnidadeVeiculo { get; set; }
+    public string? MensagemBloqueioLimiteUnidadeVeiculo { get; set; }
+    public string? MensagemAlertaCapacidadeGeralVeiculo { get; set; }
 }

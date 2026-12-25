@@ -47,3 +47,40 @@ firebase-service-account*.json
 .cursor/mdatec/autorizacoes.local.json
 .cursor/mdatec/audit/
 
+# =========================
+# Sessão local / agente (não versionar)
+# =========================
+.cursor-local/
+**/.cursor-local/
+
+# =========================
+# Saídas de build .NET (paths deste repositório)
+# =========================
+**/bin-alt/
+WebApi/_build/
+WebApi/_build_verify*/
+WebApi/_testout/
+_tmp_api_run/
+_tmp_test_out/
+
+WebApi/AppCondominium.API/_build/
+WebApi/AppCondominium.API/bin-alt/
+WebApi/AppCondominium.API/out-test-build/
+WebApi/AppCondominium.API/obj-test-build/
+
+WebApi/AppCondominium.API.Tests/out/
+WebApi/AppCondominium.API.Tests/_testout/
+WebApi/AppCondominium.API.Tests/_test_out/
+WebApi/AppCondominium.API.Tests/out-api/
+WebApi/AppCondominium.API.Tests/out-pass-test/
+
+# Utilitários ad hoc de sessão — canónico: WebApi/AppCondominium.Tools
+database/scripts/diag-runner/
+database/scripts/banco-schema-probe/
+
+# =========================
+# Mobile — debug OCR local
+# =========================
+mobile/assets/ocr_debug/*
+!mobile/assets/ocr_debug/.gitkeep
+

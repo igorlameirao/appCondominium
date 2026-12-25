@@ -5,6 +5,7 @@ using AppCondominium.Application.RecuperacaoSenha;
 using AppCondominium.Application.Interfaces;
 using AppCondominium.Application.Storage;
 using AppCondominium.Infrastructure.Background;
+using AppCondominium.Infrastructure.Auditing;
 using AppCondominium.Infrastructure.Persistence;
 using AppCondominium.Infrastructure.Services;
 using AppCondominium.Application.Banners;
@@ -17,6 +18,7 @@ using AppCondominium.Infrastructure.Services.Email;
 using AppCondominium.Infrastructure.Storage;
 using AppCondominium.Application.Meteorologia;
 using AppCondominium.Infrastructure.Services.Meteorologia;
+using AppCondominium.Infrastructure.Services.Veiculos;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -32,6 +34,11 @@ public static partial class DependencyInjection
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
     {
         services.AddScoped<ICondominioContext, CondominioContext>();
+        services.AddScoped<IAuditoriaContexto, NullAuditoriaContexto>();
+        services.AddScoped<IAuditoriaCaptura, AuditoriaCaptura>();
+        services.AddScoped<IAuditService, AuditService>();
+        services.AddScoped<IAuditoriaConsultaService, AuditoriaConsultaService>();
+        services.AddScoped<AuditoriaChangeProcessor>();
         services.AddScoped<ITenantAccessService, TenantAccessService>();
         services.AddScoped<IUsuarioIdentificacaoService, UsuarioIdentificacaoService>();
         services.AddScoped<IPermissionResolver, PermissionResolver>();
@@ -73,6 +80,14 @@ public static partial class DependencyInjection
         services.AddScoped<IEmailEnvioPreValidador, ChamadoEmailEnvioPreValidador>();
         services.AddScoped<IEmailEnvioPreValidador, BannerEmailEnvioPreValidador>();
         services.AddScoped<IAppBannerService, AppBannerService>();
+        services.AddScoped<VeiculoFabricanteService>();
+        services.AddScoped<VeiculoModeloService>();
+        services.AddScoped<IVeiculoCadastroService, VeiculoCadastroService>();
+        services.AddScoped<IVagaService, VagaService>();
+        services.AddScoped<IVeiculoConfigService, VeiculoConfigService>();
+        services.AddScoped<IVeiculoAcessoService, VeiculoAcessoService>();
+        services.AddScoped<IVeiculoMoradorService, VeiculoMoradorService>();
+        services.AddScoped<IVeiculoCatalogoLookupService, VeiculoCatalogoLookupService>();
         services.AddScoped<BannerNotificacaoDispatcher>();
         services.AddScoped<IAppSyncSignalService, AppSyncSignalService>();
         services.AddScoped<IBannerAppSyncAudienceResolver, BannerAppSyncAudienceResolver>();
