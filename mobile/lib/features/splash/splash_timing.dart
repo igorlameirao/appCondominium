@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Tempo mínimo que a [SplashPage] permanece visível após o início.
-const kSplashMinimumDisplayDuration = Duration(seconds: 2);
+/// Legado de testes: splash não impõe duração mínima na UI (navegação real).
+const kSplashMinimumDisplayDuration = Duration.zero;
 
 final splashMinimumDurationProvider = Provider<Duration>(
   (ref) => kSplashMinimumDisplayDuration,

@@ -1,4 +1,12 @@
-import { AfterViewChecked, Component, OnInit, inject } from '@angular/core';
+import {
+  AfterViewChecked,
+  Component,
+  EventEmitter,
+  Input,
+  OnInit,
+  Output,
+  inject,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule, NgForm } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -20,7 +28,12 @@ import { UnidadeService } from '../unidade/unidade.service';
 import { opcaoComboboxUnidade } from '../unidade/unidade-rotulo.util';
 import { mensagemErroApi } from '../veiculos/veiculo-catalogo.model';
 import { descricaoModeloVeiculo } from './veiculo-exibicao.util';
-import { chaveComparacaoPlaca, mesmaPlacaVeiculo, placaPreenchidaParaConsulta } from './veiculo-placa.util';
+import {
+  chaveComparacaoPlaca,
+  entradaPlacaEmMaiusculas,
+  mesmaPlacaVeiculo,
+  placaPreenchidaParaConsulta,
+} from './veiculo-placa.util';
 import { AnexarAoBodyDirective } from '../../shared/foto-perfil/anexar-ao-body.directive';
 
 @Component({
@@ -35,8 +48,29 @@ import { AnexarAoBodyDirective } from '../../shared/foto-perfil/anexar-ao-body.d
     ComboboxCustomizadaComponent,
     AnexarAoBodyDirective,
   ],
-  host: { class: 'form-page' },
+  host: {
+    class: 'form-page',
+    '[class.veiculo-form--painel-modal]': 'incorporadoNoPainel',
+  },
   styles: [`
+    :host.veiculo-form--painel-modal .content-wrapper.cad-wrapper {
+      padding: 0;
+      margin: 0;
+      width: 100%;
+      max-width: none;
+    }
+    :host.veiculo-form--painel-modal .cad-page {
+      width: 100%;
+    }
+    :host.veiculo-form--painel-modal .cad-card.form-page {
+      border: none;
+      box-shadow: none;
+      padding: 0;
+    }
+    :host.veiculo-form--painel-modal .cad-form-scroll {
+      max-height: min(52dvh, 520px);
+      overflow-y: auto;
+    }
     /* Overlay no body: garante centro da viewport (ancestrais da rota usam overflow/transform). */
     .confirm-overlay.veic-placa-dup-overlay {
       position: fixed;
@@ -128,7 +162,7 @@ import { AnexarAoBodyDirective } from '../../shared/foto-perfil/anexar-ao-body.d
   template: `
     <div class="content-wrapper cad-wrapper">
       <div class="cad-page">
-        <header class="cad-cabecalho">
+        <header class="cad-cabecalho" *ngIf="!incorporadoNoPainel">
           <nav class="cad-breadcrumb" aria-label="Navegação estrutural">
             <a routerLink="/inicio"><app-icone nome="home" [tamanho]="14" /> Início</a>
             <app-icone class="cad-breadcrumb__sep" nome="chevron-right" [tamanho]="14" />
@@ -348,6 +382,14 @@ import { AnexarAoBodyDirective } from '../../shared/foto-perfil/anexar-ao-body.d
   `,
 })
 export class VeiculoFormComponent implements OnInit, AfterViewChecked {
+  /** Exibe o formulário embutido no modal do Controle veicular (sem navegação de rota). */
+  @Input() incorporadoNoPainel = false;
+  @Input() placaInicialPainel: string | null = null;
+  /** Chave da placa já consultada no painel como inexistente (evita nova consulta no blur). */
+  @Input() placaChavePrevalidadaPainel: string | null = null;
+  @Input() focarSelecionarPlacaPainel = false;
+  @Output() painelEncerrado = new EventEmitter<'cancelado' | 'salvo'>();
+
   placa = '';
   idUnidade: number | null = null;
   idFabricante: number | null = null;
@@ -378,6 +420,7 @@ export class VeiculoFormComponent implements OnInit, AfterViewChecked {
   private readonly seqModelos = new SequenciaCarregamentoOpcoes();
   private seqConsultaPlaca = 0;
   private pendenteFocoPlaca = false;
+  private pendenteFocoPlacaSelecionar = false;
   private pendenteFocoUnidade = false;
   private suprimirBlurValidacaoPlaca = false;
   private focoPlacaAposCarregar = false;
@@ -415,7 +458,7 @@ export class VeiculoFormComponent implements OnInit, AfterViewChecked {
   }
 
   aoAlterarPlaca(): void {
-    const maiuscula = this.placa.toLocaleUpperCase('pt-BR');
+    const maiuscula = entradaPlacaEmMaiusculas(this.placa);
     if (maiuscula !== this.placa) {
       this.placa = maiuscula;
     }
@@ -513,12 +556,30 @@ export class VeiculoFormComponent implements OnInit, AfterViewChecked {
     this.validandoPlaca = false;
     this.modalPlacaDuplicada = null;
     this.placaDuplicadaBloqueio = false;
+    if (this.incorporadoNoPainel) {
+      this.painelEncerrado.emit('cancelado');
+    }
     void this.router.navigate(['/veiculo', veiculo.idVeiculo], {
       state: { focoPlacaAposCarregar: true },
     });
   }
 
   ngAfterViewChecked(): void {
+    if (this.pendenteFocoPlacaSelecionar) {
+      if (this.formularioInerte || this.validandoPlaca || this.pageLoad.loading) return;
+      const inputSel = document.getElementById('veic-placa');
+      if (!(inputSel instanceof HTMLInputElement) || inputSel.readOnly) return;
+      if (inputSel.closest('[inert]')) return;
+      this.pendenteFocoPlacaSelecionar = false;
+      this.suprimirBlurValidacaoPlaca = true;
+      inputSel.focus({ preventScroll: true });
+      inputSel.select();
+      requestAnimationFrame(() => {
+        this.suprimirBlurValidacaoPlaca = false;
+      });
+      return;
+    }
+
     if (this.pendenteFocoUnidade) {
       if (this.formularioInerte || this.validandoPlaca || this.pageLoad.loading) return;
       if (this.modalPlacaDuplicada) return;
@@ -580,7 +641,9 @@ export class VeiculoFormComponent implements OnInit, AfterViewChecked {
         .sort((a, b) => String(a.label).localeCompare(String(b.label), 'pt-BR'));
     });
 
-    const idParam = this.route.snapshot.paramMap.get('idVeiculo');
+    const idParam = this.incorporadoNoPainel
+      ? null
+      : this.route.snapshot.paramMap.get('idVeiculo');
     if (idParam && idParam !== 'novo') {
       this.isEdit = true;
       this.idVeiculo = Number(idParam);
@@ -598,6 +661,19 @@ export class VeiculoFormComponent implements OnInit, AfterViewChecked {
       );
     } else {
       this.ativo = true;
+      const placaIni = this.placaInicialPainel?.trim();
+      if (this.incorporadoNoPainel && placaIni) {
+        this.placa = entradaPlacaEmMaiusculas(placaIni);
+      }
+      const chavePre = this.placaChavePrevalidadaPainel?.trim();
+      if (this.incorporadoNoPainel && chavePre) {
+        this.placaConsultaCacheChave = chavePre;
+        this.placaConsultaCacheDisponivel = true;
+        this.placaConsultaUltimaFalhou = false;
+      }
+      if (this.incorporadoNoPainel && this.focarSelecionarPlacaPainel) {
+        this.pendenteFocoPlacaSelecionar = true;
+      }
     }
     this.pageLoad.seal();
   }
@@ -690,6 +766,10 @@ export class VeiculoFormComponent implements OnInit, AfterViewChecked {
       next: () => {
         this.saving = false;
         this.toast.showSuccess(this.isEdit ? 'Alterações salvas com sucesso.' : 'Veículo gravado com sucesso.');
+        if (this.incorporadoNoPainel) {
+          this.painelEncerrado.emit('salvo');
+          return;
+        }
         this.router.navigate(['/veiculo']);
       },
       error: e => {
@@ -708,6 +788,10 @@ export class VeiculoFormComponent implements OnInit, AfterViewChecked {
   }
 
   cancel(): void {
+    if (this.incorporadoNoPainel) {
+      this.painelEncerrado.emit('cancelado');
+      return;
+    }
     this.router.navigate(['/veiculo']);
   }
 }

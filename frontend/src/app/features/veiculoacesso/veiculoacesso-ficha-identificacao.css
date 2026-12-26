@@ -1,0 +1,38 @@
+.va-pv .va-resultado{margin-top:12px;padding:14px 16px;border-radius:10px;border:1px solid #bfdbfe;background:#f0f9ff;display:flex;min-height:13rem;box-sizing:border-box}
+.va-pv .va-resultado--desatualizado .va-ficha{opacity:.72;pointer-events:none}
+.va-pv .va-resultado--vazio .va-ficha{color:#94a3b8}
+.va-pv .va-ficha{min-width:0;width:100%}
+.va-pv .va-ficha__grade{--va-ficha-placa-col:14.25rem;display:grid;grid-template-columns:var(--va-ficha-placa-col) minmax(0,1.28fr) minmax(0,1fr) minmax(9.25rem,auto);grid-template-areas:"placa veiculo unidade saida" "form form permanencia entrada";column-gap:0;row-gap:10px;min-width:0}
+.va-pv .va-ficha__col--placa{grid-area:placa;width:var(--va-ficha-placa-col);min-width:var(--va-ficha-placa-col);max-width:var(--va-ficha-placa-col);padding-right:14px;box-sizing:border-box;display:flex;flex-direction:column;align-items:stretch;flex-shrink:0}
+.va-pv .va-ficha__col--veiculo{grid-area:veiculo;min-width:0;padding:0 14px;border-left:1px solid #bae6fd}
+.va-pv .va-ficha__col--unidade{grid-area:unidade;min-width:0;padding:0 14px;border-left:1px solid #bae6fd}
+.va-pv .va-ficha__acao--saida{grid-area:saida;align-self:center;padding-left:14px;border-left:1px solid #bae6fd}
+.va-pv .va-ficha__acao--entrada{grid-area:entrada;align-self:center;padding-left:14px;border-left:1px solid #bae6fd}
+.va-pv .va-ficha__col--form{grid-area:form;padding-top:10px;border-top:1px solid #dbeafe;padding-right:14px}
+.va-pv .va-ficha__col--permanencia{grid-area:permanencia;padding-top:10px;border-top:1px solid #dbeafe;min-width:0;padding-left:14px;border-left:1px solid #bae6fd}
+.va-pv .va-ficha__rotulo{display:flex;align-items:center;gap:4px;font-size:.6875rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:#64748b;margin-bottom:4px;line-height:1.2}
+.va-pv .va-placa-veiculo{background:#fff;border:2px solid #1e293b;border-radius:6px;padding:6px 10px;text-align:center;min-height:2.75rem;width:100%;box-sizing:border-box;display:flex;align-items:center;justify-content:center}
+.va-pv .va-placa-veiculo__texto{font-size:2rem;font-weight:800;letter-spacing:.08em;line-height:1.05;white-space:nowrap}
+.va-pv .va-ficha__col--placa .va-status-pill{margin-top:6px;width:max-content;min-height:1.5rem;justify-content:flex-start;align-self:flex-start;white-space:nowrap}
+.va-pv .va-ficha__col--placa .va-status-pill--placeholder{width:100%;box-sizing:border-box}
+.va-pv .va-ficha__modelo,.va-pv .va-ficha__unidade-principal{margin:0 0 4px;font-size:1.625rem;font-weight:700;line-height:1.15}
+.va-pv .va-ficha__unidade-principal{margin-bottom:0}
+.va-pv .va-ficha__atributos{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:.9375rem;color:#475569;line-height:1.3}
+.va-pv .va-ficha__cor{display:inline-flex;align-items:center;gap:6px}
+.va-pv .va-ficha__cor-amostra{width:15px;height:15px;border-radius:3px;flex-shrink:0}
+.va-pv .va-ficha__attr-sep{color:#cbd5e1;font-weight:500}
+.va-pv .va-ficha__unidade-bloco{margin:2px 0 0;min-height:1.125rem;font-size:.9375rem;color:#64748b;line-height:1.25}
+.va-pv .va-ficha__unidade-bloco--oculto{visibility:hidden}
+.va-pv .va-ficha__permanencia-conteudo{display:flex;flex-direction:column;gap:2px;min-height:2.5rem;justify-content:center}
+.va-pv .va-ficha__entrada-data{font-size:.9375rem;font-weight:600;line-height:1.25}
+.va-pv .va-ficha__entrada-relativo,.va-pv .va-ficha__sem-entrada{font-size:.875rem;color:#64748b;line-height:1.25}
+.va-pv .va-ficha__entrada-relativo{font-size:.8125rem}
+.va-pv .va-status-pill--placeholder{visibility:hidden}
+.va-pv .va-status-pill{display:inline-flex;align-items:center;gap:5px;font-size:.75rem;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid transparent;line-height:1.2;white-space:nowrap}
+.va-pv .va-status-pill__ponto{width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0}
+.va-pv .va-status-pill--presente{color:#15803d;background:#ecfdf5;border-color:#bbf7d0}
+.va-pv .va-status-pill--disponivel{color:#1d4ed8;background:#eff6ff;border-color:#bfdbfe}
+.va-pv .va-status-pill--inativo{color:#b45309;background:#fffbeb;border-color:#fde68a}
+.va-pv .va-entrada-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0}
+@media(max-width:1100px){.va-pv .va-ficha__grade{--va-ficha-placa-col:auto;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"placa veiculo" "unidade unidade" "permanencia permanencia" "form form" "saida entrada";column-gap:14px}.va-pv .va-ficha__col--placa{width:auto;min-width:min(100%,14.25rem);max-width:none}.va-pv .va-ficha__col--veiculo,.va-pv .va-ficha__col--unidade,.va-pv .va-ficha__acao--saida,.va-pv .va-ficha__acao--entrada,.va-pv .va-ficha__col--permanencia{border-left:none;padding-left:0}.va-pv .va-ficha__col--placa{padding-right:0}.va-pv .va-ficha__col--placa .va-status-pill--placeholder{width:max-content}.va-pv .va-ficha__acao--saida,.va-pv .va-ficha__acao--entrada{align-self:stretch}.va-pv .va-ficha__acao--saida .va-btn-operacao,.va-pv .va-ficha__acao--entrada .va-btn-operacao{width:100%}.va-pv .va-placa-veiculo__texto{font-size:1.625rem}}
+@media(max-width:900px){.va-pv .va-entrada-form{grid-template-columns:1fr}.va-pv .va-ficha__grade{grid-template-columns:1fr;grid-template-areas:"placa" "veiculo" "unidade" "permanencia" "form" "saida" "entrada"}.va-pv .va-ficha__modelo,.va-pv .va-ficha__unidade-principal{font-size:1.375rem}}

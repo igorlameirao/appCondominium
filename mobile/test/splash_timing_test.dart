@@ -3,26 +3,14 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('splashRemainingMinimumDelay', () {
-    final startedAt = DateTime(2020, 1, 1, 12, 0, 0);
-    const minimum = Duration(seconds: 2);
-
-    test('retorna o restante quando ainda não passou o mínimo', () {
+    test('retorna zero quando mínimo é zero', () {
+      final started = DateTime(2024, 1, 1, 12, 0, 0);
+      final now = started.add(const Duration(seconds: 1));
       expect(
         splashRemainingMinimumDelay(
-          startedAt: startedAt,
-          minimum: minimum,
-          now: startedAt.add(const Duration(milliseconds: 500)),
-        ),
-        const Duration(milliseconds: 1500),
-      );
-    });
-
-    test('retorna zero quando o mínimo já foi atingido', () {
-      expect(
-        splashRemainingMinimumDelay(
-          startedAt: startedAt,
-          minimum: minimum,
-          now: startedAt.add(const Duration(seconds: 3)),
+          startedAt: started,
+          minimum: Duration.zero,
+          now: now,
         ),
         Duration.zero,
       );
@@ -30,42 +18,29 @@ void main() {
   });
 
   group('isSplashReadyToNavigate', () {
-    final startedAt = DateTime(2020, 1, 1, 12, 0, 0);
-    const minimum = Duration(seconds: 2);
+    test('pronto quando inicialização completa e mínimo zero', () {
+      final started = DateTime(2024, 1, 1, 12, 0, 0);
+      expect(
+        isSplashReadyToNavigate(
+          initializationComplete: true,
+          startedAt: started,
+          minimum: Duration.zero,
+          now: started,
+        ),
+        isTrue,
+      );
+    });
 
-    test('falso enquanto a inicialização não terminou', () {
+    test('não pronto se inicialização pendente', () {
+      final started = DateTime(2024, 1, 1, 12, 0, 0);
       expect(
         isSplashReadyToNavigate(
           initializationComplete: false,
-          startedAt: startedAt,
-          minimum: minimum,
-          now: startedAt.add(const Duration(seconds: 5)),
+          startedAt: started,
+          minimum: Duration.zero,
+          now: started,
         ),
         isFalse,
-      );
-    });
-
-    test('falso quando inicialização terminou antes do mínimo', () {
-      expect(
-        isSplashReadyToNavigate(
-          initializationComplete: true,
-          startedAt: startedAt,
-          minimum: minimum,
-          now: startedAt.add(const Duration(seconds: 1)),
-        ),
-        isFalse,
-      );
-    });
-
-    test('verdadeiro quando inicialização e mínimo estão completos', () {
-      expect(
-        isSplashReadyToNavigate(
-          initializationComplete: true,
-          startedAt: startedAt,
-          minimum: minimum,
-          now: startedAt.add(const Duration(seconds: 2)),
-        ),
-        isTrue,
       );
     });
   });

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/router.dart';
+import '../../splash/splash_coordinator.dart';
 import '../../../app/theme/app_colors.dart';
 import '../../../core/constants/asset_paths.dart';
 import '../application/auth_session_notifier.dart';
@@ -77,7 +78,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       _finishCredentialAutofillContext(success: success);
     }
     if (success) {
-      context.go(AppRoute.home.path);
+      prepareSplashAfterLogin(ref);
+      context.go(AppRoute.splash.path);
     }
   }
 
@@ -101,7 +103,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     if (!mounted) return;
     if (success) {
       _finishAutofillOnFullLoginSuccess();
-      context.go(AppRoute.home.path);
+      prepareSplashAfterLogin(ref);
+      context.go(AppRoute.splash.path);
     }
   }
 
@@ -111,7 +114,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     if (!mounted) return;
     if (success) {
       _finishAutofillOnFullLoginSuccess();
-      context.go(AppRoute.home.path);
+      prepareSplashAfterLogin(ref);
+      context.go(AppRoute.splash.path);
     }
   }
 

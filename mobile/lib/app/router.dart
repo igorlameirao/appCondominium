@@ -123,7 +123,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final onLogin = location == AppRoute.login.path;
       final onSplash = location == AppRoute.splash.path;
 
-      // A SplashPage controla saída (tempo mínimo + restauração de sessão).
+      // A SplashPage controla saída (bootstrap / aquecimento pós-login).
       if (onSplash) return null;
       final onConvite = location.startsWith(AppRoute.conviteAceitar.path);
       final onRecuperacaoSenha =
@@ -136,7 +136,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return AppRoute.login.path;
       }
 
-      if (onLogin) return AppRoute.home.path;
+      if (onLogin) return AppRoute.splash.path;
       return null;
     },
     routes: [

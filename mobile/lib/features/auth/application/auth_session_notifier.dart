@@ -56,8 +56,6 @@ class AuthSessionNotifier extends Notifier<AuthSession> {
           acessoTotal: stored.acessoTotal,
           permissoes: stored.permissoes,
         );
-        await ref.read(selectedUnitProvider.notifier).refreshAfterLogin();
-        await ref.read(pushMessagingServiceProvider).sincronizarTokenComApi();
         return;
       case JwtAccessTokenLocalStatus.expired:
         await _storage.clearSession();
@@ -88,7 +86,6 @@ class AuthSessionNotifier extends Notifier<AuthSession> {
       session: session.toStoredSession(),
     );
     state = session;
-    await ref.read(pushMessagingServiceProvider).sincronizarTokenComApi();
   }
 
   Future<void> logout({bool sessionExpired = false}) async {

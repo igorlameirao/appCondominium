@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/errors/app_failure.dart';
-import '../../units/application/selected_unit_notifier.dart';
 import '../application/auth_session_notifier.dart';
 import '../data/auth_repository.dart';
 import '../domain/login_destino.dart';
@@ -273,7 +272,6 @@ class LoginController extends Notifier<LoginFormState> {
           );
       _clearSensitive();
       state = const LoginFormState();
-      await ref.read(selectedUnitProvider.notifier).refreshAfterLogin();
       return true;
     } on InvalidCredentialsFailure catch (e) {
       return _failAndClearSenha(e.message);
