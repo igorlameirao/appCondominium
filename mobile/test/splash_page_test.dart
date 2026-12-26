@@ -9,7 +9,6 @@ import 'package:appcondominium_mobile/features/auth/application/auth_session_not
 import 'package:appcondominium_mobile/core/security/stored_session.dart';
 import 'package:appcondominium_mobile/features/auth/presentation/login_page.dart';
 import 'package:appcondominium_mobile/features/splash/presentation/splash_page.dart';
-import 'package:appcondominium_mobile/features/splash/splash_timing.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,7 +16,6 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/fake_jwt.dart';
-import 'support/pump_splash.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -40,9 +38,6 @@ void main() {
           appConfigProvider.overrideWithValue(config),
           sharedPreferencesProvider.overrideWithValue(prefs),
           tokenStorageProvider.overrideWithValue(tokenStorage),
-          splashMinimumDurationProvider.overrideWithValue(
-            kSplashMinimumDisplayDuration,
-          ),
         ],
         child: Consumer(
           builder: (context, ref, _) {
@@ -57,29 +52,23 @@ void main() {
     return router;
   }
 
-  testWidgets(
-    'mantém a splash visível pelo menos 2s antes de ir ao login',
-    (tester) async {
-      await pumpSplashApp(tester);
+  testWidgets('sem sessão vai ao login assim que o bootstrap termina', (
+    tester,
+  ) async {
+    await pumpSplashApp(tester);
 
-      expect(find.byType(SplashPage), findsOneWidget);
-      expect(find.byType(LoginPage), findsNothing);
+    expect(find.byType(SplashPage), findsOneWidget);
+    expect(find.byType(LoginPage), findsNothing);
 
-      await tester.pump(const Duration(milliseconds: 100));
-      await tester.pump(const Duration(milliseconds: 900));
+    await tester.pumpAndSettle();
 
-      expect(find.byType(SplashPage), findsOneWidget);
-      expect(find.byType(LoginPage), findsNothing);
+    expect(find.byType(LoginPage), findsOneWidget);
+    expect(find.byType(SplashPage), findsNothing);
+  });
 
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pumpAndSettle();
-
-      expect(find.byType(LoginPage), findsOneWidget);
-      expect(find.byType(SplashPage), findsNothing);
-    },
-  );
-
-  testWidgets('com JWT expirado vai ao login após o mínimo', (tester) async {
+  testWidgets('com JWT expirado vai ao login após o bootstrap', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     final tokenStorage = TokenStorage(InMemorySecureKeyValueStore());
@@ -116,7 +105,6 @@ void main() {
       ),
     );
     await tester.pump();
-    await pumpPastSplashMinimum(tester);
     await tester.pumpAndSettle();
 
     expect(find.byType(LoginPage), findsOneWidget);

@@ -1,6 +1,11 @@
 const PLACA_ANTIGA = /^[A-Z]{3}[0-9]{4}$/;
 const PLACA_MERCOSUL = /^[A-Z]{3}[0-9][A-Z][0-9]{2}$/;
 
+/** Converte digitação/cola para maiúsculas (pt-BR), sem alterar validação posterior. */
+export function entradaPlacaEmMaiusculas(valor: string | null | undefined): string {
+  return (valor ?? '').toLocaleUpperCase('pt-BR');
+}
+
 function compactarPlaca(placa: string): string {
   return placa.replace(/[-\s]/g, '').toUpperCase();
 }

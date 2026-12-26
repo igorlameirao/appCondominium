@@ -20,6 +20,7 @@ import {
   FINALIDADE_ENTRADA_OPCOES,
   finalidadeExigeUnidade,
   rotuloCorVeiculo,
+  estiloAmostraCorVeiculo,
   rotuloFinalidadeEntrada,
   rotuloModoControle,
   VEICULO_ACESSO_CODIGOS,
@@ -43,6 +44,10 @@ import {
   parseDataHoraOperacaoVeiculoApi,
 } from '../veiculo/veiculo-data.util';
 import { ToastService } from '../../core/services/toast.service';
+import { VeiculoFormComponent } from '../veiculo/veiculo-form.component';
+import { chaveComparacaoPlaca, entradaPlacaEmMaiusculas } from '../veiculo/veiculo-placa.util';
+import { descricaoModeloVeiculo } from '../veiculo/veiculo-exibicao.util';
+import { parseUnidadeRotuloFichaVeicular } from './veiculoacesso-ficha-unidade.util';
 
 type EtapaProcessamentoVeiculo =
   | 'pesquisa'
@@ -89,15 +94,12 @@ type ModalOperacao =
     Icone,
     ComboboxCustomizadaComponent,
     AnexarAoBodyDirective,
+    VeiculoFormComponent,
   ],
-  styleUrls: [
-    './veiculoacesso-painel.component.css',
-    './veiculoacesso-modal-alerta-unidade.css',
-    '../veiculo/veiculo-modais-sge.css',
-  ],
+  styleUrls: ['./veiculoacesso-painel.component.css', './veiculoacesso-ficha-identificacao.css'],
   template: `
     <div class="content-wrapper lst-wrapper lst-wrapper--altura-util va-painel-host">
-      <div class="lst-page lst-page--veiculo-acesso" [attr.aria-busy]="bloqueioOperacaoPrincipal || atualizandoPainel">
+      <div class="lst-page lst-page--veiculo-acesso va-pv" [attr.aria-busy]="bloqueioOperacaoPrincipal || atualizandoPainel">
         <header class="lst-cabecalho">
           <nav class="cad-breadcrumb" aria-label="Navegação estrutural">
             <a routerLink="/inicio"><app-icone nome="home" [tamanho]="14" /> Início</a>
@@ -121,7 +123,14 @@ type ModalOperacao =
               <a class="btn-secondary va-btn-cabecalho" routerLink="/veiculohistorico" [queryParams]="{ origem: 'controle' }">
                 <app-icone nome="clock" [tamanho]="16" /> Histórico
               </a>
-              <a class="btn-novo va-btn-cabecalho va-btn-cadastrar" *ngIf="podeIncluirVeiculo" routerLink="/veiculo/novo">Cadastrar veículo</a>
+              <button
+                type="button"
+                class="btn-novo va-btn-cabecalho va-btn-cadastrar"
+                *ngIf="podeIncluirVeiculo"
+                (click)="abrirModalCadastroVeiculo()"
+              >
+                Cadastrar veículo
+              </button>
             </div>
           </div>
           <div
@@ -233,112 +242,127 @@ type ModalOperacao =
             </div>
           </div>
 
-          <div class="va-resultado" role="status" [class.va-resultado--vazio]="!fichaComDados">
-            <div class="va-resultado__linha">
-              <div class="va-resultado__identidade">
-                <div class="va-resultado__emblema" aria-hidden="true">
-                  <app-icone nome="car" [tamanho]="26" />
-                </div>
-                <div class="va-resultado__resumo">
-                  <p class="va-resultado__placa">{{ exibirPlacaFicha }}</p>
-                  <p class="va-resultado__modelo">{{ exibirModeloFicha }}</p>
+          <div
+            class="va-resultado"
+            role="status"
+            [class.va-resultado--vazio]="!fichaIdentificacaoVisivel"
+            [class.va-resultado--desatualizado]="pesquisando && !!veiculoFichaVisual"
+          >
+            <div class="va-ficha" [attr.aria-busy]="pesquisando ? 'true' : null">
+              <div class="va-ficha__grade">
+                <div class="va-ficha__col va-ficha__col--placa">
+                  <span class="va-ficha__rotulo">Placa</span>
+                  <div class="va-placa-veiculo" aria-hidden="true">
+                    <span class="va-placa-veiculo__texto">{{ exibirPlacaFicha }}</span>
+                  </div>
                   <span
                     class="va-status-pill"
-                    *ngIf="fichaComDados"
-                    [class.va-status-pill--presente]="!!veiculoPesquisa?.presente"
-                    [class.va-status-pill--disponivel]="!!veiculoPesquisa?.ativo && !veiculoPesquisa?.presente"
-                    [class.va-status-pill--inativo]="veiculoPesquisa != null && !veiculoPesquisa.ativo"
-                    [class.va-status-pill--alerta]="!!resultadoPesquisa?.exigeCadastro"
+                    [class.va-status-pill--placeholder]="!fichaIdentificacaoVisivel"
+                    [class.va-status-pill--presente]="!!veiculoRefFicha()?.presente"
+                    [class.va-status-pill--disponivel]="!!veiculoRefFicha()?.ativo && !veiculoRefFicha()?.presente"
+                    [class.va-status-pill--inativo]="veiculoRefFicha() != null && !veiculoRefFicha()!.ativo"
                   >
                     <span class="va-status-pill__ponto" aria-hidden="true"></span>
-                    {{ rotuloStatusPill() }}
+                    {{ fichaIdentificacaoVisivel ? rotuloStatusPillFicha() : '—' }}
                   </span>
                 </div>
-              </div>
 
-              <div class="va-resultado__metas">
-                <div class="va-meta">
-                  <span class="va-meta__rotulo"><app-icone nome="building" [tamanho]="15" /> Unidade</span>
-                  <span class="va-meta__valor">{{ metaUnidadeExibicao }}</span>
+                <div class="va-ficha__col va-ficha__col--veiculo">
+                  <span class="va-ficha__rotulo">Veículo</span>
+                  <p class="va-ficha__modelo">{{ exibirFabricanteModeloFicha }}</p>
+                  <p class="va-ficha__atributos">
+                    <span class="va-ficha__cor">
+                      <span class="va-ficha__cor-amostra" [ngStyle]="estiloAmostraCorFicha()" aria-hidden="true"></span>
+                      <span>Cor: {{ exibirCorRotuloFicha }}</span>
+                    </span>
+                    <span class="va-ficha__attr-sep" aria-hidden="true">|</span>
+                    <span class="va-ficha__tipo">Tipo: {{ metaTipoExibicao }}</span>
+                  </p>
                 </div>
-                <div class="va-meta">
-                  <span class="va-meta__rotulo"><app-icone nome="car" [tamanho]="15" /> Tipo</span>
-                  <span class="va-meta__valor">{{ metaTipoExibicao }}</span>
-                </div>
-                <div class="va-meta">
-                  <span class="va-meta__rotulo"><app-icone nome="calendar" [tamanho]="15" /> Entrada</span>
-                  <span class="va-meta__valor va-meta__valor--entrada">
-                    <ng-container *ngIf="metaEntradaTemDados; else metaEntradaVazia">
-                      <span class="va-meta-entrada__data">{{ metaEntradaData }}</span>
-                      <span class="va-meta-entrada__sep" aria-hidden="true">·</span>
-                      <span class="va-meta-entrada__relativo" *ngIf="metaEntradaRelativo">{{ metaEntradaRelativo }}</span>
-                    </ng-container>
-                    <ng-template #metaEntradaVazia>—</ng-template>
-                  </span>
-                </div>
-                <div class="va-meta">
-                  <span class="va-meta__rotulo"><app-icone nome="user" [tamanho]="15" /> Finalidade</span>
-                  <span class="va-meta__valor">{{ metaFinalidadeExibicao }}</span>
-                </div>
-              </div>
 
-              <div class="va-resultado__acao">
-                <button
-                  type="button"
-                  class="va-btn-operacao va-btn-operacao--saida"
-                  (click)="registrarSaidaVeiculoPesquisa()"
-                  [disabled]="!podeOperarSaida || bloqueioOperacaoPrincipal"
-                >
-                  <span class="lst-btn-spinner va-btn-operacao__spinner" *ngIf="processandoSaida" aria-hidden="true"></span>
-                  <app-icone *ngIf="!processandoSaida" nome="upload" [tamanho]="22" />
-                  <span>{{ processandoSaida ? 'Processando…' : 'Registrar saída' }}</span>
-                </button>
-              </div>
-            </div>
+                <div class="va-ficha__col va-ficha__col--unidade">
+                  <span class="va-ficha__rotulo">Unidade vinculada</span>
+                  <p class="va-ficha__unidade-principal">{{ unidadePrincipalFicha }}</p>
+                  <p class="va-ficha__unidade-bloco" [class.va-ficha__unidade-bloco--oculto]="!unidadeBlocoFicha">
+                    {{ unidadeBlocoLinhaFicha }}
+                  </p>
+                </div>
 
-            <div class="va-entrada-linha">
-              <div class="va-entrada-form">
-                <div class="form-group">
-                  <label for="va-finalidade">Finalidade da entrada</label>
-                  <select
-                    #finalidadeSelect
-                    id="va-finalidade"
-                    [(ngModel)]="finalidadeEntrada"
-                    [disabled]="!podeEditarCamposEntrada || bloqueioOperacaoPrincipal"
-                    (keydown.enter)="onEnterContextualAposPesquisa($event)"
+                <div class="va-ficha__acao va-ficha__acao--saida">
+                  <button
+                    type="button"
+                    class="va-btn-operacao va-btn-operacao--saida"
+                    (click)="registrarSaidaVeiculoPesquisa()"
+                    [disabled]="!podeOperarSaida || bloqueioOperacaoPrincipal"
                   >
-                    <option [ngValue]="null" disabled>Selecione...</option>
-                    <option *ngFor="let f of finalidades" [ngValue]="f.value">{{ f.label }}</option>
-                  </select>
+                    <span class="lst-btn-spinner va-btn-operacao__spinner" *ngIf="processandoSaida" aria-hidden="true"></span>
+                    <app-icone *ngIf="!processandoSaida" nome="upload" [tamanho]="22" />
+                    <span>{{ processandoSaida ? 'Processando…' : 'Registrar saída' }}</span>
+                  </button>
                 </div>
-                <div class="form-group">
-                  <label for="va-unidade-entrada">
-                    Unidade<span class="campo-obrigatorio" *ngIf="unidadeObrigatoria" aria-hidden="true"> *</span>
-                    <span class="sr-only" *ngIf="unidadeObrigatoria"> (obrigatória)</span>
-                  </label>
-                  <app-combobox-customizada
-                    #comboUnidadeEntrada
-                    inputId="va-unidade-entrada"
-                    [options]="opcoesUnidade"
-                    [(value)]="idUnidadeEntrada"
-                    [allowClear]="!unidadeObrigatoria"
-                    [disabled]="!podeEditarCamposEntrada || bloqueioOperacaoPrincipal"
-                    ariaLabel="Unidade na entrada"
-                    (valueChange)="onUnidadeEntradaAlterada()"
-                    (enterAvancar)="onUnidadeEnterAvancar()"
-                  />
+                <div class="va-ficha__acao va-ficha__acao--entrada">
+                  <button
+                    type="button"
+                    class="va-btn-operacao va-btn-operacao--entrada"
+                    (click)="registrarEntrada()"
+                    [disabled]="!podeOperarEntrada || bloqueioOperacaoPrincipal"
+                  >
+                    <span class="lst-btn-spinner va-btn-operacao__spinner" *ngIf="processandoEntrada" aria-hidden="true"></span>
+                    <app-icone *ngIf="!processandoEntrada" nome="download" [tamanho]="22" />
+                    <span>{{ processandoEntrada ? 'Processando…' : 'Registrar entrada' }}</span>
+                  </button>
+                </div>
+
+                <div class="va-entrada-form va-ficha__col--form">
+                  <div class="form-group">
+                    <label for="va-finalidade">Finalidade da entrada</label>
+                    <select
+                      #finalidadeSelect
+                      id="va-finalidade"
+                      [(ngModel)]="finalidadeEntrada"
+                      [disabled]="!podeEditarCamposEntrada || bloqueioOperacaoPrincipal"
+                      (keydown.enter)="onEnterContextualAposPesquisa($event)"
+                    >
+                      <option [ngValue]="null" disabled>Selecione...</option>
+                      <option *ngFor="let f of finalidades" [ngValue]="f.value">{{ f.label }}</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="va-unidade-entrada">
+                      Unidade<span class="campo-obrigatorio" *ngIf="unidadeObrigatoria" aria-hidden="true"> *</span>
+                      <span class="sr-only" *ngIf="unidadeObrigatoria"> (obrigatória)</span>
+                    </label>
+                    <app-combobox-customizada
+                      #comboUnidadeEntrada
+                      inputId="va-unidade-entrada"
+                      [options]="opcoesUnidade"
+                      [(value)]="idUnidadeEntrada"
+                      [allowClear]="!unidadeObrigatoria"
+                      [disabled]="!podeEditarCamposEntrada || bloqueioOperacaoPrincipal"
+                      ariaLabel="Unidade na entrada"
+                      (valueChange)="onUnidadeEntradaAlterada()"
+                      (enterAvancar)="onUnidadeEnterAvancar()"
+                    />
+                  </div>
+                </div>
+
+                <div class="va-ficha__permanencia va-ficha__col--permanencia">
+                  <span class="va-ficha__rotulo">
+                    <app-icone nome="calendar" [tamanho]="14" aria-hidden="true" /> Entrada / Permanência
+                  </span>
+                  <div class="va-ficha__permanencia-conteudo">
+                    <ng-container *ngIf="metaEntradaTemDadosFicha; else semEntradaAtivaFicha">
+                      <span class="va-ficha__entrada-data">{{ metaEntradaDataFicha }}</span>
+                      <span class="va-ficha__entrada-relativo" *ngIf="metaEntradaRelativoFicha as rel">{{
+                        rel
+                      }}</span>
+                    </ng-container>
+                    <ng-template #semEntradaAtivaFicha>
+                      <span class="va-ficha__sem-entrada">Sem entrada ativa</span>
+                    </ng-template>
+                  </div>
                 </div>
               </div>
-              <button
-                type="button"
-                class="va-btn-operacao va-btn-operacao--entrada"
-                (click)="registrarEntrada()"
-                [disabled]="!podeOperarEntrada || bloqueioOperacaoPrincipal"
-              >
-                <span class="lst-btn-spinner va-btn-operacao__spinner" *ngIf="processandoEntrada" aria-hidden="true"></span>
-                <app-icone *ngIf="!processandoEntrada" nome="download" [tamanho]="22" />
-                <span>{{ processandoEntrada ? 'Processando…' : 'Registrar entrada' }}</span>
-              </button>
             </div>
           </div>
         </section>
@@ -883,6 +907,46 @@ type ModalOperacao =
       </div>
     </div>
   }
+
+  @if (modalCadastroVeiculoAberto) {
+    <div
+      class="confirm-overlay va-cadastro-veiculo-overlay"
+      appAnexarAoBody
+      tabindex="-1"
+      role="presentation"
+      (keydown.escape)="fecharModalCadastroVeiculo()"
+    >
+      <div
+        class="confirm-modal modal-sge-form va-modal va-modal-sge va-modal-cadastro-veiculo"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="va-cadastro-veiculo-titulo"
+        [style]="estiloModalCadastroVeiculo"
+        (click)="$event.stopPropagation()"
+      >
+        <header class="va-modal-sge__topo">
+          <h2 id="va-cadastro-veiculo-titulo" class="va-modal-sge__titulo">Novo veículo</h2>
+          <button
+            type="button"
+            class="va-modal-sge__fechar"
+            (click)="fecharModalCadastroVeiculo()"
+            aria-label="Fechar"
+          >
+            <app-icone nome="x" [tamanho]="18" />
+          </button>
+        </header>
+        <div class="va-modal-cadastro-veiculo__corpo" [style]="estiloCorpoModalCadastroVeiculo">
+          <app-veiculo-form
+            [incorporadoNoPainel]="true"
+            [placaInicialPainel]="placaBusca"
+            [placaChavePrevalidadaPainel]="placaChavePrevalidadaModalCadastro"
+            [focarSelecionarPlacaPainel]="focarSelecionarPlacaModalCadastro"
+            (painelEncerrado)="aoEncerrarModalCadastroVeiculo($event)"
+          />
+        </div>
+      </div>
+    </div>
+  }
   `,
 })
 export class VeiculoAcessoPainelComponent implements OnInit, AfterViewInit {
@@ -901,6 +965,25 @@ export class VeiculoAcessoPainelComponent implements OnInit, AfterViewInit {
   erroCarregamentoPainel: string | null = null;
   readonly skeletonTres = [0, 1, 2];
   readonly skeletonQuatro = [0, 1, 2, 3];
+  modalCadastroVeiculoAberto = false;
+  placaChavePrevalidadaModalCadastro: string | null = null;
+  focarSelecionarPlacaModalCadastro = false;
+  /** Última ficha válida exibida; mantida durante nova pesquisa para estabilidade do layout. */
+  veiculoFichaVisual: VeiculoDetalhe | null = null;
+  readonly estiloModalCadastroVeiculo: Record<string, string> = {
+    width: 'min(920px, calc(100vw - 32px))',
+    maxWidth: 'min(920px, calc(100vw - 32px))',
+    maxHeight: 'min(92dvh, 900px)',
+    display: 'flex',
+    flexDirection: 'column',
+  };
+  readonly estiloCorpoModalCadastroVeiculo: Record<string, string> = {
+    flex: '1 1 auto',
+    minHeight: '0',
+    overflow: 'auto',
+    padding: '0 16px 16px',
+    boxSizing: 'border-box',
+  };
   processandoEntrada = false;
   processandoSaida = false;
   finalidadeEntrada: number | null = null;
@@ -1008,49 +1091,91 @@ export class VeiculoAcessoPainelComponent implements OnInit, AfterViewInit {
     return !!this.veiculoPesquisa && !this.resultadoPesquisa?.exigeCadastro;
   }
 
+  get fichaIdentificacaoVisivel(): boolean {
+    return !!this.veiculoRefFicha();
+  }
+
+  veiculoRefFicha(): VeiculoDetalhe | null {
+    if (this.veiculoPesquisa && !this.resultadoPesquisa?.exigeCadastro) {
+      return this.veiculoPesquisa;
+    }
+    if (this.pesquisando && this.veiculoFichaVisual) {
+      return this.veiculoFichaVisual;
+    }
+    return null;
+  }
+
   get exibirPlacaFicha(): string {
-    return this.veiculoPesquisa?.placa ?? '—';
+    return this.veiculoRefFicha()?.placa ?? '—';
   }
 
-  get exibirModeloFicha(): string {
-    if (!this.fichaComDados || !this.veiculoPesquisa) return '—';
-    return this.descricaoVeiculo(this.veiculoPesquisa);
+  get exibirFabricanteModeloFicha(): string {
+    const v = this.veiculoRefFicha();
+    if (!v) return '—';
+    return descricaoModeloVeiculo(v) || '—';
   }
 
-  get metaUnidadeExibicao(): string {
-    if (!this.fichaComDados) return '—';
+  get exibirCorRotuloFicha(): string {
+    const v = this.veiculoRefFicha();
+    if (!v) return '—';
+    return this.rotuloCor(v.cor);
+  }
+
+  estiloAmostraCorFicha(): Record<string, string> {
+    return estiloAmostraCorVeiculo(this.veiculoRefFicha()?.cor);
+  }
+
+  private rotuloUnidadeFicha(): string {
+    const v = this.veiculoRefFicha();
+    if (!v) return '—';
     const mov = this.presentePesquisa();
     if (mov?.unidadeRotulo) return mov.unidadeRotulo;
-    return this.veiculoPesquisa?.unidadeRotulo || '—';
+    return v.unidadeRotulo?.trim() || '—';
+  }
+
+  get unidadePrincipalFicha(): string {
+    if (!this.fichaIdentificacaoVisivel) return '—';
+    return parseUnidadeRotuloFichaVeicular(this.rotuloUnidadeFicha()).principal;
+  }
+
+  get unidadeBlocoFicha(): string | null {
+    if (!this.fichaIdentificacaoVisivel) return null;
+    return parseUnidadeRotuloFichaVeicular(this.rotuloUnidadeFicha()).bloco;
+  }
+
+  get unidadeBlocoLinhaFicha(): string {
+    return this.unidadeBlocoFicha ?? '\u200b';
   }
 
   get metaTipoExibicao(): string {
-    if (!this.fichaComDados) return '—';
-    return this.veiculoPesquisa?.tipoNome || '—';
+    if (!this.fichaIdentificacaoVisivel) return '—';
+    return this.veiculoRefFicha()?.tipoNome || '—';
   }
 
-  get metaEntradaTemDados(): boolean {
-    if (!this.fichaComDados || !this.veiculoPesquisa?.presente) return false;
+  get metaEntradaTemDadosFicha(): boolean {
+    const v = this.veiculoRefFicha();
+    if (!v?.presente) return false;
     const mov = this.presentePesquisa();
     return !!mov?.dataHoraEntrada;
   }
 
-  get metaEntradaData(): string {
+  get metaEntradaDataFicha(): string {
     const mov = this.presentePesquisa();
     return mov?.dataHoraEntrada ? this.formatarDataHora(mov.dataHoraEntrada) : '—';
   }
 
-  get metaEntradaRelativo(): string | null {
+  get metaEntradaRelativoFicha(): string | null {
     const mov = this.presentePesquisa();
     if (!mov?.dataHoraEntrada) return null;
-    const rel = this.rotuloTempoDesde(mov.dataHoraEntrada);
-    return rel ? `(${rel})` : null;
+    return this.rotuloTempoDesde(mov.dataHoraEntrada);
   }
 
-  get metaFinalidadeExibicao(): string {
-    if (!this.fichaComDados || !this.veiculoPesquisa?.presente) return '—';
-    const mov = this.presentePesquisa();
-    return mov ? this.rotuloFinalidade(mov.finalidadeEntrada) : '—';
+  rotuloStatusPillFicha(): string {
+    const v = this.veiculoRefFicha();
+    if (!v) return '—';
+    if (!v.ativo) return 'Cadastro inativo';
+    if (v.presente) return 'Veículo presente';
+    return 'Disponível para entrada';
   }
 
   /** Habilita edição de finalidade/unidade (somente veículo disponível para entrada). */
@@ -1113,7 +1238,7 @@ export class VeiculoAcessoPainelComponent implements OnInit, AfterViewInit {
   }
 
   presentePesquisa(): Presente | null {
-    const v = this.veiculoPesquisa;
+    const v = this.veiculoRefFicha();
     if (!v?.presente) return null;
     return this.presentes.find(p => p.idVeiculo === v.idVeiculo) ?? null;
   }
@@ -1171,6 +1296,33 @@ export class VeiculoAcessoPainelComponent implements OnInit, AfterViewInit {
 
   get podeIncluirVeiculo(): boolean {
     return this.permissions.can('VEICULO', 'Incluir');
+  }
+
+  abrirModalCadastroVeiculo(): void {
+    if (!this.podeIncluirVeiculo) return;
+    const prevalidar = !!this.resultadoPesquisa?.exigeCadastro;
+    const chave = prevalidar ? chaveComparacaoPlaca(this.placaBusca) : '';
+    this.placaChavePrevalidadaModalCadastro = prevalidar && chave ? chave : null;
+    this.focarSelecionarPlacaModalCadastro = true;
+    this.modalCadastroVeiculoAberto = true;
+  }
+
+  fecharModalCadastroVeiculo(): void {
+    this.modalCadastroVeiculoAberto = false;
+    this.placaChavePrevalidadaModalCadastro = null;
+    this.focarSelecionarPlacaModalCadastro = false;
+  }
+
+  aoEncerrarModalCadastroVeiculo(resultado: 'cancelado' | 'salvo'): void {
+    this.modalCadastroVeiculoAberto = false;
+    this.placaChavePrevalidadaModalCadastro = null;
+    this.focarSelecionarPlacaModalCadastro = false;
+    if (resultado === 'salvo' && this.placaBusca.trim()) {
+      this.pesquisarPlaca();
+    }
+    if (!this.bloqueioOperacaoPrincipal && this.etapaProcessamento == null) {
+      this.focarPlaca();
+    }
   }
 
   get podeCancelarEntrada(): boolean {
@@ -1402,7 +1554,7 @@ export class VeiculoAcessoPainelComponent implements OnInit, AfterViewInit {
   }
 
   onPlacaAlterada(): void {
-    const maiuscula = this.placaBusca.toLocaleUpperCase('pt-BR');
+    const maiuscula = entradaPlacaEmMaiusculas(this.placaBusca);
     if (maiuscula !== this.placaBusca) {
       this.placaBusca = maiuscula;
     }
@@ -1420,6 +1572,7 @@ export class VeiculoAcessoPainelComponent implements OnInit, AfterViewInit {
       this.etapaProcessamento = null;
       this.resultadoPesquisa = null;
       this.placaUltimaPesquisa = null;
+      this.veiculoFichaVisual = null;
       this.redefinirCamposEntradaVazios();
       this.restaurarFeedbackOrientacao();
       return;
@@ -1431,6 +1584,7 @@ export class VeiculoAcessoPainelComponent implements OnInit, AfterViewInit {
       this.pesquisaSeq++;
       this.resultadoPesquisa = null;
       this.placaUltimaPesquisa = null;
+      this.veiculoFichaVisual = null;
       this.redefinirCamposEntradaVazios();
     }
     if (this.etapaProcessamento == null && !this.bloqueioOperacaoPrincipal) {
@@ -1493,7 +1647,11 @@ export class VeiculoAcessoPainelComponent implements OnInit, AfterViewInit {
           if (this.etapaProcessamento === 'pesquisa') {
             this.etapaProcessamento = null;
           }
-          if (!this.acaoContextualAposPesquisa && this.etapaProcessamento == null) {
+          if (
+            !this.acaoContextualAposPesquisa &&
+            this.etapaProcessamento == null &&
+            !this.modalCadastroVeiculoAberto
+          ) {
             this.focarPlaca();
           }
         }),
@@ -1502,6 +1660,11 @@ export class VeiculoAcessoPainelComponent implements OnInit, AfterViewInit {
         next: r => {
           if (pesquisaSeq !== this.pesquisaSeq) return;
           this.resultadoPesquisa = r;
+          if (r.veiculo && !r.exigeCadastro) {
+            this.veiculoFichaVisual = r.veiculo;
+          } else {
+            this.veiculoFichaVisual = null;
+          }
           this.placaUltimaPesquisa = placaNorm;
           this.definirPlacaBuscaProgramatica(placaNorm);
           this.aplicarCamposEntradaParaPesquisa();

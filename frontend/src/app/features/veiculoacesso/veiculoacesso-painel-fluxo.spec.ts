@@ -164,7 +164,26 @@ describe('VeiculoAcessoPainelComponent — fluxo Enter / pré-check', () => {
     fixture.detectChanges();
     expect(component.feedbackOperacional.titulo).toBe('Veículo não cadastrado');
     expect(component.feedbackOperacional.tom).toBe('alerta');
+    expect(component.modalCadastroVeiculoAberto).toBe(false);
+
+    component.abrirModalCadastroVeiculo();
+    fixture.detectChanges();
+    expect(component.modalCadastroVeiculoAberto).toBe(true);
+    expect(component.placaChavePrevalidadaModalCadastro).toBe('ZZZ9Z99');
+    expect(component.focarSelecionarPlacaModalCadastro).toBe(true);
+    const fabReq = httpMock.expectOne(r => r.url.includes('/fabricantes'));
+    fabReq.flush([]);
+    const tiposReq = httpMock.expectOne(r => r.url.includes('/tipos'));
+    tiposReq.flush([]);
+    tick();
+    fixture.detectChanges();
   }));
+
+  it('converte placa da pesquisa para maiúsculas durante a digitação', () => {
+    component.placaBusca = 'abc1d23';
+    component.onPlacaAlterada();
+    expect(component.placaBusca).toBe('ABC1D23');
+  });
 
   it('pesquisa de veículo inativo troca Pesquisando pelo alerta contextual', fakeAsync(() => {
     component.placaBusca = 'DEF1234';

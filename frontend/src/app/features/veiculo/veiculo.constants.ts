@@ -53,6 +53,40 @@ export function rotuloCorVeiculo(cor: number | null | undefined): string {
   return VEICULO_COR_OPCOES.find(c => c.value === cor)?.label ?? '—';
 }
 
+const VEICULO_COR_AMOSTRA_HEX: Partial<Record<number, string>> = {
+  1: '#eab308',
+  2: '#2563eb',
+  3: '#d6c4a8',
+  4: '#f8fafc',
+  5: '#94a3b8',
+  6: '#ca8a04',
+  7: '#a855f7',
+  8: '#7f1d1d',
+  9: '#ea580c',
+  10: '#78350f',
+  11: '#cbd5e1',
+  12: '#0f172a',
+  13: '#ec4899',
+  14: '#7c3aed',
+  15: '#16a34a',
+  16: '#dc2626',
+};
+
+/** Estilo inline da amostra de cor no card de identificação veicular. */
+export function estiloAmostraCorVeiculo(cor: number | null | undefined): Record<string, string> {
+  if (cor == null) {
+    return { background: '#e2e8f0' };
+  }
+  if (cor === 7) {
+    return {
+      background: 'linear-gradient(135deg, #f43f5e 0%, #eab308 35%, #22c55e 65%, #3b82f6 100%)',
+    };
+  }
+  const hex = VEICULO_COR_AMOSTRA_HEX[cor] ?? '#94a3b8';
+  const border = cor === 4 || cor === 11 ? '1px solid #cbd5e1' : '1px solid rgba(15, 23, 42, 0.12)';
+  return { background: hex, border };
+}
+
 export function rotuloFinalidadeEntrada(finalidade: number | null | undefined): string {
   return FINALIDADE_ENTRADA_OPCOES.find(f => f.value === finalidade)?.label ?? '—';
 }
